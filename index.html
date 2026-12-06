@@ -53,7 +53,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <body>
 <header>
   <h1>Where Americans come from</h1>
-  <p>Where the people living in each state were born, and who moves between states each year. Built from the Census Bureau’s American Community Survey, 2005 to 2024.</p>
+  <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
 <main>
 <section class="card" id="bCard">
@@ -111,7 +111,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('mB').onchange=e=>{st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
-  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'decennial census samples from <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles et al., University of Minnesota) and ':''}American Community Survey public use microdata through the Census Bureau, ${Object.keys(B.years)[0]}–${Object.keys(B.years).slice(-1)[0]}: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
+  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
   all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
@@ -201,7 +201,8 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir;
   $('bH').textContent=dir==='in'?`Where people living in ${name} were born`:`Where people born in ${name} live now`;
   $('bSub').textContent=dir==='in'?`In ${L.y}, ${pct(L.home)} of ${name}’s residents were born there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}; ${pct(L.ab)} were born abroad or in a U.S. territory.`
     :`In ${L.y}, ${pct(L.home)} of people born in ${name} still lived there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}.`;
-  $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">Regions as the Census Bureau draws them. Tap any state.</p></div></div><div class="legend" id="bLeg"></div><div style="overflow:auto"><table id="bTbl"></table></div>`;
+  $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg><p class="note" id="bGap"></p></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">Regions as the Census Bureau draws them. Tap any state.</p></div></div><div class="legend" id="bLeg"></div><div style="overflow:auto"><table id="bTbl"></table></div>`;
+  $('bGap').textContent=[D.some(d=>d.y<1870)?'1850 and 1860 count free people only: enslaved people were listed separately, without birthplaces.':'',D.some(d=>d.y===1880)&&D.some(d=>d.y===1900)?'No 1890: almost all of that census was lost in a 1921 fire.':'',D.some(d=>d.y===2019)&&D.some(d=>d.y===2021)?'No 2020: the pandemic year’s survey wasn’t released.':'',dir==='out'?'People living abroad aren’t counted.':''].filter(Boolean).join(' ');
   $('bLeg').innerHTML=keys.map(k=>`<span><span class="sw" style="background:${col(k)};${k==='home'?'outline:1px solid var(--axis)':''}"></span>${lab(k)}</span>`).join('');
   const W=Math.max(320,$('bArea').clientWidth||700),H=420,m={l:8,r:44,t:8,b:26},gap=2;
   const x=d3.scaleLinear().domain(d3.extent(D,d=>d.y)).range([m.l+30,W-m.r]),y=d3.scaleLinear().domain([0,1]).range([H-m.b,m.t]);
@@ -213,11 +214,11 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir;
   // labels on the bands: at the thickest spot that fits, short name if the full one doesn't, skipped if it would collide
   const boxes=[],hit=b=>boxes.some(o=>b.x<o.x+o.w&&o.x<b.x+b.w&&b.y<o.y+o.h&&o.y<b.y+b.h);
   for(const sr of stack.slice().reverse()){const k=sr.key,big=k==='home';
-    const cand=sr.map((d,i)=>({d,i,h:y(d[0])-y(d[1])})).filter(c=>c.i>0&&c.i<sr.length-1||sr.length<3).sort((a,b)=>b.h-a.h).slice(0,6);
+    const cand=sr.map((d,i)=>({d,i,h:y(d[0])-y(d[1])})).filter(c=>c.i>0&&c.i<sr.length-1||sr.length<3).sort((a,b)=>b.h-a.h);
     for(const nm of [lab(k),k==='home'?name:k==='ab'?'Abroad':k]){let ok=false;
       for(const c of cand){const t=svg.append('text').attr('class','band-l'+(big?' big':'')).attr('x',x(c.d.data.y)).attr('y',(y(c.d[0])+y(c.d[1]))/2+(big?7:4.5)).attr('text-anchor','middle').text(nm);
         const bb=t.node().getBBox(),box={x:bb.x-2,y:bb.y-1,w:bb.width+4,h:bb.height+2};
-        if(c.h>=bb.height+2&&bb.x>=m.l&&bb.x+bb.width<=W-m.r&&!hit(box)){boxes.push(box);ok=true;break}t.remove()}
+        if(c.h>=bb.height+2&&bb.x>=x(D[0].y)+8&&bb.x+bb.width<=x(L.y)-8&&!hit(box)){boxes.push(box);ok=true;break}t.remove()}
       if(ok)break}}
   // values at both ends, kept apart
   for(const [idx,anchor,dx] of [[0,'end',-6],[D.length-1,'start',6]]){let last=-1e9;
