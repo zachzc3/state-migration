@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where Americans Come From</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--mute:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--other:#b9b9b9;--mid:#efefef;--blue:#1757ac;--red:#b42e2f;--seq0:#eef4fc;--seq1:#0e3d7e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--mute:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--other:#5a5a5a;--mid:#383838;--blue:#6aabf1;--red:#eb6263;--seq0:#202833;--seq1:#9dc8f7}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{max-width:1100px;margin:0 auto;padding:36px 20px 8px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+header p{color:var(--mute);max-width:760px;margin:0}
+main{max-width:1100px;margin:0 auto;padding:12px 20px 60px;display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:20px 22px}
+h2{font-size:21px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 12px;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:6px 0 12px}
+.ctl label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:3px}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);min-height:36px}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;border:0;background:none;color:var(--ink);padding:6px 12px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto}
+.st{stroke:var(--surface);stroke-width:.8}
+.st.sel{stroke:var(--ink);stroke-width:2}
+.st.hov{stroke:var(--ink);stroke-width:1.4}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12.5px;color:var(--mute);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--axis)}
+td{padding:4px 6px;border-bottom:1px solid var(--grid)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr[data-s]{cursor:pointer}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:7px 10px;border-radius:8px;font-size:13px;line-height:1.35;max-width:280px;opacity:0;transition:opacity .1s;z-index:9}
+.tip b{font-weight:700}.tip .m{opacity:.75}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:6px 0}
+.ramp{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin-top:6px}
+.ramp i{display:block;width:180px;height:10px;border-radius:3px}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.axis text{fill:var(--mute);font-size:11.5px}.axis line,.axis path{stroke:var(--axis)}
+.gl line{stroke:var(--grid)}.gl path{display:none}
+.empty{padding:30px;text-align:center;color:var(--mute);border:1px dashed var(--axis);border-radius:10px}
+a{color:var(--s1)}
+footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Where Americans come from</h1>
+  <p>Where the people living in each state were born, and who moves between states each year. Built from the Census Bureau’s American Community Survey, 2005 to 2024.</p>
+</header>
+<main>
+<section class="card" id="bCard">
+  <h2 id="bH">Where people in each state were born</h2>
+  <p class="sub" id="bSub"></p>
+  <div class="ctl"><div><label for="bSt">State</label><select id="bSt"></select></div></div>
+  <div id="bBody"></div>
+</section>
+
+<section class="card" id="mCard">
+  <h2 id="mH">Moves between states</h2>
+  <p class="sub" id="mSub"></p>
+  <div class="ctl">
+    <div><label for="mSt">State</label><select id="mSt"></select></div>
+    <div><label>Show</label><div class="seg" id="mMode"><button data-v="in">Came from</button><button data-v="out">Went to</button><button data-v="net">Net</button></div></div>
+    <div><label for="mA">From</label><select id="mA"></select></div>
+    <div><label for="mB">To</label><select id="mB"></select></div>
+  </div>
+  <div class="two"><div><svg id="mMap"></svg><div class="ramp" id="mRamp"></div></div><div><table id="mTbl"></table></div></div>
+  <h3 style="font-size:15px;margin:18px 0 0" id="mTH"></h3>
+  <div class="legend" id="mLeg"></div>
+  <svg id="mTrend"></svg>
+</section>
+
+<section class="card" id="nCard">
+  <h2>Who’s gaining and losing people to other states</h2>
+  <p class="sub" id="nSub"></p>
+  <div class="two"><div><svg id="nMap"></svg><div class="ramp" id="nRamp"></div></div><div style="max-height:520px;overflow:auto"><table id="nTbl"></table></div></div>
+</section>
+</main>
+<footer id="foot"></footer>
+<div class="tip" id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+const $=id=>document.getElementById(id), fmt=d3.format(','), pct=d3.format('.1%'), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ABBR=['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'];
+let F,B,G,paths,st={s:+(localStorage.wacS??4),mode:localStorage.wacM||'in',a:null,b:null};
+const save=()=>{localStorage.wacS=st.s;localStorage.wacM=st.mode};
+const tip=$('tip');
+function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+const hideTip=()=>tip.style.opacity=0;
+
+Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json').catch(()=>null)]).then(([f,g,b])=>{
+  F=f;B=b;G=g;
+  const feats=topojson.feature(g,g.objects.states).features.filter(x=>F.states.includes(x.properties.name));
+  const proj=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats});
+  paths=feats.map(x=>({i:F.states.indexOf(x.properties.name),d:d3.geoPath(proj)(x)}));
+  F.yl=Object.keys(F.years).sort();
+  st.a=localStorage.wacA&&F.yl.includes(localStorage.wacA)?localStorage.wacA:F.yl[F.yl.length-5];st.b=localStorage.wacB&&F.yl.includes(localStorage.wacB)?localStorage.wacB:F.yl[F.yl.length-1];
+  for(const s of ['bSt','mSt'])$(s).innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  for(const s of ['mA','mB'])$(s).innerHTML=F.yl.map(y=>`<option>${y}</option>`).join('');
+  $('bSt').onchange=e=>{st.s=+e.target.value;save();all()};$('mSt').onchange=$('bSt').onchange;
+  $('mA').onchange=e=>{st.a=e.target.value;if(st.a>st.b)st.b=st.a;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
+  $('mB').onchange=e=>{st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
+  $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
+  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ACS Public Use Microdata (place of birth by state of residence), ${Object.keys(B.years)[0]}–${Object.keys(B.years).slice(-1)[0]}.`:''} Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
+  all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+});
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);drawBirth();drawMoves();drawNation()}
+const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
+const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
+function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
+/* summed flows over the years picked: inn[o] = movers into s from o, out[d] = movers from s to d (with MOEs combined) */
+function flowsFor(s,ys){const inn=new Map(),out=new Map(),add=(m,k,e,me)=>{const x=m.get(k)||[0,0];x[0]+=e;x[1]+=(me||0)**2;m.set(k,x)};
+  for(const y of ys)for(const [c,o,e,me] of F.years[y].f){if(c===s)add(inn,o,e,me);if(o===s)add(out,c,e,me)}
+  for(const m of [inn,out])for(const [k,x] of m)x[1]=Math.sqrt(x[1]);return{inn,out}}
+function mapSvg(id,fill,tipF,click){const svg=d3.select('#'+id).attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+  svg.selectAll('path').data(paths).join('path').attr('class',p=>'st'+(p.i===st.s&&id!=='nMap'?' sel':'')).attr('d',p=>p.d).attr('fill',p=>fill(p.i))
+   .on('mousemove',(e,p)=>{showTip(e,tipF(p.i));d3.select(e.currentTarget).classed('hov',true).raise()}).on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).classed('hov',false)})
+   .on('click',(e,p)=>click&&click(p.i));
+  svg.select('.sel').raise()}
+function ramp(id,cols,lo,hi){$(id).innerHTML=`<span>${lo}</span><i style="background:linear-gradient(90deg,${cols.join(',')})"></i><span>${hi}</span>`}
+
+function drawMoves(){const s=st.s,ys=yrs(),{inn,out}=flowsFor(s,ys),n=ys.length,name=F.states[s];
+  const pick=i=>{st.s=i;save();all()};
+  const val=i=>{const a=(inn.get(i)||[0])[0],b=(out.get(i)||[0])[0];return st.mode==='in'?a:st.mode==='out'?b:a-b};
+  const others=d3.range(51).filter(i=>i!==s), vmax=d3.max(others,i=>Math.abs(val(i)))||1;
+  const seq=d3.scaleSequentialSqrt(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,vmax]);
+  const div=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(v/vmax)):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(-v/vmax));
+  const per=n>1?' a year':'';
+  $('mH').textContent=st.mode==='in'?`Where ${name}’s newcomers came from`:st.mode==='out'?`Where people leaving ${name} went`:`${name}’s net moves with each state`;
+  const tin=d3.sum([...inn].filter(([k])=>k<51),([,x])=>x[0]),tout=d3.sum([...out],([,x])=>x[0]),ab=(inn.get(53)||[0])[0];
+  $('mSub').textContent=`${span()}${n>1?`, ${n} years of surveys`:''}. ${fmt(Math.round(tin/n))} people a year moved to ${name} from other states and ${fmt(Math.round(tout/n))} left for one, a net ${tin>=tout?'gain':'loss'} of ${fmt(Math.round(Math.abs(tin-tout)/n))}${per}. Another ${fmt(Math.round(ab/n))}${per} arrived from abroad.`;
+  mapSvg('mMap',i=>i===s?css('--ink'):st.mode==='net'?div(val(i)):seq(val(i)),i=>{if(i===s)return `<b>${name}</b>`;const a=inn.get(i)||[0,0],b=out.get(i)||[0,0];
+    return `<b>${F.states[i]}</b><br>To ${name}: ${fmt(Math.round(a[0]/n))}${per} <span class="m">±${fmt(Math.round(a[1]/n))}</span><br>From ${name}: ${fmt(Math.round(b[0]/n))}${per} <span class="m">±${fmt(Math.round(b[1]/n))}</span><br>Net for ${name}: ${a[0]-b[0]>=0?'+':'−'}${fmt(Math.round(Math.abs(a[0]-b[0])/n))}${per}`},pick);
+  if(st.mode==='net')ramp('mRamp',[css('--red'),css('--mid'),css('--blue')],`${name} loses`,`${name} gains`);else ramp('mRamp',[css('--seq0'),css('--seq1')],'0',fmt(Math.round(vmax/n))+per);
+  const rows=others.map(i=>({i,v:val(i)})).sort((a,b)=>st.mode==='net'?Math.abs(b.v)-Math.abs(a.v):b.v-a.v).slice(0,15);
+  $('mTbl').innerHTML=`<thead><tr><th>#</th><th>${st.mode==='in'?'Came from':st.mode==='out'?'Went to':'State'}</th><th class="n">${st.mode==='net'?'Net for '+ABBR[s]:'People'}${per}</th><th class="n">Share</th></tr></thead><tbody>`+
+    rows.map((r,k)=>`<tr data-s="${r.i}"><td>${k+1}</td><td>${F.states[r.i]}</td><td class="n">${st.mode==='net'&&r.v>0?'+':''}${fmt(Math.round(r.v/n))}</td><td class="n">${st.mode==='net'?'':pct(r.v/(st.mode==='in'?tin:tout))}</td></tr>`).join('')+'</tbody>';
+  $('mTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
+  drawTrend()}
+
+function drawTrend(){const s=st.s,name=F.states[s];$('mTH').textContent=`${name}, year by year`;
+  const D=F.yl.map(y=>{let a=0,b=0,ab=0;for(const [c,o,e] of F.years[y].f){if(c===s&&o<51)a+=e;if(c===s&&o===53)ab+=e;if(o===s)b+=e}return{y:+y,a,b,n:a-b,ab}});
+  const S=[['a','Moved in from other states','--s1'],['b','Moved out to other states','--s2'],['n','Net','--ink']];
+  $('mLeg').innerHTML=S.map(([,l,c])=>`<span><span class="sw" style="background:${css(c)}"></span>${l}</span>`).join('');
+  const W=Math.max(320,$('mTrend').clientWidth||900),H=240,m={l:58,r:16,t:10,b:26};
+  const x=d3.scaleLinear().domain(d3.extent(D,d=>d.y)).range([m.l,W-m.r]),y=d3.scaleLinear().domain([Math.min(0,d3.min(D,d=>d.n)),d3.max(D,d=>Math.max(d.a,d.b))]).nice().range([H-m.b,m.t]);
+  const svg=d3.select('#mTrend').attr('viewBox',`0 0 ${W} ${H}`);svg.selectAll('*').remove();
+  svg.append('g').attr('class','gl').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(''));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSize(0)).call(g=>g.select('path').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.min(10,W/70)).tickFormat(d3.format('d')));
+  svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',css('--axis'));
+  for(const [k,,c] of S){const segs=[D.filter(d=>d.y<2020),D.filter(d=>d.y>2020)];   // no 2020 survey: break the line
+    for(const sg of segs)svg.append('path').datum(sg).attr('fill','none').attr('stroke',css(c)).attr('stroke-width',2).attr('d',d3.line().x(d=>x(d.y)).y(d=>y(d[k])));
+    svg.append('g').selectAll('circle').data(D).join('circle').attr('cx',d=>x(d.y)).attr('cy',d=>y(d[k])).attr('r',2.5).attr('fill',css(c))}
+  const cross=svg.append('line').attr('y1',m.t).attr('y2',H-m.b).attr('stroke',css('--axis')).attr('opacity',0);
+  svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b).attr('fill','transparent')
+   .on('mousemove',e=>{const [px]=d3.pointer(e),yy=Math.round(x.invert(px)),d=D.reduce((a,b)=>Math.abs(b.y-yy)<Math.abs(a.y-yy)?b:a);cross.attr('x1',x(d.y)).attr('x2',x(d.y)).attr('opacity',1);
+     showTip(e,`<b>${d.y}</b><br>In from other states: ${fmt(d.a)}<br>Out to other states: ${fmt(d.b)}<br>Net: ${d.n>=0?'+':'−'}${fmt(Math.abs(d.n))}<br>From abroad: ${fmt(d.ab)}`)})
+   .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()})}
+
+function drawNation(){const ys=yrs(),n=ys.length;const inn=new Array(51).fill(0),out=new Array(51).fill(0);
+  for(const y of ys)for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
+  const R=d3.range(51).map(i=>{const p=popAvg(i,ys);return{i,net:(inn[i]-out[i])/n,rate:(inn[i]-out[i])/n/p*1000,inn:inn[i]/n,out:out[i]/n}});
+  const mx=d3.max(R,r=>Math.abs(r.rate));
+  const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(v/mx)):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(-v/mx));
+  $('nSub').textContent=`Net moves to and from other states, per 1,000 residents a year, ${span()}. Moves from abroad aren’t counted. Tap a state to see its moves above.`;
+  mapSvg('nMap',i=>col(R[i].rate),i=>{const r=R[i];return `<b>${F.states[i]}</b><br>Net: ${r.net>=0?'+':'−'}${fmt(Math.round(Math.abs(r.net)))} a year (${r.rate>=0?'+':'−'}${Math.abs(r.rate).toFixed(1)} per 1,000)<br>In: ${fmt(Math.round(r.inn))} · Out: ${fmt(Math.round(r.out))}`},i=>{st.s=i;save();all();$('mCard').scrollIntoView({behavior:'smooth'})});
+  ramp('nRamp',[css('--red'),css('--mid'),css('--blue')],`−${mx.toFixed(0)} per 1,000`,`+${mx.toFixed(0)}`);
+  $('nTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Net a year</th><th class="n">Per 1,000</th></tr></thead><tbody>`+R.slice().sort((a,b)=>b.rate-a.rate).map((r,k)=>`<tr data-s="${r.i}"${r.i===st.s?' style="font-weight:700"':''}><td>${k+1}</td><td>${F.states[r.i]}</td><td class="n">${r.net>=0?'+':'−'}${fmt(Math.round(Math.abs(r.net)))}</td><td class="n">${r.rate>=0?'+':'−'}${Math.abs(r.rate).toFixed(1)}</td></tr>`).join('')+'</tbody>';
+  $('nTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();all();$('mCard').scrollIntoView({behavior:'smooth'})}}}
+
+/* birthplace: births.json {"years": {YYYY: {state index: {birthplace key: people}}}}, keys: state index 0-50, "pr" (Puerto Rico
+   and the island areas), "ab" (born abroad) */
+function drawBirth(){const s=st.s,name=F.states[s];
+  if(!B){$('bSub').textContent='';$('bBody').innerHTML=`<div class="empty">Birthplace data is on its way: it comes from the Census Bureau’s microdata (place of birth by state of residence, 2005–2024).</div>`;return}
+  const yl=Object.keys(B.years).sort(),last=yl[yl.length-1],L=B.years[last][s],tot=d3.sum(Object.values(L));
+  const top=Object.keys(L).filter(k=>k!==String(s)&&k!=='pr'&&k!=='ab').sort((a,b)=>L[b]-L[a]).slice(0,5);
+  const keys=[String(s),...top,'oth','ab'],lab=k=>k===String(s)?`Born in ${name}`:k==='oth'?'Other states and territories':k==='ab'?'Born abroad':F.states[+k];
+  const col=k=>k==='oth'?css('--other'):css('--s'+[1,2,3,4,5,6,null,7][keys.indexOf(k)]);
+  const D=yl.map(y=>{const r=B.years[y][s],t=d3.sum(Object.values(r)),o={y:+y,t};for(const k of keys)o[k]=0;
+    for(const [k,v] of Object.entries(r)){const kk=keys.includes(k)?k:'oth';o[kk]+=v/t}return o});
+  $('bH').textContent=`Where people living in ${name} were born`;
+  $('bSub').textContent=`${pct(L[s]/tot)} of ${name}’s ${fmt(tot)} residents in ${last} were born there, ${pct((L.ab||0)/tot)} abroad. The rest came from other states, led by ${top.slice(0,3).map(k=>F.states[+k]).join(', ')}.`;
+  $('bBody').innerHTML=`<div class="legend" id="bLeg"></div><div class="two"><div><svg id="bArea"></svg></div><div><svg id="bMap"></svg><div class="ramp" id="bRamp"></div></div></div>`;
+  $('bLeg').innerHTML=keys.map(k=>`<span><span class="sw" style="background:${col(k)}"></span>${lab(k)}</span>`).join('');
+  const W=Math.max(320,$('bArea').clientWidth||600),H=330,m={l:44,r:12,t:8,b:26};
+  const x=d3.scaleLinear().domain(d3.extent(D,d=>d.y)).range([m.l,W-m.r]),y=d3.scaleLinear().domain([0,1]).range([H-m.b,m.t]);
+  const stack=d3.stack().keys(keys)(D);const svg=d3.select('#bArea').attr('viewBox',`0 0 ${W} ${H}`);svg.selectAll('*').remove();
+  svg.append('g').selectAll('path').data(stack).join('path').attr('fill',d=>col(d.key)).attr('stroke',css('--surface')).attr('stroke-width',1).attr('d',d3.area().x(d=>x(d.data.y)).y0(d=>y(d[0])).y1(d=>y(d[1])));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')).tickSize(0)).call(g=>g.select('path').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.min(10,W/70)).tickFormat(d3.format('d')));
+  const cross=svg.append('line').attr('y1',m.t).attr('y2',H-m.b).attr('stroke',css('--ink')).attr('opacity',0);
+  svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b).attr('fill','transparent')
+   .on('mousemove',e=>{const [px]=d3.pointer(e),yy=Math.round(x.invert(px)),d=D.reduce((a,b)=>Math.abs(b.y-yy)<Math.abs(a.y-yy)?b:a);cross.attr('x1',x(d.y)).attr('x2',x(d.y)).attr('opacity',.6);
+     showTip(e,`<b>${name}, ${d.y}</b><br>`+keys.slice().reverse().map(k=>`<span class="sw" style="background:${col(k)}"></span>${lab(k)}: ${pct(d[k])}`).join('<br>'))})
+   .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
+  const sh=i=>(L[i]||0)/tot, mx=d3.max(d3.range(51).filter(i=>i!==s),sh)||1;
+  const seq=d3.scaleSequentialSqrt(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,mx]);
+  mapSvg('bMap',i=>i===s?css('--ink'):seq(sh(i)),i=>`<b>Born in ${F.states[i]}</b><br>${fmt(L[i]||0)} ${name} residents (${pct(sh(i))}), ${last}`,i=>{st.s=i;save();all()});
+  ramp('bRamp',[css('--seq0'),css('--seq1')],'0%',pct(mx)+' of residents')}
+</script>
+</body>
+</html>
