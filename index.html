@@ -67,7 +67,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h1>Where Americans come from</h1>
   <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button><button data-t="fam" role="tab">Family</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home & language</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -276,6 +276,49 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub">The Census Bureau doesn’t record surnames this way, so these are national survey figures only: no state, city or neighborhood breakdown.</p>
   <svg id="faName"></svg>
   <p class="note">Pew Research Center survey of U.S. adults, April 2023: 2,437 people in opposite-sex marriages, and never-married adults asked what they would do (<a href="https://www.pewresearch.org/short-reads/2023/09/07/about-eight-in-ten-women-in-opposite-sex-marriages-say-they-took-their-husbands-last-name/">Pew, September 2023</a>); the never-married rows are what people said they would do. Women under 50 were more likely than older women to have kept their name (20% against 9%), and Hispanic women more likely (30%) than White (10%) or Black (9%) women. Children’s last names: no U.S. agency or large survey tracks how often a child gets the mother’s last name or a hyphenated one; small studies find that even most women who kept their own name gave their children the father’s.</p>
+</section>
+</div>
+<div class="pane" id="tabHome" hidden>
+<section class="card" id="hoCard">
+  <h2>Home and language</h2>
+  <p class="sub" id="hoSub">Loading…</p>
+  <div id="hoPickH"></div>
+  <div class="tiles" id="hoTiles" style="margin-top:14px"></div>
+  <div id="hoChain" style="margin-top:14px"></div>
+  <p class="note" id="hoNote"></p>
+</section>
+<section class="card">
+  <h2 id="hoLH">Language spoken at home</h2>
+  <p class="sub" id="hoLS"></p>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">People 5 and older, by language spoken at home</h3><svg id="hoLang"></svg></div>
+    <div><h3 id="hoLDH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="hoLD"></svg></div></div>
+  <h3 style="font-size:15px;margin:16px 0 6px">Where each language is spoken, state by state</h3>
+  <div class="ctl"><div><label for="hoLSel">Language</label><select id="hoLSel"></select></div></div>
+  <div class="two wide"><div><svg id="hoLMap"></svg><div class="ramp" id="hoLRamp"></div></div><div style="overflow:auto"><table id="hoLTbl"></table></div></div>
+  <p class="note">Census Bureau, American Community Survey 2020–2024 5-year estimates. Twelve language groups are published down to census tracts; the 41 single languages (and catch-all groups) only for states and the U.S. “Limited English” means speaking English less than “very well”.</p>
+</section>
+<section class="card">
+  <h2 id="hoCH">Housing costs</h2>
+  <p class="sub" id="hoCS"></p>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Owner-occupied homes, by value</h3><svg id="hoVal"></svg></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Rented homes, by monthly rent with utilities</h3><svg id="hoRent"></svg></div></div>
+  <h3 style="font-size:15px;margin:16px 0 6px">Renters, by rent as a share of household income</h3>
+  <svg id="hoBurd"></svg>
+  <p class="note">Home value is the owner’s estimate of what the home would sell for. Rent is gross rent: contract rent plus utilities and fuels. Spending 30% or more of income on rent counts as cost-burdened.</p>
+</section>
+<section class="card">
+  <h2 id="hoHH">The homes</h2>
+  <p class="sub" id="hoHS"></p>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Year built</h3><svg id="hoYr"></svg></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Type of building</h3><svg id="hoUnits"></svg></div></div>
+  <div class="two" style="margin-top:12px"><div><h3 style="font-size:15px;margin:4px 0 6px">Bedrooms</h3><svg id="hoBeds"></svg></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Vehicles per household</h3><svg id="hoCars"></svg></div></div>
+</section>
+<section class="card">
+  <h2>County by county</h2>
+  <div class="ctl"><div><label for="hoM">Show</label><select id="hoM"></select></div></div>
+  <svg id="hoMap"></svg><div class="ramp" id="hoRamp"></div>
+  <p class="note">Census Bureau, American Community Survey 2020–2024 5-year estimates. Click a county to pick it.</p>
 </section>
 </div>
 </main>
@@ -602,8 +645,8 @@ function eVal(A,m,y){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
-function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';if(t==='soc'||t==='fam')$(t==='fam'?'faPickH':'soPickH').append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();
+const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';$('tabHome').hidden=t!=='home';if(t==='soc'||t==='fam'||t==='home')$({soc:'soPickH',fam:'faPickH',home:'hoPickH'}[t]).append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();if(t==='home')loadHome();
   if(location.hash!==TABS[t])history.replaceState(null,'',TABS[t]||location.pathname+location.search);
   if(t!=='people'&&nTimer)stopNPlay();
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
@@ -1016,7 +1059,7 @@ function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
     $('xANote').textContent=(nb?`Neighborhoods of ${XA.a.find(a=>a.k).city} (${nb}) are estimates: each is the sum of the 2020 census blocks whose center falls inside it, from ${XA.src.join('; ')}. `:'')+
       'Cities and towns are every census place of 10,000 people or more whose center is in the metro, with its exact 2020 count; in states where townships aren’t census places (such as New Jersey and New England) some suburbs aren’t outlined.';
     xShow();drawDots()};
-  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=5`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
+  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=6`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
 function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidden=false;
   const key=xs.so,val=a=>key==='n'?a.n:key==='t'?a.t:a.c[key]/(a.t||1),rows=XA.a.map((a,i)=>({a,i})).sort((p,q)=>{const u=val(p.a),v=val(q.a);return(u<v?-1:u>v?1:0)*(key==='n'?-xs.sd:xs.sd)});
   const sel=XD.scope.t==='area'?XD.scope.i:-1,ar=c=>xs.so===c?(xs.sd<0?' ▼':' ▲'):'';
@@ -1040,7 +1083,7 @@ const RACE_L=['White','Black','Hispanic or Latino','Asian or Pacific Islander','
 const RACE_ADJ=['white','Black','Hispanic','Asian or Pacific Islander','Native American','multiracial'];
 const usd0=v=>v==null?'–':'$'+fmt(Math.round(v/1000)*1000);
 const sumI=(a,ix)=>ix.reduce((s,i)=>s+(a[i]||0),0);
-const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=5`).then(d=>(XAC[m]=d));
+const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=6`).then(d=>(XAC[m]=d));
 const metroSt=i=>H.metros[i].c[0].slice(0,2);
 if(!so.lv)so.lv=so.p==='us'?'us':so.p[0]==='m'?'city':'st';
 
@@ -1063,7 +1106,7 @@ function setupSoc(){
   const fam=SO.rel.us.flatMap(t=>[t[0],...t[2].map(f=>f[0])]);
   $('soR').innerHTML=SO.rel.us.map(t=>`<optgroup label="${t[0]}"><option value="${t[0]}">${t[0]} (all)</option>${t[2].map(f=>`<option value="${f[0]}">${f[0]}</option>`).join('')}</optgroup>`).join('');
   if(!fam.includes(so.r))so.r='Christian';$('soR').onchange=e=>{so.r=e.target.value;soSave();drawSoRel()};
-  addEventListener('resize',()=>{if(!$('tabSoc').hidden||!$('tabFam').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
+  addEventListener('resize',()=>{if(!$('tabSoc').hidden||!$('tabFam').hidden||!$('tabHome').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
 const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.wacSL=so.lv;localStorage.wacSMem=JSON.stringify(so.mem);localStorage.wacSM=so.m;localStorage.wacSR=so.r};
 
 /* four levels: the U.S.; a state (or one of its counties); a city or town (or a whole metro area); a neighborhood.
@@ -1137,7 +1180,7 @@ function soPlace(p=so.p,a=so.a){
     return{name:nb?`${e[0]}, ${e[2]}`:`${e[0]}, ${sAb(es)}`,S,R:useSt?SO.rel.st[es]:mr,rn:useSt?`${sn} as a whole`:`the ${m.n.split(',')[0]} metro area as a whole`,st:es,cty:[],nb}}
   return{name:'the United States',S:SO.us,R:SO.rel.us,cty:null}}
 
-function drawSoc(){if(!SO)return;soSync();if(!$('tabFam').hidden){drawFam();return}drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
+function drawSoc(){if(!SO)return;soSync();if(!$('tabFam').hidden){drawFam();return}if(!$('tabHome').hidden){drawHome();return}drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
 
 /* the typical person: the most common sex and race group, the median age, the middle adult's schooling,
    the median household income and the largest religious group, each with its whole breakdown */
@@ -1377,6 +1420,83 @@ function drawFaName(){const L=['Took spouse’s last name','Kept own last name',
   stack('faName',[['Married women',[79,14,5,0,2],1],['Married men',[5,92,0.5,0,2.5],1],['Never-married women',[33,23,17,24,3]],['Never-married men',[0,73,0,20,7]]],L,C);
   if(!$('faNLeg')){const d=document.createElement('div');d.className='legend';d.id='faNLeg';$('faName').before(d)}
   $('faNLeg').innerHTML=L.map((l,k)=>`<span><span class="sw" style="background:${css(C[k])}"></span>${l}</span>`).join('')}
+
+/* ---------- Home & language tab: language spoken at home, owning and renting, home values, rents, the homes ----------
+   It shares the place picker with the Sex, education & income and Family tabs.
+   Hm vectors (scripts/build_social.py): [language x13 (English only first), limited English, occupied, vacant, owned,
+   rented, value x10, median value, rent x7, no cash rent, median rent, rent share of income x5, year built x10 (newest
+   first), median year built, building type x7, bedrooms x5, vehicles x4] */
+let HO=null,HOC=null;const ho={m:localStorage.wacHM||'own',l:localStorage.wacHL||'1'};
+const LANG_G=['English only','Spanish','French, Haitian or Cajun','German or other West Germanic','Russian, Polish or other Slavic','Other Indo-European','Korean','Chinese','Vietnamese','Tagalog (incl. Filipino)','Other Asian and Pacific Island','Arabic','Other languages'];
+const LANG_D=['English only','Spanish','French (incl. Cajun)','Haitian','Italian','Portuguese','German','Yiddish, Pennsylvania Dutch or other West Germanic','Greek','Russian','Polish','Serbo-Croatian','Ukrainian or other Slavic','Armenian','Persian (incl. Farsi, Dari)','Gujarati','Hindi','Urdu','Punjabi','Bengali','Nepali, Marathi or other Indic','Other Indo-European','Telugu','Tamil','Malayalam, Kannada or other Dravidian','Chinese (incl. Mandarin, Cantonese)','Japanese','Korean','Hmong','Vietnamese','Khmer','Thai, Lao or other Tai-Kadai','Other languages of Asia','Tagalog (incl. Filipino)','Ilocano, Samoan, Hawaiian or other Austronesian','Arabic','Hebrew','Amharic, Somali or other Afro-Asiatic','Yoruba, Twi, Igbo or other West African','Swahili or other Central, East and Southern African','Navajo','Other Native North American','Other and unspecified'];
+const VAL_L=['Under $100k','$100–200k','$200–300k','$300–400k','$400–500k','$500–750k','$750k–1M','$1–1.5M','$1.5–2M','$2M or more'],RENT_L=['Under $500','$500–999','$1,000–1,499','$1,500–1,999','$2,000–2,499','$2,500–2,999','$3,000 or more','No cash rent'];
+const BURD_L=['Under 20%','20–29%','30–49%','50% or more'],YR_L=['2020 or later','2010s','2000s','1990s','1980s','1970s','1960s','1950s','1940s','1939 or earlier'],UNIT_L=['Detached house','Row house or townhouse','2–4 units','5–19 units','20–49 units','50 or more units','Mobile home, RV or boat'],BED_L=['Studio or 1 bedroom','2 bedrooms','3 bedrooms','4 bedrooms','5 or more'],CAR_L=['No vehicle','1','2','3 or more'];
+function loadHome(){if(!HO)$('hoSub').textContent='Loading…';
+  (HO?Promise.resolve():Promise.all([d3.json('home.json'),d3.json('home_cty.json')]).then(([a,b])=>{HO=a;HOC=b;HOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupHome()}))
+    .then(()=>loadSoc()).catch(()=>{$('hoSub').textContent='The housing and language data couldn’t be loaded.'})}
+function setupHome(){$('hoM').innerHTML=Object.entries(HM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('hoM').onchange=e=>{ho.m=e.target.value;localStorage.wacHM=ho.m;drawHoMap()};
+  $('hoLSel').innerHTML=LANG_D.map((l,i)=>[l,i]).slice(1).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,i])=>`<option value="${i}">${l}</option>`).join('');$('hoLSel').onchange=e=>{ho.l=e.target.value;localStorage.wacHL=ho.l;drawHoLMap()}}
+function homeOf(p=so.p,a=so.a){
+  if(p==='us')return HO.us;if(p.startsWith('s:'))return HO.st[SFIPS[+p.slice(2)]];if(p.startsWith('c:'))return HOC.s[HOC.ix[p.slice(2)]];
+  const i=+p.slice(2),A=XAC[i];if(a&&A&&a[0]!=='?'){const j=+a.slice(2),e=a[0]==='c'?A.city[j]:A.a[j];const h=e&&(a[0]==='c'?e[4]:e[10]);if(h)return h}
+  return HO.mt[i]}
+function hst(h){if(!h)return null;const sp=d3.sum(h.slice(0,13)),occ=h[14]+h[15],ten=h[16]+h[17],rb=d3.sum(h.slice(38,42)),hh=d3.sum(h.slice(66,70)),u=d3.sum(h.slice(54,61)),oth=d3.range(1,13).sort((a,b)=>h[b]-h[a])[0];
+  return{sp,eng:sp?h[0]/sp:null,lim:sp?h[13]/sp:null,spa:sp?h[1]/sp:null,oth,othP:sp?h[oth]/sp:null,vac:occ?h[15]/occ:null,own:ten?h[16]/ten:null,val:h[28],rent:h[37],burd:rb?(h[40]+h[41])/rb:null,burd50:rb?h[41]/rb:null,
+    yr:h[53],nocar:hh?h[66]/hh:null,sfd:u?h[54]/u:null,big:u?(h[58]+h[59])/u:null}}
+const usdK=v=>v==null?'–':v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+fmt(Math.round(v/1000))+'k';
+const usdR=v=>v==null?'–':'$'+fmt(Math.round(v));
+function drawHome(){if(!HO||!SO)return;const P=soPlace(),h=homeOf(),T=hst(h),U=hst(HO.us),us=so.p==='us';
+  if(!T||!T.sp){$('hoTiles').innerHTML='<div class="empty">No figures for this place</div>';return}
+  $('hoSub').textContent=`${P.name[0].toUpperCase()+P.name.slice(1)}: American Community Survey 2020–2024.`;
+  const tiles=[['Homes lived in by their owners',pc(T.own),pc(U.own)],['Median home value',usdK(T.val),usdK(U.val)],['Median rent, with utilities',usdR(T.rent),usdR(U.rent)],
+    ['Renters paying 30%+ of income on rent',pc(T.burd),pc(U.burd)],['Homes standing empty',pc(T.vac),pc(U.vac)],['Median year built',T.yr??'–',U.yr],
+    ['Speak only English at home',pc(T.eng),pc(U.eng)],[`Most common other language: ${LANG_G[T.oth]}`,pc(T.othP),`${LANG_G[U.oth]} ${pc(U.othP)}`],['Speak English less than “very well”',pc(T.lim),pc(U.lim)],['Households with no car',pc(T.nocar),pc(U.nocar)]];
+  $('hoTiles').innerHTML=tiles.map(([l,v,u])=>`<div class="tile"><b>${v}</b><span>${l}</span>${us?'':`<span class="m">U.S. ${u}</span>`}</div>`).join('');
+  const L=chainL(P),cols=[['Own',t=>pc(t.own)],['Median value',t=>usdK(t.val)],['Median rent',t=>usdR(t.rent)],['Rent-burdened',t=>pc(t.burd)],['Only English',t=>pc(t.eng)],['Top other language',t=>`${LANG_G[t.oth]} ${pc(t.othP)}`]];
+  if(L.length<2)$('hoChain').innerHTML='';
+  else{$('hoChain').innerHTML=`<div style="overflow:auto"><table><thead><tr><th>Level</th><th>Place</th>${cols.map((c,k)=>`<th${k<5?' class="n"':''}>${c[0]}</th>`).join('')}</tr></thead><tbody>`+L.map(([lv,p,a,k],i)=>{const Q=soPlace(p,a),t=hst(homeOf(p,a));if(!t)return'';const cur=i===L.length-1;
+      return `<tr${cur?' style="font-weight:600"':''}><td style="color:var(--mute)">${k==='county'?'County':k==='metro'?'Metro area':{us:'U.S.',st:'State',city:'City',nb:'Neighborhood'}[lv]}</td><td>${cur?Q.name.replace(/^the /,''):`<a href="#home" data-i="${i}">${Q.name.replace(/^the /,'')}</a>`}</td>${cols.map((c,k)=>`<td${k<5?' class="n"':''}>${c[1](t)}</td>`).join('')}</tr>`}).join('')+'</tbody></table></div>';
+    for(const x of $('hoChain').querySelectorAll('a'))x.onclick=ev=>{ev.preventDefault();const [lv,p,a]=L[+x.dataset.i];soGo(lv,p,a)}}
+  $('hoNote').textContent=`Census Bureau, American Community Survey 2020–2024 5-year estimates.${P.nb?' A neighborhood’s figures are estimated from the census block groups (housing) and tracts (language) it covers, weighted by how much of each one’s 2020 population lives inside it, and its medians are read off the value, rent and year-built brackets.':''}`;
+  const sh=(a,idx)=>{const t=d3.sum(idx,i=>a[i])||1;return idx.map(i=>a[i]/t)},R=(a,b)=>d3.range(a,b),Uh=HO.us,cmp=us?null:Uh;
+  // language
+  bars('hoLang',LANG_G,sh(h,R(0,13)),cmp&&sh(Uh,R(0,13)),d3.format('.1%'));
+  $('hoLH').textContent=`Language spoken at home: ${P.name}`;
+  $('hoLS').textContent=`${pc(T.eng)} speak only English at home${us?'':` (U.S. ${pc(U.eng)})`}; ${pc(T.spa)} speak Spanish; ${pc(T.lim)} speak English less than “very well”${us?'':` (U.S. ${pc(U.lim)})`}.${us?'':' Black lines: the U.S.'}`;
+  const sf=P.st&&!us?P.st:null,ld=sf?HO.ld.st[sf]:HO.ld.us,lt=d3.sum(ld)||1,top=d3.range(1,ld.length).sort((a,b)=>ld[b]-ld[a]).slice(0,12);
+  $('hoLDH').textContent=`The top languages other than English: ${sf?F.states[SFIPS.indexOf(sf)]:'the U.S.'}${sf&&!so.p.startsWith('s:')?' (statewide; not published for smaller places)':''}`;
+  bars('hoLD',top.map(i=>LANG_D[i].replace(/ \(.*\)/,'').replace(/, or other .*| or other .*/,' and others')),top.map(i=>ld[i]/lt),null,d3.format('.1%'));
+  drawHoLMap();
+  // costs
+  bars('hoVal',VAL_L,sh(h,R(18,28)),cmp&&sh(Uh,R(18,28)),d3.format('.0%'));bars('hoRent',RENT_L,sh(h,R(29,37)),cmp&&sh(Uh,R(29,37)),d3.format('.0%'));bars('hoBurd',BURD_L,sh(h,R(38,42)),cmp&&sh(Uh,R(38,42)),d3.format('.0%'));
+  $('hoCH').textContent=`Housing costs: ${P.name}`;
+  $('hoCS').textContent=`${pc(T.own)} of homes are lived in by their owners${us?'':` (U.S. ${pc(U.own)})`}. Median home value ${usdK(T.val)}${us?'':` (U.S. ${usdK(U.val)})`}; median rent ${usdR(T.rent)} a month${us?'':` (U.S. ${usdR(U.rent)})`}; ${pc(T.burd)} of renters spend 30% or more of their income on rent, ${pc(T.burd50)} half or more.${us?'':' Black lines: the U.S.'}`;
+  // the homes
+  bars('hoYr',YR_L,sh(h,R(43,53)),cmp&&sh(Uh,R(43,53)),d3.format('.0%'));bars('hoUnits',UNIT_L,sh(h,R(54,61)),cmp&&sh(Uh,R(54,61)),d3.format('.0%'));
+  bars('hoBeds',BED_L,sh(h,R(61,66)),cmp&&sh(Uh,R(61,66)),d3.format('.0%'));bars('hoCars',CAR_L,sh(h,R(66,70)),cmp&&sh(Uh,R(66,70)),d3.format('.0%'));
+  $('hoHH').textContent=`The homes: ${P.name}`;
+  $('hoHS').textContent=`${fmt(h[14]+h[15])} homes, ${pc(T.vac)} empty. Half were built before ${T.yr??'–'}${us?'':` (U.S. ${U.yr})`}; ${pc(T.sfd)} are detached single-family houses and ${pc(T.big)} are in buildings of 20 or more units.${us?'':' Black lines: the U.S.'}`;
+  drawHoMap()}
+function drawHoLMap(){const k=+ho.l||1,name=LANG_D[k];$('hoLSel').value=k;const v=SFIPS.map(f=>{const l=HO.ld.st[f];return l?l[k]/d3.sum(l):null}),hi=d3.max(v)||1e-6;
+  const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);ramp('hoLRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',p1(hi));
+  mapSvg('hoLMap',i=>v[i]==null?css('--mid'):col(v[i]),i=>`<b>${F.states[i]}</b><br>${name}: ${p1(v[i])} of people 5+<br>${fmt(HO.ld.st[SFIPS[i]][k])} people<br><span class="m">Click to pick this state</span>`,i=>soGo('st','s:'+i));
+  const si=SFIPS.indexOf(soPlace().st);d3.selectAll('#hoLMap path').classed('sel',p=>p.i===si);d3.select('#hoLMap .sel').raise();
+  const rows=SFIPS.map((f,i)=>[F.states[i],HO.ld.st[f][k],v[i]]).sort((a,b)=>b[1]-a[1]).slice(0,10),u=HO.ld.us;
+  $('hoLTbl').innerHTML=`<thead><tr><th>${name}: most speakers</th><th class="n">People</th><th class="n">Share</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${fmt(r[1])}</td><td class="n">${p1(r[2])}</td></tr>`).join('')}<tr style="font-weight:600"><td>United States</td><td class="n">${fmt(u[k])}</td><td class="n">${p1(u[k]/d3.sum(u))}</td></tr></tbody>`}
+const HM={own:{l:'Homes lived in by their owners',v:t=>t.own},val:{l:'Median home value',v:t=>t.val,f:usdK,log:1},rent:{l:'Median rent',v:t=>t.rent,f:usdR},burd:{l:'Renters paying 30%+ of income',v:t=>t.burd},
+  vac:{l:'Homes standing empty',v:t=>t.vac},yr:{l:'Median year built',v:t=>t.yr,f:v=>v==null?'–':Math.round(v)},sfd:{l:'Detached single-family houses',v:t=>t.sfd},nocar:{l:'Households with no car',v:t=>t.nocar},
+  eng:{l:'Speak only English at home',v:t=>t.eng},spa:{l:'Speak Spanish at home',v:t=>t.spa},lim:{l:'Speak English less than “very well”',v:t=>t.lim}};
+function drawHoMap(){const M=HM[ho.m]||HM.own,f=M.f||p1;$('hoM').value=ho.m;const vals=HOC.s.map(s=>{const t=hst(s);return t?M.v(t):null}),ok=vals.filter(v=>v!=null).sort(d3.ascending),lo=d3.quantile(ok,.03),hi=d3.quantile(ok,.97);
+  const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain(M.log?[Math.log(lo),Math.log(hi)]:[lo,hi]).clamp(true),cv=v=>col(M.log?Math.log(v):v);
+  ramp('hoRamp',d3.range(0,1.01,.25).map(t=>M.log?col(Math.log(lo)+t*(Math.log(hi)-Math.log(lo))):col(lo+t*(hi-lo))),f(lo)+' or less',f(hi)+' or more');
+  const svg=d3.select('#hoMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();const sel=new Set(soPlace().cty||[]);
+  svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('fill',p=>{const i=HOC.ix[p.id],v=i==null?null:vals[i];return v==null?css('--mid'):cv(v)})
+    .attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
+    .on('mousemove',(e,p)=>{const i=HOC.ix[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>${M.l}: ${i==null?'–':f(vals[i])}<br><span class="m">Click to pick this county</span>`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+    .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)})
+    .on('click',(e,p)=>{if(HOC.ix[p.id]==null)return;soGo('st','c:'+p.id);$('hoCard').scrollIntoView({behavior:'smooth'})});
+  svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
+  if(sel.size&&so.p!=='us')svg.append('g').selectAll('path').data(H.paths.filter(p=>sel.has(p.id))).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.6).style('pointer-events','none')}
 </script>
 </body>
 </html>

@@ -10,8 +10,9 @@ Cities and towns: every census place of 10,000 people or more whose center is in
 Neighborhoods: the 2020 census blocks whose internal point falls inside each neighborhood are summed, so a neighborhood's
 count is an estimate built from whole blocks (a block is usually a city block). A city with neighborhoods is not also
 drawn as a city. <out>/<metro index>.json: {"src": [sources], "a": [[name, kind (0 city or town, 1 neighborhood), city,
-[people in each group], [ring, ...], label x, label y, S, state FIPS, Fm]], "city": [[name, S, state FIPS, Fm]] for each city
-split into neighborhoods}, where Fm is build_social.py's vector of family counts (its tables are in the same folder),
+[people in each group], [ring, ...], label x, label y, S, state FIPS, Fm, Hm]], "city": [[name, S, state FIPS, Fm, Hm]] for
+each city split into neighborhoods}, where Fm and Hm are build_social.py's family and home-and-language vectors (their
+tables are in the same folder),
 rings delta-coded on the dots/<metro index>.json grid. S is build_social.py's vector of American Community Survey
 2020-2024 estimates (the folder also holds its acsdt5y2024-<table>.dat files): a city's own, or for a neighborhood the
 block groups' estimates weighted by the share of each block group's 2020 population living inside it (for tables
@@ -135,8 +136,9 @@ def num(v):
     except ValueError: return None
     return x if x >= 0 else None   # the Census Bureau marks missing figures with negative codes
 ACS = {}
-BGT, TRT = ['b12001', 'b11005'], ['b09001', 'b09019', 'b13016', 'b13002']   # family tables down to block groups, and to tracts
-for t in ['b01001', 'b01002', 'b15003', 'b19001', 'b19013', 'b03002', *BGT, *TRT]:
+BGT, TRT = ['b12001', 'b11005', 'b25002', 'b25003', 'b25075', 'b25063', 'b25070', 'b25034', 'b25024', 'b25041', 'b25044'], ['b09001', 'b09019', 'b13016', 'b13002', 'c16001']
+PUBT = ['b25077', 'b25064', 'b25035']   # published medians, used for whole places   # family tables down to block groups, and to tracts
+for t in ['b01001', 'b01002', 'b15003', 'b19001', 'b19013', 'b03002', *BGT, *TRT, *PUBT]:
     rd = csv.reader(open(os.path.join(D, f'acsdt5y2024-{t}.dat'), encoding='latin1'), delimiter='|')
     hd = next(rd); cols = [i for i, h in enumerate(hd) if re.fullmatch(rf'{t.upper()}_E\d+', h)]
     ACS[t] = {r[0]: [num(r[c]) for c in cols] for r in rd if r[0].startswith('1600000US') or r[0][:9] in ('1500000US', '1400000US') and r[0][9:11] in NBST}
@@ -176,6 +178,35 @@ def FAM(bgw=None, place=None):   # a place whole, or a neighborhood from {block 
     return [*mar(0), *mar(9), e('b11005', 1), e('b11005', 2), e('b11005', 4), e('b11005', 6), e('b11005', 7), e('b09001', 1),
             *[e('b09019', i) for i in (10, 11, 12, 13)], *[e('b13016', 3 + i) for i in range(7)],
             *[e('b13016', 3 + i, 11 + i) for i in range(7)], e('b13002', 7)]
+
+VALF = [0, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000]   # $1,000s
+RENTF = [0, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 900, 1000, 1250, 1500, 2000, 2500, 3000, 3500]
+YRF = [1900, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]   # oldest first; "1939 or earlier" is read as 1900-1939
+def HOME(e, pub=None):   # e(table, *1-based columns) -> count; pub(table) -> the published median or None
+    lang = [e('c16001', 2), *[e('c16001', i) for i in range(3, 37, 3)], e('c16001', *range(5, 39, 3))]
+    val = [e('b25075', i) for i in range(2, 28)]; rent = [e('b25063', i) for i in range(3, 27)]
+    yr = [e('b25034', i) for i in range(11, 1, -1)]
+    def med(t, counts, floors, top, k=1):
+        v = pub(t) if pub else None
+        if v is None: m = median(counts, floors, top); v = m * k if m is not None else None
+        return round(v) if v is not None else None
+    g = lambda a, idx: [sum(a[i] for i in grp) for grp in idx]
+    return [*lang, e('b25002', 2), e('b25002', 3), e('b25003', 2), e('b25003', 3),
+            *g(val, [range(0, 13), range(13, 17), [17, 18], [19], [20], [21], [22], [23], [24], [25]]), med('b25077', val, VALF, 3000, 1000),
+            *g(rent, [range(0, 9), range(9, 17), [17, 18], [19], [20], [21], [22, 23]]), e('b25063', 27), med('b25064', rent, RENTF, 5000),
+            e('b25070', 2, 3, 4), e('b25070', 5, 6), e('b25070', 7, 8, 9), e('b25070', 10), e('b25070', 11),
+            *[e('b25034', i) for i in range(2, 12)], med('b25035', yr, YRF, 2025),
+            e('b25024', 2), e('b25024', 3), e('b25024', 4, 5), e('b25024', 6, 7), e('b25024', 8), e('b25024', 9), e('b25024', 10, 11),
+            e('b25041', 2, 3), e('b25041', 4), e('b25041', 5), e('b25041', 6), e('b25041', 7),
+            e('b25044', 3, 10), e('b25044', 4, 11), e('b25044', 5, 12), e('b25044', 6, 7, 8, 13, 14, 15)]
+def HM(bgw=None, place=None):
+    if place: pb = pt = [('1600000US' + place, 1)]
+    else:
+        pb = [('1500000US' + g, w / BGPOP[g]) for g, w in bgw.items()]; tw = {}
+        for g, w in bgw.items(): tw[g[:11]] = tw.get(g[:11], 0) + w
+        pt = [('1400000US' + t, w / TRPOP[t]) for t, w in tw.items()]
+    def e(t, *idx): return round(sum(((ACS[t].get(g) or [0] * 60)[i - 1] or 0) * w for g, w in (pb if t in BGT else pt) for i in idx))
+    return HOME(e, (lambda t: (ACS[t].get('1600000US' + place) or [None])[0]) if place else None)
 
 os.makedirs(OUT, exist_ok=True)
 SHP, CTS = {}, shapes(os.path.join(D, 'pl', 'cb_2020_us_county_500k.zip'), 'GEOID', set(CTY))
@@ -233,7 +264,7 @@ for mi, m in enumerate(H['metros']):
             lx, ly = a['sx'] / t, a['sy'] / t
             if not inside(lx, ly, a['g']): lx, ly = (a['bb'][0] + a['bb'][2]) / 2, (a['bb'][1] + a['bb'][3]) / 2
             A.append([a['n'], 1, cname, a['c'], [e for e in (enc(r, 1.5) for r in a['rings']) if e], round(lx), round(ly),
-                      S([('1500000US' + bg, w / BGPOP[bg]) for bg, w in a['w'].items()]), city[:2], FAM(a['w'])])
+                      S([('1500000US' + bg, w / BGPOP[bg]) for bg, w in a['w'].items()]), city[:2], FAM(a['w']), HM(a['w'])])
         tot = sum(sum(a[3]) for a in A if a[1] == 1)
         print(mi, m['n'], cname, len(A), 'neighborhoods,', tot, 'people of', PLACES[city][1], file=sys.stderr)
     # cities and towns: places of 10,000+ with their center in one of the metro's counties
@@ -247,7 +278,7 @@ for mi, m in enumerate(H['metros']):
             rs = SHP[('p', g[:2])].get(g)
             if not rs: continue
             n, pop, lon, lat, c = PLACES[g]
-            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))], S([('1600000US' + g, 1)], True), g[:2], FAM(place=g)])
-    rec = {'src': src, 'a': A, 'city': [[PLACES[g][0], S([('1600000US' + g, 1)], True), g[:2], FAM(place=g)] for g in sorted(skip)]}
+            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))], S([('1600000US' + g, 1)], True), g[:2], FAM(place=g), HM(place=g)])
+    rec = {'src': src, 'a': A, 'city': [[PLACES[g][0], S([('1600000US' + g, 1)], True), g[:2], FAM(place=g), HM(place=g)] for g in sorted(skip)]}
     json.dump(rec, open(os.path.join(OUT, f'{mi}.json'), 'w'), separators=(',', ':'))
 print('total', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)), 'bytes')

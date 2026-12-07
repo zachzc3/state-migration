@@ -47,6 +47,12 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   for comparison and a level-by-level table (neighborhood, city, state, U.S.), plus marriage by sex, births by
   mother's age, a state map of same-sex couples, a county map of nine measures, and national survey figures on
   last names at marriage.
+- **Home & language** (sixth tab, `#home`), same place picker:
+  - **Language:** language spoken at home (12 groups) and how well people speak English, the top single languages
+    for the state, and a state map of any of 41 languages.
+  - **Housing costs:** owning vs. renting, home values, rents, and rent as a share of income.
+  - **The homes:** year built, type of building, bedrooms and cars.
+  - Each comes with the U.S. for comparison, a level-by-level table and a county map of eleven measures.
 
 ## Data
 
@@ -124,6 +130,12 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   B12007 (median age at first marriage) and B11009 (same-sex couples by sex). Children per woman is estimated from
   B13016's births by age, the way a total fertility rate is figured. Last names: Pew Research Center's April 2023
   survey (national figures only).
+- Home and language (`home.json`, `home_cty.json` from `scripts/build_social.py`, plus each area's vector in `areas/`):
+  American Community Survey 2020–2024 tables C16001 (language spoken at home by ability to speak English, down to
+  tracts), B16001 (41 languages, states and the U.S. only), B25002, B25003, B25075, B25077, B25063, B25064, B25070,
+  B25034, B25035, B25024, B25041 and B25044 (occupancy, tenure, value, rent, rent burden, year built, units in
+  structure, bedrooms, vehicles, down to block groups). Medians for metros, Connecticut counties and neighborhoods are
+  read off the value, rent and year-built brackets.
 - Sex, education and income (`social.json`, `social_cty.json`, built by `scripts/build_social.py <folder of downloads>
   <folder of Pew pages> history.json .`): Census Bureau American Community Survey 2020–2024 5-year estimates, from the
   table-based summary files (tables B01001 sex by age, B01002 median age, B15003 educational attainment, B19001 and
