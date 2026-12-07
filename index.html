@@ -165,6 +165,16 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
     <div style="overflow:auto"><table id="gTbl"></table></div></div>
   <p class="note" id="gNote"></p>
 </section>
+<section class="card" id="xCard">
+  <h2>Dot map: where people live, by race and Hispanic origin</h2>
+  <p class="sub" id="xSub"></p>
+  <div class="ctl"><div><label for="xM">Metro area</label><select id="xM"></select></div>
+    <div><label for="xP">One dot for</label><select id="xP"></select></div>
+    <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="xIn" aria-label="Zoom in">+</button><button class="play" id="xOut" aria-label="Zoom out">−</button><button class="play" id="xReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
+  <div class="legend" id="xLeg"></div>
+  <div id="xWrap" style="border:1px solid var(--grid);border-radius:8px;overflow:hidden"><canvas id="xCan" style="display:block;width:100%;touch-action:none;cursor:grab"></canvas></div>
+  <p class="note">Each dot stands for people of one group, placed at random inside their census block group (a neighborhood of roughly 600 to 3,000 people), so the dots show where groups live, not individual homes. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic. Blank areas are water, parks, industry, rail yards and other places nobody lives, or block groups with few people. 2020 Census redistricting data by block group (the Census Bureau adds a little noise to small-area counts to protect privacy); metro areas are the 2020 definitions, with county lines in gray.</p>
+</section>
 <section class="card" id="dOCard">
   <h2>Born abroad, ancestry and Hispanic origin</h2>
   <p class="sub" id="dOSub"></p>
@@ -206,7 +216,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('nPlay').onclick=()=>nPlay('nPlay');$('mPlay').onclick=()=>nPlay('mPlay');
   $('nView').onclick=e=>{const x=e.target.closest('button');if(!x)return;stopNPlay();st.nv=x.dataset.v;localStorage.wacNV=st.nv;drawNation()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
-  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Economy: U.S. Bureau of Economic Analysis, <a href="https://apps.bea.gov/regional/downloadzip.htm">regional data</a> (state GDP 1997–2025 and by industry; state personal income and population 1929–2025; county GDP 2001–2025 and personal income 1969–2025, summed into metro areas). Demographics: race 1790–1990 from Census Working Paper 56 (Campbell Gibson and Kay Jung, 2002); race and Hispanic origin 2000–2024 from the Census Bureau’s county population estimates files; country of birth, ancestry and Hispanic origin from the <a href="https://www.census.gov/programs-surveys/acs/data/summary-file.html">American Community Survey</a> 2020–2024 5-year tables. County groups and tribes: the same 5-year survey, tables B02015, B02016 and B02020. World map: <a href="https://github.com/topojson/world-atlas">world-atlas</a> (Natural Earth). Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
+  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Economy: U.S. Bureau of Economic Analysis, <a href="https://apps.bea.gov/regional/downloadzip.htm">regional data</a> (state GDP 1997–2025 and by industry; state personal income and population 1929–2025; county GDP 2001–2025 and personal income 1969–2025, summed into metro areas). Demographics: race 1790–1990 from Census Working Paper 56 (Campbell Gibson and Kay Jung, 2002); race and Hispanic origin 2000–2024 from the Census Bureau’s county population estimates files; country of birth, ancestry and Hispanic origin from the <a href="https://www.census.gov/programs-surveys/acs/data/summary-file.html">American Community Survey</a> 2020–2024 5-year tables. County groups and tribes: the same 5-year survey, tables B02015, B02016 and B02020. Dot map: 2020 Census redistricting data (P.L. 94-171) and cartographic boundaries, by block group. World map: <a href="https://github.com/topojson/world-atlas">world-atlas</a> (Natural Earth). Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
   all();$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)};addEventListener('hashchange',()=>showTab(tabOf(location.hash)));showTab(tabOf(location.hash));
   addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
@@ -627,7 +637,7 @@ function setupDemo(){
   DG.cmax=DG.cs.map(ys=>{const a=ys.flatMap(o=>Object.values(o)).sort(d3.ascending),q=d3.quantile(a,.98);return q>.5?1:Math.ceil(q*20)/20||.05})}
 function dPlace(v){if(v.startsWith('s:')){st.s=+v.slice(2);save();ds.p='s'}else ds.p=v;localStorage.wacDP=ds.p;drawDemo()}
 function stopDPlay(){clearInterval(dTimer);dTimer=null;if($('dPlay')){$('dPlay').textContent='▶';$('dPlay').setAttribute('aria-label','Play the years')}}
-function drawDemo(){if(!DG)return;const v=ds.p==='s'?'s:'+st.s:ds.p;$('dP').value=v;$('dP2').value=v;drawDRace();drawDMap();drawDOrigin();if(GC)drawGroups();else setupGroups()}
+function drawDemo(){if(!DG)return;const v=ds.p==='s'?'s:'+st.s:ds.p;$('dP').value=v;$('dP2').value=v;drawDRace();drawDMap();drawDOrigin();if(GC)drawGroups();else setupGroups();setupDots()}
 
 /* the shares of each group over time, as stacked bands */
 function drawDRace(){const A=dArea(),metro=!A.r;if(metro&&ds.v==='race')ds.v='hisp';
@@ -783,6 +793,65 @@ function drawDOrigin(){const t=ds.t,A=dArea().a,U=DG.acs.us,pop=a=>a.B03001[0];
   mapSvg('dSMap',i=>col(v[i]),i=>`<b>${F.states[i]}</b><br>${fmt(S[i][t][k])} people, ${p1(v[i])} of residents`,i=>dPlace('s:'+i));
   ramp('dSRamp',d3.range(0,1.01,.25).map(q=>col(q*q*mx)),'0%',p1(mx));
   $('dONote').textContent=`American Community Survey, ${DG.acs.y}: five years of survey answers pooled, so these are estimates with margins of error, large for small groups. ${t==='B05006'?'Immigrants here means everyone born abroad to non-U.S.-citizen parents, naturalized citizens included; people born in Puerto Rico or other U.S. territories aren’t counted as born abroad.':t==='B04006'?'Ancestry is self-described: it can mean a parent’s birthplace or a great-great-grandparent’s. Hispanic and most Asian origins are asked about separately, so they barely show here.':'Origin is self-described: heritage, nationality, lineage or country of birth of the person or their ancestors.'} The bars show the top groups; the dark tick is the U.S. share. Tap a bar to map it, or a state to see its own list.`}
+
+/* ---------- dot map: one dot per N people of each group, scattered at random inside each 2020 block group ---------- */
+let XD=null,xT=d3.zoomIdentity,xZoom=null,xRAF=0;
+const xs={m:localStorage.wacXM!=null?+localStorage.wacXM:null,ppd:localStorage.wacXP||'auto'};
+const XC=['--s1','--s2','--s4','--s7','--s3','--other'];
+function setupDots(){if($('xM').options.length)return;
+  $('xM').innerHTML=DG.mn.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  $('xM').onchange=e=>{xs.m=+e.target.value;localStorage.wacXM=xs.m;loadDots()};
+  $('xP').innerHTML=['auto',1,2,5,10,25,50,100].map(v=>`<option value="${v}">${v==='auto'?'Automatic':v===1?'1 person':v+' people'}</option>`).join('');
+  $('xP').onchange=e=>{xs.ppd=e.target.value;localStorage.wacXP=xs.ppd;if(XD){makeDots();drawDots()}};
+  const can=d3.select('#xCan');
+  xZoom=d3.zoom().scaleExtent([1,60]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:!e.button).on('zoom',e=>{xT=e.transform;hideTip();if(!xRAF)xRAF=requestAnimationFrame(()=>{xRAF=0;drawDots()})});
+  can.call(xZoom).on('dblclick.zoom',null);
+  $('xIn').onclick=()=>can.transition().duration(300).call(xZoom.scaleBy,2);
+  $('xOut').onclick=()=>can.transition().duration(300).call(xZoom.scaleBy,.5);
+  $('xReset').onclick=()=>can.transition().duration(300).call(xZoom.transform,d3.zoomIdentity);
+  can.on('mousemove.tip',e=>{if(!XD)return;const [px,py]=d3.pointer(e),[x,y]=xInv(px,py),i=xFind(x,y);if(i<0){hideTip();return}
+    const b=XD.b[i],t=d3.sum(b);showTip(e,`<b>A block group of ${fmt(t)} people</b>`+b.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,c)=>c.v-a.v).map(o=>`<br><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}`).join(''))}).on('mouseleave.tip',hideTip);
+  addEventListener('resize',()=>{if(XD&&!$('tabDemo').hidden){xFit();drawDots()}});
+  if(xs.m==null)xs.m=ds.p.startsWith('m:')?+ds.p.slice(2):0;loadDots()}
+function loadDots(){$('xM').value=xs.m;$('xSub').textContent='Loading…';const m=xs.m;
+  d3.json(`dots/${m}.json`).then(d=>{if(m!==xs.m)return;XD=d;
+    XD.R=d.r.map(rs=>rs.map(r=>{const a=new Int32Array(r.length);let x=r[0],y=r[1];a[0]=x;a[1]=y;for(let i=2;i<r.length;i+=2){x+=r[i];y+=r[i+1];a[i]=x;a[i+1]=y}return a}));
+    XD.C=d.cty.map(rs=>rs.map(r=>{const a=new Int32Array(r.length);let x=r[0],y=r[1];a[0]=x;a[1]=y;for(let i=2;i<r.length;i+=2){x+=r[i];y+=r[i+1];a[i]=x;a[i+1]=y}return a}));
+    XD.bb=XD.R.map(rs=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of rs)for(let i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1]}return[x0,y0,x1,y1]});
+    XD.tot=d3.range(6).map(k=>d3.sum(d.b,b=>b[k]));XD.pop=d3.sum(XD.tot);for(const o of $('xP').options)o.disabled=o.value!=='auto'&&XD.pop/+o.value>4e6;if($('xP').selectedOptions[0].disabled){xs.ppd='auto';$('xP').value='auto'}
+    xT=d3.zoomIdentity;d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity);makeDots();drawDots()})
+   .catch(()=>{$('xSub').textContent='The dot map couldn’t be loaded.'})}
+function xPip(x,y,rs){let c=false;for(const a of rs){const n=a.length;for(let i=0,j=n-2;i<n;j=i,i+=2){const yi=a[i+1],yj=a[j+1];if((yi>y)!==(yj>y)&&x<(a[j]-a[i])*(y-yi)/(yj-yi)+a[i])c=!c}}return c}
+function xFind(x,y){for(let i=0;i<XD.bb.length;i++){const b=XD.bb[i];if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&xPip(x,y,XD.R[i]))return i}return -1}
+function makeDots(){const ppd=xs.ppd==='auto'?[1,2,5,10,25,50,100].find(v=>XD.pop/v<=700000)||100:+xs.ppd;XD.ppd=ppd;
+  let s=(xs.m+1)*2654435761>>>0;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const cap=d3.sum(XD.b,b=>d3.sum(b,v=>Math.ceil(v/ppd))),X=new Float32Array(cap),Y=new Float32Array(cap),G=new Uint8Array(cap);let n=0;
+  XD.b.forEach((b,i)=>{const [x0,y0,x1,y1]=XD.bb[i],rs=XD.R[i];
+    for(let k=0;k<6;k++){const f=b[k]/ppd;let c=Math.floor(f)+(rnd()<f-Math.floor(f)?1:0);
+      while(c-->0){let x,y,ok=false;for(let t=0;t<40&&!ok;t++){x=x0+rnd()*(x1-x0);y=y0+rnd()*(y1-y0);ok=xPip(x,y,rs)}if(!ok){x=rs[0][0];y=rs[0][1]}X[n]=x;Y[n]=y;G[n]=k;n++}}});
+  for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));let t=X[i];X[i]=X[j];X[j]=t;t=Y[i];Y[i]=Y[j];Y[j]=t;const g=G[i];G[i]=G[j];G[j]=g}  // no group always on top
+  XD.X=X.subarray(0,n);XD.Y=Y.subarray(0,n);XD.G=G.subarray(0,n);
+  const nm=XD.n;$('xSub').textContent=`${nm}, 2020 census: ${fmt(XD.pop)} people, one dot for every ${ppd===1?'person':fmt(ppd)+' people'} (${fmt(n)} dots). Zoom with the buttons, a pinch or Ctrl + scroll (⌘ + scroll on a Mac); drag to move; hover for a neighborhood’s mix.`;
+  XD.col=XC.map(css);$('xLeg').innerHTML=XD.k.map((k,i)=>`<span><span class="sw" style="background:${XD.col[i]}"></span>${k} ${p1(XD.tot[i]/XD.pop)}</span>`).join('');xFit()}
+function xFit(){const W=$('xWrap').clientWidth||800,asp=XD.h/XD.w,Hh=Math.round(Math.min(Math.max(W*asp,340),Math.min(780,innerHeight*.85))),dpr=window.devicePixelRatio||1,c=$('xCan');
+  c.style.height=Hh+'px';c.width=Math.round(W*dpr);c.height=Math.round(Hh*dpr);XD.cw=W;XD.ch=Hh;XD.dpr=dpr;
+  XD.s0=Math.min(W/XD.w,Hh/XD.h)*.96;XD.ox=(W-XD.w*XD.s0)/2;XD.oy=(Hh-XD.h*XD.s0)/2;
+  xZoom.extent([[0,0],[W,Hh]]).translateExtent([[-W*.2,-Hh*.2],[W*1.2,Hh*1.2]])}
+const xInv=(px,py)=>{const [a,b]=xT.invert([px,py]);return[(a-XD.ox)/XD.s0,(b-XD.oy)/XD.s0]};
+function drawDots(){if(!XD||!XD.X)return;const c=$('xCan'),ctx=c.getContext('2d'),{dpr,s0,ox,oy}=XD,W=c.width,Hc=c.height,k=xT.k,sc=s0*k*dpr,tx=(xT.x+ox*k)*dpr,ty=(xT.y+oy*k)*dpr;
+  const bg=d3.rgb(css('--surface')),img=ctx.createImageData(W,Hc),px=img.data,cols=XD.col.map(v=>d3.rgb(v));
+  for(let i=0;i<px.length;i+=4){px[i]=bg.r;px[i+1]=bg.g;px[i+2]=bg.b;px[i+3]=255}
+  const sz=Math.max(1,Math.round(dpr*Math.min(3.5,.55*Math.sqrt(k)*Math.max(1,Math.sqrt(XD.ppd/25))))),X=XD.X,Y=XD.Y,G=XD.G;
+  for(let i=0;i<X.length;i++){const x=Math.round(X[i]*sc+tx),y=Math.round(Y[i]*sc+ty);if(x<0||y<0||x>=W-sz||y>=Hc-sz)continue;const cl=cols[G[i]];
+    for(let dy=0;dy<sz;dy++){let o=((y+dy)*W+x)*4;for(let dx=0;dx<sz;dx++,o+=4){px[o]=cl.r;px[o+1]=cl.g;px[o+2]=cl.b}}}
+  ctx.putImageData(img,0,0);ctx.setTransform(sc,0,0,sc,tx,ty);
+  ctx.beginPath();for(const rs of XD.C)for(const a of rs){ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.closePath()}
+  ctx.lineWidth=dpr/sc;ctx.strokeStyle=css('--axis');ctx.stroke();ctx.setTransform(1,0,0,1,0,0);
+  // place names: biggest first, skipping any that would overlap one already drawn
+  ctx.font=`${600} ${Math.round(12.5*dpr)}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[],lim=Math.min(XD.pl.length,6+Math.round(k*4));
+  for(const [n,p,x,y] of XD.pl.slice(0,lim)){const sx=x*sc+tx,sy=y*sc+ty,w=ctx.measureText(n).width+8*dpr,h=18*dpr;if(sx<0||sy<0||sx>W||sy>Hc)continue;
+    if(boxes.some(b=>Math.abs(b[0]-sx)<(b[2]+w)/2&&Math.abs(b[1]-sy)<h))continue;boxes.push([sx,sy,w]);
+    ctx.lineWidth=3.5*dpr;ctx.strokeStyle=css('--surface');ctx.strokeText(n,sx,sy);ctx.fillStyle=css('--ink');ctx.fillText(n,sx,sy)}}
 </script>
 </body>
 </html>

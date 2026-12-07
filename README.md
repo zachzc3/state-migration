@@ -26,7 +26,9 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   and the 100 metro areas); a county map of each group's share, or of each county's largest group, in 2000, 2010,
   2020 and 2024, with a play button and a pie chart of any county's mix; a county map of any of about 400 groups
   (country of birth, picked from a world map or a list; Asian and Pacific Islander groups such as Hmong; American Indian
-  and Alaska Native tribes; Hispanic origins; ancestries), with the counties where it is the largest share; and,
+  and Alaska Native tribes; Hispanic origins; ancestries), with the counties where it is the largest share; a zoomable
+  dot map of any of the 100 metro areas, one dot per 1 to 100 people of each group, scattered at random inside each 2020
+  census block group; and,
   for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
   groups, each mappable by state.
 
@@ -77,6 +79,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   B02015 (Asian alone by group), B02016 (Native Hawaiian and Pacific Islander alone by group) and B02020 (American
   Indian and Alaska Native alone by tribe or village); since those tables report Connecticut by planning region, its
   towns (county subdivisions) are summed into its old counties, placed by the 2020 Gazetteer. World outlines: [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
+- Dot map (`dots/`, one file per metro, built by `scripts/build_dots.py <folder of downloads> history.json dots`): 2020
+  Census redistricting data (P.L. 94-171) table P2 by block group, for every state in the 100 metro areas, and the
+  Census 2020 cartographic boundary files for block groups and counties (`cb_2020_us_bg_500k`, `cb_2020_us_county_500k`,
+  clipped to the shoreline). The outlines are projected to a local grid in 15 m steps and simplified; the page places
+  the dots itself, the same way on every visit. Place names are the 40 largest census places in each metro.
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
