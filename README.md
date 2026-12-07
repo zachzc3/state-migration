@@ -13,7 +13,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
   and the net with every other state, plus the year-by-year totals.
-- **Who's gaining and losing:** net domestic moves per 1,000 residents for every state.
+- **Who's gaining and losing:** net domestic moves per 1,000 residents for every state, as a map for the years picked
+  or year by year (2005–2024), one row per state.
 
 ## Data
 

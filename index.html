@@ -10,6 +10,7 @@
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--mute:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--other:#5a5a5a;--mid:#383838;--blue:#6aabf1;--red:#eb6263;--seq0:#202833;--seq1:#9dc8f7}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{max-width:1100px;margin:0 auto;padding:36px 20px 8px}
 h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
@@ -93,7 +94,9 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <section class="card" id="nCard">
   <h2>Who’s gaining and losing people to other states</h2>
   <p class="sub" id="nSub"></p>
-  <div class="two"><div><svg id="nMap"></svg><div class="ramp" id="nRamp"></div></div><div style="max-height:520px;overflow:auto"><table id="nTbl"></table></div></div>
+  <div class="ctl"><div><label>View</label><div class="seg" id="nView"><button data-v="map">Map</button><button data-v="time">Year by year</button></div></div></div>
+  <div class="two" id="nMapW"><div><svg id="nMap"></svg><div class="ramp" id="nRamp"></div></div><div style="max-height:520px;overflow:auto"><table id="nTbl"></table></div></div>
+  <div id="nTime" hidden><svg id="nTSvg"></svg><div class="ramp" id="nTRamp"></div><p class="note" id="nTNote"></p></div>
 </section>
 </main>
 <footer id="foot"></footer>
@@ -103,7 +106,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <script>
 const $=id=>document.getElementById(id), fmt=d3.format(','), pct=d3.format('.1%'), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const ABBR=['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'];
-let F,B,G,paths,st={s:+(localStorage.wacS??4),mode:localStorage.wacM||'in',dir:localStorage.wacD||'in',grp:localStorage.wacG||'reg',a:null,b:null};
+let F,B,G,paths,st={s:+(localStorage.wacS??4),mode:localStorage.wacM||'in',dir:localStorage.wacD||'in',grp:localStorage.wacG||'reg',nv:localStorage.wacNV||'map',a:null,b:null};
 const save=()=>{localStorage.wacS=st.s;localStorage.wacM=st.mode;localStorage.wacD=st.dir;localStorage.wacG=st.grp};
 const tip=$('tip');
 function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -123,6 +126,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('mB').onchange=e=>{st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
   $('bGrp').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.grp=x.dataset.v;save();all()};
+  $('nView').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.nv=x.dataset.v;localStorage.wacNV=st.nv;drawNation()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
   $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
   all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
@@ -182,7 +186,9 @@ function drawTrend(){const s=st.s,name=F.states[s];$('mTH').textContent=`${name}
      showTip(e,`<b>${d.y}</b><br>In from other states: ${fmt(d.a)}<br>Out to other states: ${fmt(d.b)}<br>Net: ${d.n>=0?'+':'−'}${fmt(Math.abs(d.n))}<br>From abroad: ${fmt(d.ab)}`)})
    .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()})}
 
-function drawNation(){const ys=yrs(),n=ys.length;const inn=new Array(51).fill(0),out=new Array(51).fill(0);
+function drawNation(){for(const x of $('nView').children)x.setAttribute('aria-pressed',x.dataset.v===st.nv);$('nMapW').hidden=st.nv!=='map';$('nTime').hidden=st.nv==='map';
+  if(st.nv!=='map'){$('nSub').textContent=`Net moves to and from other states, per 1,000 residents, each year ${F.yl[0]}–${F.yl[F.yl.length-1]}. Moves from abroad aren’t counted.`;drawNTime();return}
+  const ys=yrs(),n=ys.length;const inn=new Array(51).fill(0),out=new Array(51).fill(0);
   for(const y of ys)for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
   const R=d3.range(51).map(i=>{const p=popAvg(i,ys);return{i,net:(inn[i]-out[i])/n,rate:(inn[i]-out[i])/n/p*1000,inn:inn[i]/n,out:out[i]/n}});
   const mx=d3.max(R,r=>Math.abs(r.rate));
@@ -192,6 +198,37 @@ function drawNation(){const ys=yrs(),n=ys.length;const inn=new Array(51).fill(0)
   ramp('nRamp',[css('--red'),css('--mid'),css('--blue')],`−${mx.toFixed(0)} per 1,000`,`+${mx.toFixed(0)}`);
   $('nTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Net a year</th><th class="n">Per 1,000</th></tr></thead><tbody>`+R.slice().sort((a,b)=>b.rate-a.rate).map((r,k)=>`<tr data-s="${r.i}"${r.i===st.s?' style="font-weight:700"':''}><td>${k+1}</td><td>${F.states[r.i]}</td><td class="n">${r.net>=0?'+':'−'}${fmt(Math.round(Math.abs(r.net)))}</td><td class="n">${r.rate>=0?'+':'−'}${Math.abs(r.rate).toFixed(1)}</td></tr>`).join('')+'</tbody>';
   $('nTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();all();$('mCard').scrollIntoView({behavior:'smooth'})}}}
+
+/* the same net moves, every year at once: one row per state, one column per survey year */
+const popNear=(i,y)=>{let best=null,dy=1e9;for(const z of F.yl){const v=F.years[z].pop[i];if(v&&Math.abs(z-y)<dy){best=v;dy=Math.abs(z-y)}}return best};   // a few years lack population: use the nearest
+function drawNTime(){const yl=F.yl,ys=yrs();
+  const Y=yl.map(y=>{const inn=new Array(51).fill(0),out=new Array(51).fill(0);for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
+    return d3.range(51).map(i=>{const p=popNear(i,y);return{inn:inn[i],out:out[i],net:inn[i]-out[i],rate:p?(inn[i]-out[i])/p*1000:null}})});
+  const avg=i=>{const p=popAvg(i,ys);return d3.sum(ys,y=>Y[yl.indexOf(y)][i].net)/ys.length/p*1000};
+  const rows=d3.range(51).sort((a,b)=>avg(b)-avg(a));
+  const mx=d3.quantile(Y.flat().map(d=>Math.abs(d.rate)).filter(v=>v!=null).sort(d3.ascending),.97)||1;   // a few extreme cells (mostly DC) are clamped
+  const col=v=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
+  const W=Math.max(320,$('nTSvg').clientWidth||900),narrow=W<640,lw=narrow?34:128,rw=narrow?40:62,top=24,ch=narrow?13:15,gap=8;
+  const cw=(W-lw-rw-gap)/yl.length,xOf=j=>lw+j*cw+(+yl[j]>2020?gap:0),H=top+rows.length*ch+4;
+  const svg=d3.select('#nTSvg').attr('viewBox',`0 0 ${W} ${H}`);svg.selectAll('*').remove();
+  const every=cw<26?2:1;
+  svg.append('g').selectAll('text').data(yl).join('text').attr('x',(y,j)=>xOf(j)+cw/2).attr('y',15).attr('text-anchor','middle').attr('fill',css('--mute')).style('font-size','11.5px').style('cursor','pointer')
+    .text((y,j)=>j%every&&y!==st.a?'':(cw<34?`’${y.slice(2)}`:y)).on('click',(e,y)=>{st.a=st.b=y;localStorage.wacA=st.a;localStorage.wacB=st.b;all()})
+    .append('title').text(y=>`Show ${y} on the map and in the moves above`);
+  svg.append('text').attr('x',W-4).attr('y',15).attr('text-anchor','end').attr('fill',css('--mute')).style('font-size','11.5px').style('font-weight',600).text(st.a===st.b?st.a:'Avg.');
+  const g=svg.append('g');
+  rows.forEach((i,r)=>{const yy=top+r*ch,sel=i===st.s;
+    g.append('text').attr('x',lw-6).attr('y',yy+ch-3.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size',narrow?'10.5px':'12px').style('font-weight',sel?700:400).text(narrow?ABBR[i]:F.states[i]);
+    g.selectAll(null).data(yl).join('rect').attr('x',(y,j)=>xOf(j)).attr('y',yy).attr('width',cw-1).attr('height',ch-1).attr('fill',(y,j)=>col(Y[j][i].rate)).style('cursor','pointer')
+      .on('mousemove',(e,y)=>{const d=Y[yl.indexOf(y)][i];showTip(e,`<b>${F.states[i]}, ${y}</b><br>Net: ${d.net>=0?'+':'−'}${fmt(Math.abs(d.net))} (${d.rate>=0?'+':'−'}${Math.abs(d.rate).toFixed(1)} per 1,000)<br>In: ${fmt(d.inn)} · Out: ${fmt(d.out)}`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.5)})
+      .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',null)})
+      .on('click',()=>{st.s=i;save();all();$('mCard').scrollIntoView({behavior:'smooth'})});
+    const a=avg(i);g.append('text').attr('x',W-4).attr('y',yy+ch-3.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size','11.5px').style('font-variant-numeric','tabular-nums').style('font-weight',sel?700:400).text(`${a>=0?'+':'−'}${Math.abs(a).toFixed(1)}`);
+    if(sel)g.append('rect').attr('x',lw-1).attr('y',yy-1).attr('width',W-lw-rw+1).attr('height',ch+1).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.5).style('pointer-events','none')});
+  const j0=yl.indexOf(ys[0]),j1=yl.indexOf(ys[ys.length-1]);   // the span picked above, outlined
+  svg.append('rect').attr('x',xOf(j0)-1.5).attr('y',top-2).attr('width',xOf(j1)+cw-xOf(j0)+2).attr('height',rows.length*ch+3).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-dasharray','4 3').attr('stroke-width',1.2).style('pointer-events','none');
+  ramp('nTRamp',[css('--red'),css('--mid'),css('--blue')],`−${mx.toFixed(0)} per 1,000 or less`,`+${mx.toFixed(0)} or more`);
+  $('nTNote').textContent=`Each row is a state, each column a year of the survey (no 2020 release, hence the gap). Rows are sorted by the ${span()} average, shown at right; the dashed box marks ${span()}, the years chosen in “Moves between states” above. Tap a year to pick it, or a state to see its moves. The survey tables give no population for 2005–2009 or 2023, so those years use the nearest year’s.`}
 
 /* birthplace: births.json {"years": {YYYY: [[residence state index, birthplace, people], ...]}}; birthplace 0-50 a state,
    51 Puerto Rico and the territories, 52 abroad */
