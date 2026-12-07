@@ -59,7 +59,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <section class="card" id="bCard">
   <h2 id="bH">Where people in each state were born</h2>
   <p class="sub" id="bSub"></p>
-  <div class="ctl"><div><label for="bSt">State</label><select id="bSt"></select></div><div><label>Show</label><div class="seg" id="bDir"><button data-v="in">Where its residents were born</button><button data-v="out">Where people born there live</button></div></div></div>
+  <div class="ctl"><div><label for="bSt">State</label><select id="bSt"></select></div><div><label>Show</label><div class="seg" id="bDir"><button data-v="in">Where its residents were born</button><button data-v="out">Where people born there live</button></div></div><div><label>Group by</label><div class="seg" id="bGrp"><button data-v="reg">Region</button><button data-v="st">State</button></div></div></div>
   <div id="bBody"></div>
 </section>
 
@@ -91,8 +91,8 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <script>
 const $=id=>document.getElementById(id), fmt=d3.format(','), pct=d3.format('.1%'), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const ABBR=['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'];
-let F,B,G,paths,st={s:+(localStorage.wacS??4),mode:localStorage.wacM||'in',dir:localStorage.wacD||'in',a:null,b:null};
-const save=()=>{localStorage.wacS=st.s;localStorage.wacM=st.mode;localStorage.wacD=st.dir};
+let F,B,G,paths,st={s:+(localStorage.wacS??4),mode:localStorage.wacM||'in',dir:localStorage.wacD||'in',grp:localStorage.wacG||'reg',a:null,b:null};
+const save=()=>{localStorage.wacS=st.s;localStorage.wacM=st.mode;localStorage.wacD=st.dir;localStorage.wacG=st.grp};
 const tip=$('tip');
 function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=x+'px';tip.style.top=y+'px'}
 const hideTip=()=>tip.style.opacity=0;
@@ -110,12 +110,13 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('mA').onchange=e=>{st.a=e.target.value;if(st.a>st.b)st.b=st.a;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('mB').onchange=e=>{st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
+  $('bGrp').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.grp=x.dataset.v;save();all()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
   $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
   all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);drawBirth();drawMoves();drawNation()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawMoves();drawNation()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -186,36 +187,50 @@ const REG={Northeast:['CT','ME','MA','NH','RI','VT','NJ','NY','PA'],Midwest:['IL
   South:['DE','DC','FL','GA','MD','NC','SC','VA','WV','AL','KY','MS','TN','AR','LA','OK','TX'],West:['AZ','CO','ID','MT','NV','NM','UT','WY','AK','CA','HI','OR','WA']};
 const regOf=i=>Object.keys(REG).find(r=>REG[r].includes(ABBR[i]));
 const RCOL={West:'--s2',South:'--s3',Midwest:'--s1',Northeast:'--s4',ab:'--s7'};   // region colors (all bordering pairs pass the CVD checks)
-function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir;
+const SCOL=['--s1','--s2','--s3','--s4','--s5','--s6','--s8'];   // state bands, in band order; --s7 stays with "abroad"
+const NTOP=SCOL.length;
+function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
   if(!B){$('bSub').textContent='';$('bBody').innerHTML=`<div class="empty">Birthplace data is on its way: every state’s residents by state of birth, 1900–2024.</div>`;return}
-  const yl=Object.keys(B.years).sort(),keys=['home','West','South','Midwest','Northeast',...(dir==='in'?['ab']:[])];
-  const lab=k=>k==='home'?(dir==='in'?`Born in ${name}`:`Stayed in ${name}`):k==='ab'?'Born abroad or in a territory':(dir==='in'?`Born in other states in the ${k}`:`Moved to other states in the ${k}`);
-  const col=k=>k==='home'?css('--mid'):css(RCOL[k]);
+  const yl=Object.keys(B.years).sort(),RK=['West','South','Midwest','Northeast'];
+  // every year: shares by region, and by each other state
   const D=[],TOP={};
-  for(const y of yl){const o={y:+y};for(const k of keys)o[k]=0;const per={};let t=0;
+  for(const y of yl){const o={y:+y,home:0,ab:0,West:0,South:0,Midwest:0,Northeast:0};const per={};let t=0;
     for(const [r,b,v] of B.years[y]){const me=dir==='in'?r:b,other=dir==='in'?b:r;if(me!==s)continue;if(dir==='out'&&other>50)continue;
       const k=other===s?'home':other>50?'ab':regOf(other);o[k]+=v;t+=v;if(other<51&&other!==s)per[other]=(per[other]||0)+v}
-    if(!t)continue;for(const k of keys)o[k]/=t;o.t=t;TOP[y]=Object.entries(per).sort((a,b)=>b[1]-a[1]);D.push(o)}
+    if(!t)continue;for(const k of ['home','ab',...RK])o[k]/=t;o.t=t;o.per=per;TOP[y]=Object.entries(per).sort((a,b)=>b[1]-a[1]);D.push(o)}
   if(!D.length){$('bBody').innerHTML=`<div class="empty">No birthplace data for ${name}.</div>`;return}
+  // state mode: the states with the largest average share over all the years get their own bands, grouped by region
+  const score=d3.range(51).filter(i=>i!==s).map(i=>({i,v:d3.mean(D,d=>(d.per[i]||0)/d.t)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const TS=score.slice(0,NTOP).sort((a,b)=>RK.indexOf(regOf(a.i))-RK.indexOf(regOf(b.i))||b.v-a.v).map(x=>x.i);
+  const SC=new Map(TS.map((i,j)=>[i,SCOL[j]]));
+  for(const d of D){let sh=0;for(const i of TS){d['s'+i]=(d.per[i]||0)/d.t;sh+=d['s'+i]}d.oth=Math.max(0,1-d.home-d.ab-sh)}
+  const order=byS?['home',...TS.map(i=>'s'+i),'oth','ab']:['home',...RK,'ab'];
+  if(dir==='out')order.pop();
+  const sidx=k=>k[0]==='s'&&k!=='s'?+k.slice(1):null;
+  const lab=k=>k==='home'?(dir==='in'?`Born in ${name}`:`Stayed in ${name}`):k==='ab'?'Born abroad or in a territory':k==='oth'?(dir==='in'?'Born in other states':'Living in other states')
+    :sidx(k)!=null?(dir==='in'?`Born in ${F.states[sidx(k)]}`:`Living in ${F.states[sidx(k)]}`):(dir==='in'?`Born in other states in the ${k}`:`Moved to other states in the ${k}`);
+  const shorts=k=>k==='home'?[name]:k==='ab'?['Abroad']:k==='oth'?['Other states','Other']:sidx(k)!=null?[F.states[sidx(k)],ABBR[sidx(k)]]:[k];
+  const col=k=>k==='home'?css('--mid'):k==='oth'?css('--other'):sidx(k)!=null?css(SC.get(sidx(k))):css(RCOL[k]);
+  const head=k=>k==='home'?(dir==='in'?'Born here':'Stayed'):k==='ab'?'Abroad':k==='oth'?'Other states':sidx(k)!=null?ABBR[sidx(k)]:k;
   const L=D[D.length-1],F0=D[0];
   $('bH').textContent=dir==='in'?`Where people living in ${name} were born`:`Where people born in ${name} live now`;
-  $('bSub').textContent=dir==='in'?`In ${L.y}, ${pct(L.home)} of ${name}’s residents were born there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}; ${pct(L.ab)} were born abroad or in a U.S. territory.`
-    :`In ${L.y}, ${pct(L.home)} of people born in ${name} still lived there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}.`;
-  $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg><p class="note" id="bGap"></p></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">Regions as the Census Bureau draws them. Tap any state.</p></div></div><div class="legend" id="bLeg"></div><div style="overflow:auto"><table id="bTbl"></table></div>`;
+  $('bSub').textContent=(dir==='in'?`In ${L.y}, ${pct(L.home)} of ${name}’s residents were born there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}; ${pct(L.ab)} were born abroad or in a U.S. territory.`
+    :`In ${L.y}, ${pct(L.home)} of people born in ${name} still lived there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}.`)
+    +(byS?` Each band is one of the ${TS.length} states ${dir==='in'?`that have supplied the largest share of ${name}’s residents`:`where the largest share of people born in ${name} have lived`}, averaged over every year shown; the rest are “Other states.”`:'');
+  $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg><p class="note" id="bGap"></p></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">${byS?'States with their own band, in its color. Tap any state, or a band, to switch to it.':'Regions as the Census Bureau draws them. Tap any state.'}</p></div></div><div class="legend" id="bLeg"></div><div style="overflow:auto"><table id="bTbl"></table></div>`;
   $('bGap').textContent=[D.some(d=>d.y<1870)?'1850 and 1860 count free people only: enslaved people were listed separately, without birthplaces.':'',D.some(d=>d.y===1880)&&D.some(d=>d.y===1900)?'No 1890: almost all of that census was lost in a 1921 fire.':'',D.some(d=>d.y===2019)&&D.some(d=>d.y===2021)?'No 2020: the pandemic year’s survey wasn’t released.':'',dir==='out'?'People living abroad aren’t counted.':''].filter(Boolean).join(' ');
-  $('bLeg').innerHTML=keys.map(k=>`<span><span class="sw" style="background:${col(k)};${k==='home'?'outline:1px solid var(--axis)':''}"></span>${lab(k)}</span>`).join('');
+  $('bLeg').innerHTML=order.map(k=>`<span><span class="sw" style="background:${col(k)};${k==='home'?'outline:1px solid var(--axis)':''}"></span>${lab(k)}</span>`).join('');
   const W=Math.max(320,$('bArea').clientWidth||700),H=420,m={l:8,r:44,t:8,b:26},gap=2;
   const x=d3.scaleLinear().domain(d3.extent(D,d=>d.y)).range([m.l+30,W-m.r]),y=d3.scaleLinear().domain([0,1]).range([H-m.b,m.t]);
-  const order=['home','West','South','Midwest','Northeast','ab'].filter(k=>keys.includes(k));
-  const stack=d3.stack().keys(order.slice().reverse()).order(d3.stackOrderNone)(D);   // home band on top, regions below it, like a column of people
+  const stack=d3.stack().keys(order.slice().reverse()).order(d3.stackOrderNone)(D);   // home band on top, the rest below it, like a column of people
   const svg=d3.select('#bArea').attr('viewBox',`0 0 ${W} ${H}`);svg.selectAll('*').remove();
   svg.append('g').attr('class','gl').attr('transform',`translate(0,0)`).call(g=>{for(const d of D)g.append('line').attr('x1',x(d.y)).attr('x2',x(d.y)).attr('y1',m.t).attr('y2',H-m.b).attr('stroke',css('--grid'))});
   svg.append('g').selectAll('path').data(stack).join('path').attr('fill',d=>col(d.key)).attr('d',d3.area().curve(d3.curveMonotoneX).x(d=>x(d.data.y)).y0(d=>y(d[0])-gap/2).y1(d=>Math.min(y(d[1])+gap/2,y(d[0])-gap/2)));
-  // labels on the bands: at the thickest spot that fits, short name if the full one doesn't, skipped if it would collide
+  // labels on the bands: at the thickest spot that fits, a shorter name if the full one doesn't, skipped if nothing fits
   const boxes=[],hit=b=>boxes.some(o=>b.x<o.x+o.w&&o.x<b.x+b.w&&b.y<o.y+o.h&&o.y<b.y+b.h);
   for(const sr of stack.slice().reverse()){const k=sr.key,big=k==='home';
     const cand=sr.map((d,i)=>({d,i,h:y(d[0])-y(d[1])})).filter(c=>c.i>0&&c.i<sr.length-1||sr.length<3).sort((a,b)=>b.h-a.h);
-    for(const nm of [lab(k),k==='home'?name:k==='ab'?'Abroad':k]){let ok=false;
+    for(const nm of [lab(k),...shorts(k)]){let ok=false;
       for(const c of cand){const t=svg.append('text').attr('class','band-l'+(big?' big':'')).attr('x',x(c.d.data.y)).attr('y',(y(c.d[0])+y(c.d[1]))/2+(big?7:4.5)).attr('text-anchor','middle').text(nm);
         const bb=t.node().getBBox(),box={x:bb.x-2,y:bb.y-1,w:bb.width+4,h:bb.height+2};
         if(c.h>=bb.height+2&&bb.x>=x(D[0].y)+8&&bb.x+bb.width<=x(L.y)-8&&!hit(box)){boxes.push(box);ok=true;break}t.remove()}
@@ -226,19 +241,27 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir;
       svg.append('text').attr('class','band-v').attr('x',x(d0.data.y)+dx).attr('y',yy).attr('text-anchor',anchor).text(Math.round((d0[1]-d0[0])*100)+'%')}}
   svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickValues(D.length>12?D.filter(d=>d.y%10===0||d.y===L.y).map(d=>d.y):D.map(d=>d.y)).tickFormat(d3.format('d'))).call(g=>g.select('path').remove());
   const cross=svg.append('line').attr('y1',m.t).attr('y2',H-m.b).attr('stroke',css('--ink')).attr('opacity',0);
+  // which band is under the pointer (linear between survey years) and the nearest year
+  const at=e=>{const [px,py]=d3.pointer(e),yv=x.invert(px),d=D.reduce((a,b)=>Math.abs(b.y-yv)<Math.abs(a.y-yv)?b:a);
+    let j=d3.bisectRight(D.map(q=>q.y),yv)-1;j=Math.max(0,Math.min(D.length-2,j));const f=D.length>1?Math.max(0,Math.min(1,(yv-D[j].y)/(D[j+1].y-D[j].y))):0;
+    const v=y.invert(py),band=stack.find(sr=>{const a=sr[j],b=sr[Math.min(j+1,sr.length-1)],lo=a[0]+(b[0]-a[0])*f,hi=a[1]+(b[1]-a[1])*f;return v>=lo&&v<=hi});
+    return{d,k:band&&band.key}};
   svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b).attr('fill','transparent')
-   .on('mousemove',e=>{const [px]=d3.pointer(e),yy=x.invert(px),d=D.reduce((a,b)=>Math.abs(b.y-yy)<Math.abs(a.y-yy)?b:a);cross.attr('x1',x(d.y)).attr('x2',x(d.y)).attr('opacity',.5);
-     showTip(e,`<b>${name}, ${d.y}</b> <span class="m">${fmt(Math.round(d.t))} people</span><br>`+order.map(k=>`<span class="sw" style="background:${col(k)}"></span>${lab(k)}: ${pct(d[k])}`).join('<br>')+`<br><span class="m">Top states: ${TOP[d.y].slice(0,3).map(([i,v])=>`${ABBR[i]} ${pct(v/d.t)}`).join(', ')}</span>`)})
-   .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
-  // region map: the regions in their band colors, the chosen state outlined
+   .on('mousemove',e=>{const {d,k}=at(e);cross.attr('x1',x(d.y)).attr('x2',x(d.y)).attr('opacity',.5);e.currentTarget.style.cursor=k&&sidx(k)!=null?'pointer':'default';
+     showTip(e,`<b>${name}, ${d.y}</b> <span class="m">${fmt(Math.round(d.t))} people</span><br>`+order.map(q=>{const r=`<span class="sw" style="background:${col(q)}"></span>${lab(q)}: ${pct(d[q])}`;return q===k?`<b>${r}</b>`:r}).join('<br>')
+       +(byS?(k&&sidx(k)!=null?`<br><span class="m">Tap to switch to ${F.states[sidx(k)]}</span>`:''):`<br><span class="m">Top states: ${TOP[d.y].slice(0,3).map(([i,v])=>`${ABBR[i]} ${pct(v/d.t)}`).join(', ')}</span>`))})
+   .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()})
+   .on('click',e=>{const {k}=at(e);if(k&&sidx(k)!=null){hideTip();st.s=sidx(k);save();all()}});
+  // map: regions in their band colors, or the states that have bands in theirs; the chosen state outlined
+  const latest=i=>(L.per[i]||0)/L.t;
   const ms=d3.select('#bMap').attr('viewBox','0 0 960 580');ms.selectAll('*').remove();
-  ms.selectAll('path').data(paths).join('path').attr('class',p=>'st'+(p.i===s?' sel':'')).attr('d',p=>p.d).attr('fill',p=>p.i===s?css('--mid'):css(RCOL[regOf(p.i)])).style('cursor','pointer')
-    .on('mousemove',(e,p)=>showTip(e,`<b>${F.states[p.i]}</b> · ${regOf(p.i)}`)).on('mouseleave',hideTip).on('click',(e,p)=>{st.s=p.i;save();all()});
+  ms.selectAll('path').data(paths).join('path').attr('class',p=>'st'+(p.i===s?' sel':'')).attr('d',p=>p.d).attr('fill',p=>p.i===s?css('--mid'):byS?(SC.has(p.i)?css(SC.get(p.i)):css('--other')):css(RCOL[regOf(p.i)])).style('cursor','pointer')
+    .on('mousemove',(e,p)=>showTip(e,`<b>${F.states[p.i]}</b> · ${regOf(p.i)}`+(p.i!==s?`<br>${pct(latest(p.i))} of ${dir==='in'?`${name}’s residents were born there`:`people born in ${name} lived there`} in ${L.y}`:''))).on('mouseleave',hideTip).on('click',(e,p)=>{st.s=p.i;save();all()});
   ms.select('.sel').raise();
-  for(const [r,xx,yy,an] of [['West',220,300,'middle'],['Midwest',560,230,'middle'],['South',560,440,'middle'],['Northeast',955,60,'end']])ms.append('text').attr('class','rg-l').attr('x',xx).attr('y',yy).attr('text-anchor',an).text(r);
-  // table view
-  $('bTbl').innerHTML=`<thead><tr><th>Year</th>${order.map(k=>`<th class="n">${k==='home'?(dir==='in'?'Born here':'Stayed'):k==='ab'?'Abroad':k}</th>`).join('')}<th>Top other states</th></tr></thead><tbody>`+
-    D.slice().reverse().map(d=>`<tr><td>${d.y}</td>${order.map(k=>`<td class="n">${pct(d[k])}</td>`).join('')}<td>${TOP[d.y].slice(0,3).map(([i])=>ABBR[i]).join(', ')}</td></tr>`).join('')+'</tbody>'}
+  if(!byS)for(const [r,xx,yy,an] of [['West',220,300,'middle'],['Midwest',560,230,'middle'],['South',560,440,'middle'],['Northeast',955,60,'end']])ms.append('text').attr('class','rg-l').attr('x',xx).attr('y',yy).attr('text-anchor',an).text(r);
+  // table view: the same bands as the chart
+  $('bTbl').innerHTML=`<thead><tr><th>Year</th>${order.map(k=>`<th class="n"${sidx(k)!=null?` title="${F.states[sidx(k)]}"`:''}>${k!=='home'?`<span class="sw" style="background:${col(k)}"></span>`:''}${head(k)}</th>`).join('')}${byS?'':'<th>Top other states</th>'}</tr></thead><tbody>`+
+    D.slice().reverse().map(d=>`<tr><td>${d.y}</td>${order.map(k=>`<td class="n">${pct(d[k])}</td>`).join('')}${byS?'':`<td>${TOP[d.y].slice(0,3).map(([i])=>ABBR[i]).join(', ')}</td>`}</tr>`).join('')+'</tbody>'}
 </script>
 </body>
 </html>

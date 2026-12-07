@@ -4,7 +4,10 @@ An updated take on "where people in each state were born", plus every state-to-s
 tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 
 - **Where people in each state were born:** for any state, 1850–2024, the share of its residents born there, in other
-  states of each region, or abroad; flip it to see where people born in the state live now.
+  states of each region, or abroad; flip it to see where people born in the state live now. Group the bands by
+  **Region** or by **State**: in State mode the seven states with the largest average share over all the years get their
+  own band and color (grouped by region), the rest are "Other states", and the table shows the same columns. Hover for
+  every band's share in a year; tap a state on the map, or a state's band, to switch the chart to it.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
   and the net with every other state, plus the year-by-year totals.
 - **Who's gaining and losing:** net domestic moves per 1,000 residents for every state.
@@ -22,7 +25,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 - Birthplace, 2005–2024: ACS Public Use Microdata through the Census Bureau's API, place of birth (`POBP`) by state,
   weighted by `PWGTP` (needs a free API key; no 2020 1-year release).
   `scripts/build_births.py ipums <extract.csv.gz> births.json` and `scripts/build_births.py acs <key file> births.json`
-  build `births.json`.
+  build `births.json`, which holds every residence-state × birthplace count for each year, so both the region and the
+  state views are computed in the page.
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
