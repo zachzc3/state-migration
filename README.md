@@ -55,6 +55,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   - **Housing costs:** owning vs. renting, home values, rents, and rent as a share of income.
   - **The homes:** year built, type of building, bedrooms and cars.
   - Each comes with the U.S. for comparison, a level-by-level table and a county map of eleven measures.
+- **Vices & safety** (seventh tab, `#vices`), state by state: pick a state for tiles with its figure, rank and the U.S.
+  figure on crime, homelessness, overdose deaths, obesity, drinking, alcohol sold, smoking, vaping, fast-food places,
+  bars, gambling jobs and DUI, drug and prostitution arrests; click a tile, or pick any of 41 measures, for a state map
+  and ranked table. Two maps show where marijuana and sports betting are legal. Arrest rates are flagged as reflecting
+  enforcement as much as behavior.
 
 ## Data
 
@@ -137,6 +142,15 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   B12007 (median age at first marriage) and B11009 (same-sex couples by sex). Children per woman is estimated from
   B13016's births by age, the way a total fertility rate is figured. Last names: Pew Research Center's April 2023
   survey (national figures only).
+- Vices and safety (`vices.json`, built by `scripts/build_vices.py <folder of downloads> vices.json`), states and D.C. only:
+  FBI Uniform Crime Reporting, *Crime in the United States, 2019*, Tables 5 (estimated offenses) and 69 (arrests, per
+  resident of the area of agencies that reported; left blank under 25% coverage: Alabama, D.C., Florida, Georgia,
+  Illinois); HUD 2025 Point-in-Time counts by state; CDC NCHS provisional drug overdose deaths, 12 months ending
+  December 2025; CDC BRFSS 2024 prevalence (obesity, overweight, drinking, binge and heavy drinking, smoking, vaping,
+  no exercise; no Tennessee survey in 2024); NIAAA Surveillance Report #124 (alcohol sold per person 14+, 2024); Census
+  County Business Patterns 2023 (limited-service restaurants, drinking places, beer/wine/liquor stores, gambling and
+  casino-hotel employees); Census population estimates (NST-EST2025). Marijuana and sports-betting status compiled
+  from state law as of mid-2026. Not included: state gambling revenue, marijuana use and sales, and city or county crime.
 - Home and language (`home.json`, `home_cty.json` from `scripts/build_social.py`, plus each area's vector in `areas/`):
   American Community Survey 2020–2024 tables C16001 (language spoken at home by ability to speak English, down to
   tracts), B16001 (41 languages, states and the U.S. only), B25002, B25003, B25075, B25077, B25063, B25064, B25070,

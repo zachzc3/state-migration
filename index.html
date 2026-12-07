@@ -68,7 +68,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h1>Where Americans come from</h1>
   <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home & language</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home & language</button><button data-t="vice" role="tab">Vices & safety</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -321,6 +321,42 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl"><div><label for="hoM">Show</label><select id="hoM"></select></div></div>
   <svg id="hoMap"></svg><div class="ramp" id="hoRamp"></div>
   <p class="note">Census Bureau, American Community Survey 2020–2024 5-year estimates. Click a county to pick it.</p>
+</section>
+</div>
+<div class="pane" id="tabVice" hidden>
+<section class="card">
+  <h2 id="viH">Vices and safety</h2>
+  <p class="sub" id="viSub">Loading…</p>
+  <div class="ctl"><div><label for="viSt">State</label><select id="viSt"></select></div></div>
+  <div class="tiles" id="viTiles"></div>
+  <p class="note">Each tile gives the state’s figure, its rank among the 50 states and D.C. (1st = highest), and the U.S. figure. Click a tile to map it.</p>
+</section>
+<section class="card">
+  <h2 id="viMH">State by state</h2>
+  <p class="sub" id="viMS"></p>
+  <div class="ctl"><div><label for="viM">Show</label><select id="viM"></select></div></div>
+  <div class="two wide"><div><svg id="viMap"></svg><div class="ramp" id="viRamp"></div></div><div style="overflow:auto;max-height:520px"><table id="viTbl"></table></div></div>
+  <p class="note" id="viNote"></p>
+</section>
+<section class="card">
+  <h2>What the law allows</h2>
+  <p class="sub">Where adults can legally buy marijuana and bet on sports, as of mid-2026. Laws change often; check the state’s own rules before relying on this.</p>
+  <div class="two" style="grid-template-columns:1fr 1fr"><div><h3 style="font-size:15px;margin:4px 0 6px">Marijuana</h3><svg id="viMj"></svg><div class="lg" id="viMjL"></div></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Sports betting</h3><svg id="viSb"></svg><div class="lg" id="viSbL"></div></div></div>
+  <p class="note">Compiled from state laws. “Recreational” means adults 21+ may possess marijuana; in Virginia and D.C. there are no licensed stores yet. “Medical” includes programs passed but not fully running (Nebraska). Sports betting “in person only” includes states where phone betting works only on casino grounds.</p>
+</section>
+<section class="card">
+  <h2>Sources, and what to keep in mind</h2>
+  <ul class="note" style="padding-left:18px;line-height:1.55">
+    <li><b>Crime</b>: FBI Uniform Crime Reporting, <i>Crime in the United States, 2019</i>, Table 5 (offenses known to police, estimated for the whole state). 2019 is the last year the FBI published state tables as plain files and before its switch to the new incident-based system left many states with gaps (2021). Newer years are only on the FBI’s Crime Data Explorer.</li>
+    <li><b>Arrests</b> (DUI, drugs, prostitution, gambling, liquor laws, drunkenness): FBI, <i>Crime in the United States, 2019</i>, Table 69. Only agencies that sent arrest figures are counted, so rates are per person living in the area those agencies cover. States where that area held under a quarter of residents are left blank (Alabama, D.C., Florida, Georgia, Illinois). <b>Arrests measure policing as much as behavior</b>: a state that rarely arrests for prostitution or marijuana is not necessarily a state where less of it happens.</li>
+    <li><b>Homelessness</b>: HUD, 2025 Point-in-Time counts by state (one night in late January 2025). Counts differ in method from place to place, and New York’s right-to-shelter law means almost everyone there is counted in shelters.</li>
+    <li><b>Overdose deaths</b>: CDC National Center for Health Statistics, provisional drug overdose death counts, 12 months ending December 2025 (predicted, allowing for deaths still being investigated), per Census Bureau 2025 population.</li>
+    <li><b>Drinking, smoking, vaping, weight, exercise</b>: CDC Behavioral Risk Factor Surveillance System, 2024, adults 18+, as people report them (people tend to under-report drinking and weight). Tennessee did not collect 2024 data.</li>
+    <li><b>Alcohol sold</b>: National Institute on Alcohol Abuse and Alcoholism, Surveillance Report #124: gallons of pure alcohol sold per person 14 and older, 2024, from tax and shipment data. It counts where alcohol is sold, so states with many visitors or lower taxes than their neighbors (New Hampshire, Delaware, Nevada, D.C.) look high.</li>
+    <li><b>Fast-food places, bars, liquor stores, gambling jobs</b>: Census Bureau, County Business Patterns 2023 (limited-service restaurants, drinking places, beer/wine/liquor stores; gambling-industry and casino-hotel employees), per Census Bureau 2023 population.</li>
+    <li><b>Not here</b>: sports-betting and casino revenue by state (compiled by state regulators in different forms, with no single public dataset); marijuana use and sales by state (SAMHSA’s survey files couldn’t be downloaded, and sales figures are kept state by state); crime for cities and counties (FBI agency data needs the Crime Data Explorer).</li>
+  </ul>
 </section>
 </div>
 </main>
@@ -647,8 +683,8 @@ function eVal(A,m,y){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
-function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';$('tabHome').hidden=t!=='home';if(t==='soc'||t==='fam'||t==='home')$({soc:'soPickH',fam:'faPickH',home:'hoPickH'}[t]).append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();if(t==='home')loadHome();
+const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home',vice:'#vices'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';$('tabHome').hidden=t!=='home';$('tabVice').hidden=t!=='vice';if(t==='vice')loadVice();if(t==='soc'||t==='fam'||t==='home')$({soc:'soPickH',fam:'faPickH',home:'hoPickH'}[t]).append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();if(t==='home')loadHome();
   if(location.hash!==TABS[t])history.replaceState(null,'',TABS[t]||location.pathname+location.search);
   if(t!=='people'&&nTimer)stopNPlay();
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
@@ -1524,6 +1560,50 @@ function drawHoMap(){const M=HM[ho.m]||HM.own,f=M.f||p1;$('hoM').value=ho.m;cons
     .on('click',(e,p)=>{if(HOC.ix[p.id]==null)return;soGo('st','c:'+p.id);$('hoCard').scrollIntoView({behavior:'smooth'})});
   svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
   if(sel.size&&so.p!=='us')svg.append('g').selectAll('path').data(H.paths.filter(p=>sel.has(p.id))).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.6).style('pointer-events','none')}
+let VI=null;const vi={s:+(localStorage.wacVS??4),m:localStorage.wacVM||'c_vio'};
+const r1=d3.format(',.1f'),ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const VG=[['Crime (2019)',{c_vio:'Violent crimes',c_mur:'Murders',c_rape:'Rapes',c_rob:'Robberies',c_agg:'Aggravated assaults',c_prop:'Property crimes',c_burg:'Burglaries',c_larc:'Thefts',c_mvt:'Car thefts'}],
+  ['Homelessness (2025)',{h_all:'People homeless',h_un:'People sleeping outside or in cars',h_unsh:'Share of homeless people unsheltered',h_chr:'Share chronically homeless',h_fam:'Share in families with children',h_vet:'Share who are veterans'}],
+  ['Drugs',{od:'Drug overdose deaths (2025)',a_drug:'Drug arrests (2019)'}],
+  ['Alcohol',{alc:'Alcohol sold',alc_beer:'… of it in beer',alc_wine:'… in wine',alc_spir:'… in spirits',b_drk:'Adults who drank in the past month',b_bin:'Adults who binge drink',b_hvy:'Adults who drink heavily',p_bar:'Bars',p_liq:'Liquor stores',a_dui:'DUI arrests (2019)',a_liq:'Liquor-law arrests (2019)',a_drunk:'Drunkenness arrests (2019)'}],
+  ['Tobacco',{b_smk:'Adults who smoke cigarettes',b_ecig:'Adults who vape'}],
+  ['Food and weight',{b_ob:'Adults with obesity (BMI 30+)',b_ow:'Adults overweight (BMI 25–29.9)',b_inact:'Adults with no exercise in the past month',p_ff:'Fast-food restaurants',p_full:'Sit-down restaurants'}],
+  ['Gambling and sex work',{p_gamb:'Gambling and casino jobs',a_gamb:'Gambling arrests (2019)',a_pros:'Prostitution arrests (2019)'}],
+  ['All arrests (2019)',{a_vio:'Arrests for violent crimes',a_all:'All arrests'}]];
+const VL=Object.assign({},...VG.map(g=>g[1]));
+function vUnit(k){return k.startsWith('h_')&&k!=='h_all'&&k!=='h_un'||k.startsWith('b_')?'share':k==='h_all'||k==='h_un'?'per 10,000 people':k.startsWith('alc')?'gal':'per 100,000 people'}
+function vFmt(k,v){if(v==null)return'–';const u=vUnit(k);return u==='share'?p1(v):u==='gal'?v.toFixed(2):k==='a_gamb'||k==='a_pros'||k==='c_mur'?r1(v):fmt(Math.round(v))}
+function vSrc(k){return k.startsWith('c_')?'FBI Uniform Crime Reporting, 2019, estimated offenses known to police.':k.startsWith('a_')?'FBI Uniform Crime Reporting, 2019 arrests, per person in the area of agencies that reported. Arrests reflect how hard a state polices an offense, not only how often it happens. Blank: under a quarter of residents covered.':
+  k.startsWith('h_')?'HUD Point-in-Time count, January 2025.':k==='od'?'CDC NCHS provisional counts, 12 months ending December 2025.':k.startsWith('b_')?'CDC Behavioral Risk Factor Surveillance System 2024, adults 18+, self-reported. Tennessee: no 2024 survey.':
+  k.startsWith('alc')?'NIAAA Surveillance Report #124: alcohol sold in 2024, per person 14 and older. Sales, not drinking: visitors and cross-border shoppers count where they buy.':'Census Bureau County Business Patterns 2023.'+(k==='p_gamb'?' Employees of gambling businesses and casino hotels.':'')}
+function vRank(k,i){const v=VI.m[k].st,x=v[i];if(x==null)return null;return{r:1+v.filter(y=>y!=null&&y>x).length,n:v.filter(y=>y!=null).length}}
+function loadVice(){if(VI){drawVice();return}$('viSub').textContent='Loading…';
+  d3.json('vices.json').then(d=>{VI=d;setupVice();drawVice()}).catch(()=>{$('viSub').textContent='The vices and safety data couldn’t be loaded.'})}
+function setupVice(){$('viSt').innerHTML=F.states.map((s,i)=>[s,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,i])=>`<option value="${i}">${s}</option>`).join('');
+  $('viSt').onchange=e=>{vi.s=+e.target.value;localStorage.wacVS=vi.s;drawVice()};
+  $('viM').innerHTML=VG.map(([g,o])=>`<optgroup label="${g}">${Object.entries(o).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</optgroup>`).join('');
+  $('viM').onchange=e=>{vi.m=e.target.value;localStorage.wacVM=vi.m;drawViMap()};
+  $('viTiles').onclick=e=>{const t=e.target.closest('.tile');if(t&&t.dataset.k){vi.m=t.dataset.k;localStorage.wacVM=vi.m;drawViMap();$('viMH').scrollIntoView({behavior:'smooth',block:'start'})}};
+  addEventListener('resize',()=>{if(!$('tabVice').hidden){clearTimeout(window._vr);window._vr=setTimeout(drawVice,150)}})}
+function drawVice(){if(!VI)return;if(!VL[vi.m])vi.m='c_vio';const i=vi.s,name=F.states[i];$('viSt').value=i;$('viH').textContent=`Vices and safety: ${name}`;
+  $('viSub').textContent=`Crime, homelessness, overdoses, drinking, smoking, weight, fast food and gambling in ${name}, set against the other states. Figures are state totals from the FBI, HUD, CDC, NIAAA and Census Bureau; the sources and their limits are at the bottom of the page.`;
+  const T=['c_vio','c_mur','c_prop','h_all','h_unsh','od','b_ob','b_bin','alc','b_smk','b_ecig','p_ff','p_bar','p_gamb','a_dui','a_drug','a_pros'];
+  const lab=k=>VL[k].replace(/ \(\d{4}\)$/,'')+(vUnit(k)==='share'?'':vUnit(k)==='gal'?', gallons of pure alcohol per person 14+':` ${vUnit(k)}`),yr=k=>k.startsWith('c_')||k.startsWith('a_')?' · 2019':'';
+  const law=(k,l)=>{const c=VI.law[k].k[VI.law[k].st[i]];return`<div class="tile"><b style="font-size:18px">${c}</b><span>${l}</span></div>`};
+  $('viTiles').innerHTML=T.map(k=>{const v=VI.m[k].st[i],R=vRank(k,i);return`<div class="tile" data-k="${k}" style="cursor:pointer"><b>${vFmt(k,v)}</b><span>${lab(k)}</span><span class="m">${R?`${ord(R.r)} of ${R.n}`:'No figure'}${yr(k)} · U.S. ${vFmt(k,VI.m[k].us)}</span></div>`}).join('')+law('mj','Marijuana')+law('sb','Sports betting');
+  drawViMap();drawViLaw()}
+function drawViMap(){const k=vi.m,M=VI.m[k],v=M.st,ok=v.filter(x=>x!=null).sort(d3.ascending),lo=d3.quantile(ok,.04),hi=d3.quantile(ok,.96),cl=lo>ok[0]||hi<ok[ok.length-1];$('viM').value=k;
+  $('viMH').textContent=VL[k];$('viMS').textContent=(vUnit(k)==='share'?'Share of the group':vUnit(k)==='gal'?'Gallons of pure alcohol per person 14 and older':vUnit(k)[0].toUpperCase()+vUnit(k).slice(1))+`. U.S.: ${vFmt(k,M.us)}${M.nus?` (${fmt(M.nus)} in all)`:''}.`;
+  const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]).clamp(true);ramp('viRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),vFmt(k,lo)+(cl?' or less':''),vFmt(k,hi)+(cl?' or more':''));
+  const cov=k.startsWith('a_')?i=>VI.cov[i]?`<br><span class="m">Agencies reporting cover ${p1(VI.cov[i][0])} of residents (${VI.cov[i][1]} agencies)</span>`:'<br><span class="m">No arrest figures</span>':()=>'';
+  mapSvg('viMap',i=>v[i]==null?css('--mid'):col(v[i]),i=>{const R=vRank(k,i);return`<b>${F.states[i]}</b><br>${VL[k]}: ${vFmt(k,v[i])}${M.n&&M.n[i]!=null?`<br>${fmt(M.n[i])} in all`:''}${R?`<br>${ord(R.r)} of ${R.n}`:''}${cov(i)}<br><span class="m">Click to pick this state</span>`},i=>{vi.s=i;localStorage.wacVS=i;drawVice()});
+  d3.selectAll('#viMap path').classed('sel',p=>p.i===vi.s);d3.select('#viMap .sel').raise();
+  const rows=F.states.map((s,i)=>[s,v[i],i]).sort((a,b)=>(b[1]??-1)-(a[1]??-1));let r=0;
+  $('viTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">${vUnit(k)==='share'?'Share':vUnit(k)==='gal'?'Gallons':'Rate'}</th>${M.n?'<th class="n">Number</th>':''}</tr></thead><tbody>${rows.map(([s,x,i])=>`<tr${i===vi.s?' style="font-weight:700;background:var(--mid)"':''}><td class="n">${x==null?'':++r}</td><td>${s}</td><td class="n">${vFmt(k,x)}</td>${M.n?`<td class="n">${M.n[i]==null?'–':fmt(M.n[i])}</td>`:''}</tr>`).join('')}</tbody>`;
+  $('viNote').textContent=vSrc(k)+' Click a state to pick it.'}
+function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.law[k],cs=['--s6','--s3','--s4','--other'].map(css),cc=k==='sb'?[cs[0],cs[2],cs[3]]:cs;
+  mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{vi.s=i;localStorage.wacVS=i;drawVice()});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
+  $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 </script>
 </body>
 </html>
