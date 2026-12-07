@@ -667,33 +667,36 @@ function drawDMap(){if(!H||!H.paths)return;$('dG').value=ds.g;
     ramp('dRamp',d3.range(0,1.01,.25).map(t=>DG.col(t*t*mx)),'0%',`${d3.format('.0%')(mx)}${mx<1?' or more':''}`)}
   else $('dRamp').innerHTML=DG.hk.map((k,i)=>`<span><span class="sw" style="background:${css(HC[i])}"></span>${k}</span>`).join('')+'<span>· paler: a smaller lead</span>';
   $('dRamp').classList.toggle('legend',ds.g<0);
-  svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
+  if(!DG.ctrP)DG.ctrP=DG.ctr.map(c=>({id:c.id,name:c.n,d:H.gp(c.g)}));
+  svg.append('g').attr('class','cty').selectAll('path').data(H.paths.concat(DG.ctrP)).join('path').attr('d',p=>p.d).attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
     .on('mousemove',(e,p)=>{const j=ds.y,y=DG.hy[j],v=(DG.c[p.id]||[])[j];
       showTip(e,`<b>${p.name}, ${sAb(p.id)}, ${y}${y===2024?' (estimate)':''}</b><br>`+(v&&v[0]?(ds.g>=0?`${DG.hk[ds.g]}${ds.g?' (not Hispanic)':''}: ${p1(v[ds.g+1]/v[0])}<br>${fmt(v[ds.g+1])} of ${fmt(v[0])} people`
         :d3.range(7).sort((a,b)=>v[b+1]-v[a+1]).slice(0,3).map(g=>`<span class="sw" style="background:${css(HC[g])}"></span>${DG.hk[g]}: ${p1(v[g+1]/v[0])}`).join('<br>'))+'<br><span class="m">Tap for the whole mix</span>'
-        :p.id.startsWith('09')&&y===2024?'No 2024 figure: Connecticut’s estimates now use planning regions':'No figure'));d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+        :'No figure'));d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
     .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)})
     .on('click',(e,p)=>{ds.cty=p.id;localStorage.wacDC=p.id;drawDonut();d3.select('#dMap .csel').attr('d',p.d)});
   svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
-  const cp=H.paths.find(p=>p.id===ds.cty);svg.append('path').attr('class','csel').attr('d',cp?cp.d:null).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',2.2).style('pointer-events','none');
+  const cp=dPath(ds.cty);svg.append('path').attr('class','csel').attr('d',cp?cp.d:null).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',2.2).style('pointer-events','none');
   updDMap()}
+const isReg=f=>/^091[1-9]0$/.test(f),dPath=f=>H.paths.find(p=>p.id===f)||(DG.ctrP||[]).find(p=>p.id===f);
 function lead(v){let g=0;for(let k=1;k<7;k++)if(v[k+1]>v[g+1])g=k;return g}
 function updDMap(){const j=ds.y,y=DG.hy[j],g=ds.g;$('dYR').value=j;$('dYL').innerHTML=y===2024?`2024 <span style="font-size:13px;font-weight:400;color:var(--mute)">estimate</span>`:y;
-  const cn=f=>{const p=H.paths.find(p=>p.id===f);return p?`${p.name}, ${sAb(f)}`:f},us=DG.h.us[j];
+  const cn=f=>{const p=dPath(f);return p?`${p.name}, ${sAb(f)}`:f},us=DG.h.us[j],reg=y===2024;
+  d3.select('#dMap .cty').selectAll('path').style('display',p=>p.id.startsWith('09')&&isReg(p.id)!==reg?'none':null);
   if(g<0){const cols=HC.map(css),mid=css('--surface'),n=new Array(7).fill(0);
-    d3.select('#dMap').select('g').selectAll('path').attr('fill',p=>{const v=(DG.c[p.id]||[])[j];if(!v||!v[0])return css('--grid');const k=lead(v),s=v[k+1]/v[0];n[k]++;return d3.interpolateRgb(mid,cols[k])(.3+.7*Math.min(1,Math.max(0,(s-.25)/.6)))});
+    d3.select('#dMap .cty').selectAll('path').attr('fill',p=>{const v=(DG.c[p.id]||[])[j];if(!v||!v[0])return css('--grid');const k=lead(v),s=v[k+1]/v[0];n[k]++;return d3.interpolateRgb(mid,cols[k])(.3+.7*Math.min(1,Math.max(0,(s-.25)/.6)))});
     const o=d3.range(7).filter(k=>n[k]).sort((a,b)=>n[b]-n[a]);
     $('dMSub').textContent=`${y}: the largest group is ${o.map((k,i)=>`${DG.hk[k]}${k?'':''} in ${fmt(n[k])} ${n[k]===1?'county':'counties'}`).join(', ')}.`}
-  else{const o=DG.cs[g][j];d3.select('#dMap').select('g').selectAll('path').attr('fill',p=>o[p.id]==null?css('--grid'):DG.col(o[p.id]));
+  else{const o=DG.cs[g][j];d3.select('#dMap .cty').selectAll('path').attr('fill',p=>o[p.id]==null?css('--grid'):DG.col(o[p.id]));
     const big=Object.entries(DG.c).filter(([f,v])=>v[j]&&v[j][0]>=10000).sort((a,b)=>b[1][j][g+1]/b[1][j][0]-a[1][j][g+1]/a[1][j][0])[0],
       most=Object.entries(DG.c).filter(([f,v])=>v[j]).sort((a,b)=>b[1][j][g+1]-a[1][j][g+1])[0];
     $('dMSub').textContent=`${y}: ${mil(us[g+1])} ${DG.hk[g]}${g?' (not Hispanic)':''} people, ${p1(us[g+1]/us[0])} of the U.S. Highest share among counties of 10,000 or more: ${cn(big[0])} (${p1(big[1][j][g+1]/big[1][j][0])}). Most people: ${cn(most[0])} (${mil(most[1][j][g+1])}).`}
-  $('dMNote').textContent=`${g<0?'Each county in the color of its largest group, paler where that group is under half of the county. ':'Each county’s share of its residents, on one color scale for every year. '}Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic, so a county’s seven groups add to 100%. 2000, 2010 and 2020: census counts (Connecticut 2020 is the July 2020 estimate); 2024: estimates, with Connecticut left blank because they now use its planning regions. Tap a county for its whole mix.`;
+  $('dMNote').textContent=`${g<0?'Each county in the color of its largest group, paler where that group is under half of the county. ':'Each county’s share of its residents, on one color scale for every year. '}Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic, so a county’s seven groups add to 100%. 2000, 2010 and 2020: census counts (Connecticut 2020 is the July 2020 estimate); 2024: estimates, which give Connecticut by its nine planning regions (they replaced its counties in 2022). Tap a county for its whole mix.`;
   drawDonut()}
-function drawDonut(){const f=ds.cty,j=ds.y,y=DG.hy[j],v=(DG.c[f]||[])[j],p=H.paths.find(p=>p.id===f),cols=HC.map(css);
+function drawDonut(){const f=ds.cty,j=ds.y,y=DG.hy[j],v=(DG.c[f]||[])[j],p=dPath(f),cols=HC.map(css);
   $('dCH').textContent=p?`${p.name}, ${sAb(f)}, ${y}${y===2024?' (estimate)':''}`:'Tap a county';
   const svg=d3.select('#dDonut'),W=260;svg.attr('viewBox',`0 0 ${W} ${W}`);svg.selectAll('*').remove();
-  if(!v||!v[0]){$('dCL').innerHTML=`<p class="note">${f&&f.startsWith('09')&&y===2024?'No 2024 figure: Connecticut’s estimates now use planning regions.':'No figure for this county.'}</p>`;return}
+  if(!v||!v[0]){$('dCL').innerHTML=`<p class="note">${f&&isReg(f)?'Connecticut’s planning regions start with the 2024 estimates; earlier years use its old counties.':f&&f.startsWith('09')&&y===2024?'The 2024 estimates give Connecticut by planning region: tap one.':'No figure for this county.'}</p>`;return}
   const D=d3.range(7).map(g=>({g,n:v[g+1]})).filter(d=>d.n>0).sort((a,b)=>b.n-a.n),arc=d3.arc().innerRadius(W*.29).outerRadius(W*.48);
   const g=svg.append('g').attr('transform',`translate(${W/2},${W/2})`);
   g.selectAll('path').data(d3.pie().sort(null).value(d=>d.n)(D)).join('path').attr('d',arc).attr('fill',d=>cols[d.data.g]).attr('stroke',css('--surface')).attr('stroke-width',1.5)
@@ -735,8 +738,8 @@ function drawGroups(){if(!GC||!H||!H.paths)return;const [t,ks]=ds.gk.split(':'),
   const name=gFull(t,k),cn=f=>{const p=H.paths.find(p=>p.id===f);return p?`${p.name}, ${sAb(f)}`:f};
   const svg=d3.select('#gMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
   svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('stroke',css('--surface')).attr('stroke-width',.25)
-    .attr('fill',p=>p.id.startsWith('09')&&GC.ix[p.id]==null?css('--grid'):val[p.id]?col(sh[p.id]):css('--mid'))
-    .on('mousemove',(e,p)=>{const i=GC.ix[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>`+(i==null?(p.id.startsWith('09')?'Connecticut’s survey figures now come by planning region, not county':'No figure'):val[p.id]?`${name}: ${p1(sh[p.id])}<br>about ${fmt(val[p.id])} of ${fmt(GC.pop[i])} people`:`${name}: none reported<br>${fmt(GC.pop[i])} people`));d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+    .attr('fill',p=>GC.ix[p.id]==null?css('--grid'):val[p.id]?col(sh[p.id]):css('--mid'))
+    .on('mousemove',(e,p)=>{const i=GC.ix[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>`+(i==null?'No figure':val[p.id]?`${name}: ${p1(sh[p.id])}<br>about ${fmt(val[p.id])} of ${fmt(GC.pop[i])} people`:`${name}: none reported<br>${fmt(GC.pop[i])} people`));d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
     .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)});
   svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.7).attr('stroke-opacity',.6).style('pointer-events','none');
   $('gRamp').innerHTML=`<span><span class="sw" style="background:${css('--mid')};outline:1px solid var(--axis)"></span>None reported</span><span>0%</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(q*q*mx)).join(',')})"></i><span>${p1(mx)}${nz[nz.length-1]>mx?' or more':''}</span>`;
@@ -744,7 +747,7 @@ function drawGroups(){if(!GC||!H||!H.paths)return;const [t,ks]=ds.gk.split(':'),
   $('gSub').textContent=tot?`${name}: about ${mil(tot)} people in the counties on this map, ${p1(tot/d3.sum(GC.pop))} of residents; found in ${fmt(nz.length)} of ${fmt(GC.f.length)} counties. Most people: ${cn(most)} (${mil(val[most])}).`:`${name}: none reported in any county.`;
   $('gH').textContent=gFull(t,k)+': share of each county’s residents';
   $('gTbl').innerHTML=`<thead><tr><th>#</th><th>County (1,000+ people)</th><th class="n">Share</th><th class="n">People</th></tr></thead><tbody>${top.map((f,i)=>`<tr><td>${i+1}</td><td>${cn(f)}</td><td class="n">${p1(sh[f])}</td><td class="n">${fmt(val[f])}</td></tr>`).join('')}</tbody>`;
-  $('gNote').textContent=`American Community Survey ${GC.y} (five years of samples pooled): estimates, often with wide margins of error in small counties, so a lone pale county can be a handful of survey answers. ${t==='B02015'||t==='B02016'||t==='B02020'?'Counts people who gave only that one race and, for this table, only that one group (“alone”); people of more than one race or group are left out, as on the 2010 census maps of Asian groups. ':t==='B05006'?'Pick a country on the world map or in the list; countries shaded gray aren’t listed separately in the survey tables. ':t==='B04006'?'Ancestry is self-described, up to two per person. ':''}Connecticut is blank: these tables now report it by planning region.`}
+  $('gNote').textContent=`American Community Survey ${GC.y} (five years of samples pooled): estimates, often with wide margins of error in small counties, so a lone pale county can be a handful of survey answers. ${t==='B02015'||t==='B02016'||t==='B02020'?'Counts people who gave only that one race and, for this table, only that one group (“alone”); people of more than one race or group are left out, as on the 2010 census maps of Asian groups. ':t==='B05006'?'Pick a country on the world map or in the list; countries shaded gray aren’t listed separately in the survey tables. ':t==='B04006'?'Ancestry is self-described, up to two per person. ':''}Connecticut, which these tables now report by planning region, is its towns summed into its eight old counties.`}
 
 /* country of birth, ancestry, Hispanic origin (ACS 2020–2024) */
 function dItems(t){const T=DG.acs.t[t],out=[];let skip=99;

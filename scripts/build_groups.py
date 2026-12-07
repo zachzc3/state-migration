@@ -8,10 +8,11 @@ The folder holds, from https://www2.census.gov/programs-surveys/acs/summary_file
   documentation/ACS20245YR_Table_Shells.txt for the labels.
 Writes <out>/counties.json {"y", "f": [county], "pop": [people], "t": {table: [[label, depth]]}} and <out>/<TABLE>.json {"l": [[label, depth]],
 "c": {line: [county index, people, county index, people, ...]}} with only the counties where the estimate isn't zero.
-Counties are keyed the way the page's us-atlas map draws them; Connecticut's planning regions (which these tables use)
-aren't on that map, so they're left out.
+Counties are keyed the way the page's us-atlas map draws them. These tables report Connecticut by planning region, which
+that map doesn't draw, so Connecticut's towns (county subdivisions, also in the files) are summed into its old counties
+instead, placed by gaz_cousub.zip (the Census 2020 Gazetteer county subdivisions, from before the change).
 """
-import csv, json, os, sys
+import csv, io, json, os, sys, zipfile
 
 D, OUT = sys.argv[1:3]
 TABLES = ['B05006', 'B04006', 'B03001', 'B02015', 'B02016', 'B02020']
@@ -19,7 +20,13 @@ REMAP = {'46113': '46102', '02270': '02158', '51515': '51019', '02063': '02261',
 shell = {}
 for r in csv.DictReader(open(os.path.join(D, 'ACS20245YR_Table_Shells.txt'), encoding='latin1'), delimiter='|'):
     if r['Table ID'] in TABLES and r['Unique ID']: shell.setdefault(r['Table ID'], []).append([r['Label'], int(r['Indent'])])   # no ID: a heading only
+z = zipfile.ZipFile(os.path.join(D, 'gaz_cousub.zip'))
+CTOWN = {}                                                        # Connecticut town code -> old county
+for r in csv.DictReader(io.StringIO(z.read(z.namelist()[0]).decode('latin1')), delimiter='	'):
+    r = {k.strip(): v.strip() for k, v in r.items()}
+    if r['USPS'] == 'CT': CTOWN[r['GEOID'][5:]] = r['GEOID'][:5]
 def county(g):                                                    # 0500000US06037 -> 06037, or None
+    if g.startswith('0600000US09'): return CTOWN[g[-5:]]           # a Connecticut town, into its old county
     if not g.startswith('0500000US'): return None
     f = REMAP.get(g[9:], g[9:])
     return None if f[:2] in ('72',) or f[:2] == '09' and f[2] == '1' else f
@@ -46,4 +53,4 @@ for t in TABLES:
     p = os.path.join(OUT, f'{t}.json')
     json.dump({'l': shell[t], 'c': c}, open(p, 'w'), separators=(',', ':'))
     print(t, len(shell[t]), 'lines', f'{os.path.getsize(p):,} bytes')
-print(len(F), 'counties')
+print(len(F), 'counties;', 'Connecticut:', [f for f in F if f[:2] == '09'])

@@ -19,6 +19,8 @@ The folder holds:
   list1_2023.xlsx               Census metro area delineation, July 2023 (what the 2024 ACS uses), to find the ACS
       figures for each of history.json's 100 metro areas (Census 2020 definitions)
   counties-10m.json             us-atlas county outlines, so counties are keyed the way the page draws them
+  cb/cb_2024_us_county_20m.zip  Census cartographic boundaries, for Connecticut's nine planning regions, which the 2024
+      estimates use and us-atlas doesn't draw: https://www2.census.gov/geo/tiger/GENZ2024/shp/
 demog.json: {"ry": [years], "rk": [race groups], "r": {"us": [[...per year]], "s": [...]},
   "hy": [2000, 2010, 2020, 2024], "hk": [groups], "h": {"us", "s", "m"}, "c": {county: [[...] per hy year]},
   "acs": {"y": "2020–2024", "t": {table: [[label, depth]]}, "us": {table: [...]}, "s": [...], "m": [...]}, "mn": [metro names]}
@@ -27,7 +29,7 @@ two or more races (2000 on), Hispanic of any race (1980 on, else null)]; null ro
 Hispanic origin (h, c): [total, Hispanic, then non-Hispanic White, Black, American Indian and Alaska Native, Asian,
 Native Hawaiian and Pacific Islander, two or more races]. ACS values are estimates; the page shows them rounded.
 """
-import csv, json, os, re, sys
+import csv, io, json, os, re, struct, sys, zipfile
 import openpyxl
 
 D, HIST, OUT = sys.argv[1:4]
@@ -145,5 +147,29 @@ for m in H['metros']:
     if geo.get(g, '').replace(' Metro Area', '') != m['n']: print('metro', m['n'], '->', geo.get(g))
 out['acs'] = acs
 out['mn'] = [m['n'] for m in H['metros']]
+
+# ---- Connecticut's planning regions, as GeoJSON, read straight from the shapefile
+z = zipfile.ZipFile(P('cb/cb_2024_us_county_20m.zip')); nm = lambda e: next(n for n in z.namelist() if n.endswith(e))
+dbf = z.read(nm('.dbf')); n, hl, rl = struct.unpack('<IHH', dbf[4:12]); flds = []
+for o in range(32, hl - 1, 32): flds.append((dbf[o:o + 11].split(b'\x00')[0].decode(), dbf[o + 16]))
+recs = []
+for i in range(n):
+    r, o, d = dbf[hl + i * rl + 1:hl + (i + 1) * rl], 0, {}
+    for f, ln in flds: d[f] = r[o:o + ln].decode('latin1').strip(); o += ln
+    recs.append(d)
+shp, o, ctr = z.read(nm('.shp')), 100, []
+for d in recs:
+    ln = struct.unpack('>I', shp[o + 4:o + 8])[0] * 2; b = shp[o + 8:o + 8 + ln]; o += 8 + ln
+    if not d['GEOID'].startswith('09'): continue
+    assert struct.unpack('<i', b[:4])[0] == 5                       # polygon
+    np_, npt = struct.unpack('<ii', b[36:44]); parts = list(struct.unpack(f'<{np_}i', b[44:44 + 4 * np_])) + [npt]
+    pts = [[round(x, 4), round(y, 4)] for x, y in struct.iter_unpack('<dd', b[44 + 4 * np_:44 + 4 * np_ + 16 * npt])]
+    rings = [pts[parts[k]:parts[k + 1]] for k in range(np_)]
+    area = lambda r: sum(r[k][0] * r[k + 1][1] - r[k + 1][0] * r[k][1] for k in range(len(r) - 1))
+    polys = [[r] for r in rings if area(r) < 0]                     # outer rings run clockwise; this file has no holes
+    assert len(polys) == len(rings), d['GEOID']
+    ctr.append({'id': d['GEOID'], 'n': d['NAMELSAD'], 'g': {'type': 'MultiPolygon', 'coordinates': polys}})
+out['ctr'] = sorted(ctr, key=lambda c: c['id'])
+print('Connecticut regions:', [(c['id'], c['n']) for c in out['ctr']])
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 print(f"{len(out['c'])} counties; {os.path.getsize(OUT):,} bytes")

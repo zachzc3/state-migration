@@ -69,14 +69,14 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   origin 1980–1990 from Working Paper 56 (Campbell Gibson and Kay Jung, *Historical Census Statistics on Population
   Totals by Race, 1790 to 1990, and by Hispanic Origin, 1970 to 1990*, 2002); race and Hispanic origin by county for
   2000, 2010 and 2020 (the estimates bases, from those censuses) and July 2024 from the population estimates files
-  (Connecticut 2020 from the vintage-2020 July estimate; no Connecticut counties for 2024, which come in planning
-  regions); country of birth (B05006), ancestry (B04006) and Hispanic origin (B03001) from the 2020–2024 American
+  (Connecticut 2020 from the vintage-2020 July estimate; for 2024 the map draws Connecticut's nine planning regions,
+  which replaced its counties in 2022, from the Census 2024 cartographic boundary file `cb_2024_us_county_20m`); country of birth (B05006), ancestry (B04006) and Hispanic origin (B03001) from the 2020–2024 American
   Community Survey 5-year table-based summary files (the 1-year tables leave out about half the states), matched to the
   2020 metro areas through the 2023 delineation file. The county group map (`groups/`, built by
   `scripts/build_groups.py <folder of downloads> groups`) uses the same 5-year summary files at the county level, adding
   B02015 (Asian alone by group), B02016 (Native Hawaiian and Pacific Islander alone by group) and B02020 (American
-  Indian and Alaska Native alone by tribe or village); Connecticut is left blank there, since those tables report its
-  planning regions. World outlines: [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
+  Indian and Alaska Native alone by tribe or village); since those tables report Connecticut by planning region, its
+  towns (county subdivisions) are summed into its old counties, placed by the 2020 Gazetteer. World outlines: [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
