@@ -25,6 +25,8 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--axi
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;border:0;background:none;color:var(--ink);padding:6px 12px;min-height:36px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.sochain{display:grid;grid-template-columns:auto auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 16px;align-items:baseline}
+@media (max-width:560px){.sochain{grid-template-columns:auto 1fr}.sochain>:nth-child(3n){grid-column:1/-1;margin:-2px 0 6px}}
 .two{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:start}
 @media(max-width:820px){.two{grid-template-columns:1fr}}@media(min-width:821px){.two.wide{grid-template-columns:5fr 2fr}}
 svg{display:block;width:100%;height:auto}
@@ -193,8 +195,13 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <section class="card" id="soCard">
   <h2>The typical person</h2>
   <p class="sub" id="soSub">Loading…</p>
-  <div class="ctl"><div><label for="soP">Place</label><select id="soP"></select></div>
-    <div id="soAW" hidden><label for="soA">Neighborhood, city or town</label><select id="soA" style="max-width:min(360px,80vw)"></select></div></div>
+  <div class="seg" id="soLv" role="group" aria-label="Level" style="flex-wrap:wrap"><button data-v="us">Average American</button><button data-v="st">State</button><button data-v="city">City</button><button data-v="nb">Neighborhood</button></div>
+  <div class="ctl" style="margin-top:10px"><div id="soStW" hidden><label for="soSt">State</label><select id="soSt"></select></div>
+    <div id="soCoW" hidden><label for="soCo">County</label><select id="soCo" style="max-width:min(300px,80vw)"></select></div>
+    <div id="soMeW" hidden><label for="soMe">Metro area</label><select id="soMe" style="max-width:min(360px,80vw)"></select></div>
+    <div id="soCiW" hidden><label for="soCi">City or town</label><select id="soCi" style="max-width:min(300px,80vw)"></select></div>
+    <div id="soNcW" hidden><label for="soNc">City</label><select id="soNc"></select></div>
+    <div id="soNbW" hidden><label for="soNb">Neighborhood</label><select id="soNb" style="max-width:min(300px,80vw)"></select></div></div>
   <div id="soTyp" style="margin-top:14px"></div>
   <p class="note" id="soTNote"></p>
 </section>
@@ -964,7 +971,7 @@ function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
     $('xANote').textContent=(nb?`Neighborhoods of ${XA.a.find(a=>a.k).city} (${nb}) are estimates: each is the sum of the 2020 census blocks whose center falls inside it, from ${XA.src.join('; ')}. `:'')+
       'Cities and towns are every census place of 10,000 people or more whose center is in the metro, with its exact 2020 count; in states where townships aren’t census places (such as New Jersey and New England) some suburbs aren’t outlined.';
     xShow();drawDots()};
-  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=3`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
+  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=4`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
 function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidden=false;
   const key=xs.so,val=a=>key==='n'?a.n:key==='t'?a.t:a.c[key]/(a.t||1),rows=XA.a.map((a,i)=>({a,i})).sort((p,q)=>{const u=val(p.a),v=val(q.a);return(u<v?-1:u>v?1:0)*(key==='n'?-xs.sd:xs.sd)});
   const sel=XD.scope.t==='area'?XD.scope.i:-1,ar=c=>xs.so===c?(xs.sd<0?' ▼':' ▲'):'';
@@ -979,7 +986,7 @@ function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidd
    S vectors (scripts/build_social.py): [men, women, men by age x18, women by age x18, median age, education x6 (25+),
    households by income x16, median household income, race and Hispanic origin x6] */
 let SO=null,SOC=null;
-const so={p:localStorage.wacSP||'us',a:localStorage.wacSA||'',m:localStorage.wacSM||'inc',r:localStorage.wacSR||'Christian'};
+const so={p:localStorage.wacSP||'us',a:localStorage.wacSA||'',lv:localStorage.wacSL||'',mem:JSON.parse(localStorage.wacSMem||'{}'),m:localStorage.wacSM||'inc',r:localStorage.wacSR||'Christian'};
 const SX={am:2,af:20,ma:38,edu:39,inc:45,mi:61,race:62};
 const EDU_L=['Less than high school','High school or GED','Some college, no degree','Associate’s degree','Bachelor’s degree','Graduate degree'];
 const INC_G=[[0,1,2,3],[4,5,6,7,8],[9,10],[11],[12,13],[14],[15]],INC_L=['Under $25k','$25–50k','$50–75k','$75–100k','$100–150k','$150–200k','$200k or more'];
@@ -988,46 +995,104 @@ const RACE_L=['White','Black','Hispanic or Latino','Asian or Pacific Islander','
 const RACE_ADJ=['white','Black','Hispanic','Asian or Pacific Islander','Native American','multiracial'];
 const usd0=v=>v==null?'–':'$'+fmt(Math.round(v/1000)*1000);
 const sumI=(a,ix)=>ix.reduce((s,i)=>s+(a[i]||0),0);
-const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=3`).then(d=>(XAC[m]=d));
+const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=4`).then(d=>(XAC[m]=d));
 const metroSt=i=>H.metros[i].c[0].slice(0,2);
+if(!so.lv)so.lv=so.p==='us'?'us':so.p[0]==='m'?'city':'st';
 
 function loadSoc(){if(SO){drawSoc();return}$('soSub').textContent='Loading…';
   const go=()=>Promise.all([d3.json('social.json'),d3.json('social_cty.json')]).then(([a,b])=>{SO=a;SOC=b;SOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupSoc();drawSoc()})
     .catch(()=>{$('soSub').textContent='The data couldn’t be loaded.'});
   if(H&&H.paths)go();else{const t=setInterval(()=>{if(H&&H.paths){clearInterval(t);go()}},200)}}
 function setupSoc(){
-  $('soP').innerHTML=`<option value="us">United States</option><optgroup label="States">${F.states.map((n,i)=>`<option value="s:${i}">${n}</option>`).join('')}</optgroup><optgroup label="Metro areas">${H.metros.map((m,i)=>[m.n,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,i])=>`<option value="m:${i}">${n}</option>`).join('')}</optgroup>`;
-  $('soP').onchange=e=>{so.p=e.target.value;so.a='';soSave();drawSoc()};
-  $('soA').onchange=e=>{so.a=e.target.value;soSave();drawSoc()};
+  $('soSt').innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+  $('soMe').innerHTML=H.metros.map((m,i)=>[m.n,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,i])=>`<option value="${i}">${n}</option>`).join('');
+  $('soNc').innerHTML=NBC.map(([m,c],k)=>`<option value="${k}">${c}</option>`).join('');
+  for(const b of $('soLv').children)b.onclick=()=>soLevel(b.dataset.v);
+  $('soSt').onchange=e=>soGo('st','s:'+e.target.value);
+  $('soCo').onchange=e=>soGo('st',e.target.value?'c:'+e.target.value:'s:'+$('soSt').value);
+  $('soMe').onchange=e=>soGo('city','m:'+e.target.value,'?');
+  $('soCi').onchange=e=>soGo('city',so.p,e.target.value);
+  $('soNc').onchange=e=>{const [m,c]=NBC[+e.target.value];soGo('nb','m:'+m,'?n:'+c)};
+  $('soNb').onchange=e=>soGo('nb',so.p,e.target.value);
   $('soM').innerHTML=Object.entries(SOM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('soM').onchange=e=>{so.m=e.target.value;soSave();drawSoMap()};
   const fam=SO.rel.us.flatMap(t=>[t[0],...t[2].map(f=>f[0])]);
   $('soR').innerHTML=SO.rel.us.map(t=>`<optgroup label="${t[0]}"><option value="${t[0]}">${t[0]} (all)</option>${t[2].map(f=>`<option value="${f[0]}">${f[0]}</option>`).join('')}</optgroup>`).join('');
   if(!fam.includes(so.r))so.r='Christian';$('soR').onchange=e=>{so.r=e.target.value;soSave();drawSoRel()};
   addEventListener('resize',()=>{if(!$('tabSoc').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
-const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.wacSM=so.m;localStorage.wacSR=so.r};
+const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.wacSL=so.lv;localStorage.wacSMem=JSON.stringify(so.mem);localStorage.wacSM=so.m;localStorage.wacSR=so.r};
+
+/* four levels: the U.S.; a state (or one of its counties); a city or town (or a whole metro area); a neighborhood.
+   so.p is 'us', 's:<state index>', 'c:<county FIPS>' or 'm:<metro index>'; in a metro, so.a is '' (the whole metro),
+   'c:<j>' (a city split into neighborhoods, A.city[j]), 'a:<j>' (a city, town or neighborhood, A.a[j]), or, until the
+   metro's areas load, '?' (its largest city) or '?n:<city>' (that city's most populous neighborhood) */
+const NBC=[[0,'New York'],[1,'Los Angeles'],[2,'Chicago'],[4,'Houston'],[5,'Washington'],[7,'Atlanta'],[8,'Philadelphia'],[9,'Phoenix'],[10,'Boston'],[12,'San Francisco'],
+  [13,'Detroit'],[14,'Seattle'],[15,'Minneapolis'],[17,'San Diego'],[18,'Denver'],[21,'Baltimore'],[24,'Austin'],[25,'Portland'],[28,'Pittsburgh']];   // the cities scripts/build_areas.py splits into neighborhoods
+const popA=e=>e&&e[7]?e[7][0]+e[7][1]:0;
+function soGo(lv,p,a=''){so.lv=lv;so.p=p;so.a=a;soSave();drawSoc()}
+function defA(A,q){
+  if(q==='?'||q.startsWith('?s:')){const f=q.slice(3),c=[...A.city.map((c,j)=>['c:'+j,c[1][0]+c[1][1],c[2]]),...A.a.map((e,j)=>e[1]===0?['a:'+j,popA(e),e[8]]:null).filter(Boolean)].filter(x=>!f||x[2]===f).sort((x,y)=>y[1]-x[1]);return c.length?c[0][0]:''}
+  const city=q.slice(3),n=A.a.map((e,j)=>[e,j]).filter(([e])=>e[1]===1&&(!city||e[2]===city)).sort((x,y)=>popA(y[0])-popA(x[0]));return n.length?'a:'+n[0][1]:''}
+function soLevel(lv){if(lv===so.lv)return;const f=soPlace().st,mem=so.mem[lv];
+  if(lv==='us')return soGo('us','us');
+  if(lv==='st'){if(f)return soGo('st','s:'+SFIPS.indexOf(f));return soGo('st',mem?mem.p:'s:'+st.s)}
+  const cur=so.p.startsWith('m:')?+so.p.slice(2):null;
+  if(lv==='city'){
+    if(cur!=null){const A=XAC[cur],e=A&&so.a.startsWith('a:')?A.a[+so.a.slice(2)]:null;   // a neighborhood's city
+      return soGo('city',so.p,e&&e[1]===1&&A.city.findIndex(c=>c[0]===e[2])>=0?'c:'+A.city.findIndex(c=>c[0]===e[2]):'?')}
+    let m=-1;
+    if(so.p.startsWith('c:'))m=H.metros.findIndex(x=>x.c.includes(so.p.slice(2)));
+    if(m<0&&f&&mem&&soPlace(mem.p,mem.a).st===f)return soGo('city',mem.p,mem.a);
+    if(m<0&&f)m=H.metros.findIndex(x=>x.c.some(c=>c.slice(0,2)===f));   // the state's largest metro area, and its largest city in the state
+    if(m<0&&mem)return soGo('city',mem.p,mem.a);
+    return soGo('city','m:'+Math.max(0,m),f?'?s:'+f:'?')}
+  // neighborhood: in this metro if it has them, else the last one picked, else a city with neighborhoods in this state, else New York
+  const hasNb=cur!=null&&NBC.some(([m])=>m===cur);
+  if(hasNb){const A=XAC[cur],c=A&&so.a.startsWith('c:')?A.city[+so.a.slice(2)]:null;
+    if(mem&&mem.p===so.p&&!c)return soGo('nb',mem.p,mem.a);
+    return soGo('nb',so.p,'?n:'+(c?c[0]:NBC.find(([m])=>m===cur)[1]))}
+  if(mem&&(!f||soPlace(mem.p,mem.a).st===f))return soGo('nb',mem.p,mem.a);
+  const k=NBC.find(([m])=>f&&H.metros[m].c.some(c=>c.slice(0,2)===f))||NBC[0];return soGo('nb','m:'+k[0],'?n:'+k[1])}
+
+// keep the buttons and the pickers in step with the place shown; false while a metro's areas are still loading
+function soSync(){const lv=so.lv,m=so.p.startsWith('m:')?+so.p.slice(2):null,A=m!=null?XAC[m]:null;
+  if(m!=null&&!A){getAreas(m).then(()=>drawSoc()).catch(()=>{});}
+  if(A&&so.a[0]==='?')so.a=defA(A,so.a);
+  if(A){const e=so.a.startsWith('a:')?A.a[+so.a.slice(2)]:null;if(so.a.startsWith('a:')&&!e)so.a='';
+    if(so.lv==='nb'&&!(e&&e[1]===1))so.lv='city';else if(e&&e[1]===1)so.lv='nb'}
+  if(so.lv==='city'&&m==null)so.lv=so.p==='us'?'us':'st';if(so.lv==='st'&&m!=null)so.lv='city';
+  if(so.lv!=='us')so.mem[so.lv]={p:so.p,a:so.a};soSave();
+  for(const b of $('soLv').children)b.setAttribute('aria-pressed',b.dataset.v===so.lv);
+  for(const [id,l] of [['soStW','st'],['soCoW','st'],['soMeW','city'],['soCiW','city'],['soNcW','nb'],['soNbW','nb']])$(id).hidden=so.lv!==l;
+  if(so.lv==='st'){const f=so.p.startsWith('c:')?so.p.slice(2,4):SFIPS[+so.p.slice(2)];$('soSt').value=SFIPS.indexOf(f);
+    const nm=c=>{const hp=H.paths.find(q=>q.id===c);return hp?hp.name:c};
+    $('soCo').innerHTML='<option value="">The whole state</option>'+SOC.f.filter(c=>c.slice(0,2)===f).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+    $('soCo').value=so.p.startsWith('c:')?so.p.slice(2):''}
+  if(so.lv==='city'){$('soMe').value=m;
+    if(!A)$('soCi').innerHTML='<option>Loading…</option>';
+    else{const c=[...A.city.map((c,j)=>['c:'+j,c[0],c[1][0]+c[1][1]]),...A.a.map((e,j)=>e[1]===0?['a:'+j,e[0],popA(e)]:null).filter(Boolean)].sort((x,y)=>y[2]-x[2]);
+      $('soCi').innerHTML='<option value="">The whole metro area</option>'+c.map(([v,n,p])=>`<option value="${v}">${n} (${fmt(p)})</option>`).join('');$('soCi').value=so.a}}
+  if(so.lv==='nb'){const e=A&&so.a.startsWith('a:')?A.a[+so.a.slice(2)]:null,city=e?e[2]:so.a.startsWith('?n:')?so.a.slice(3):null;
+    $('soNc').value=NBC.findIndex(([mm,c])=>mm===m&&(!city||c===city));
+    if(!A)$('soNb').innerHTML='<option>Loading…</option>';
+    else $('soNb').innerHTML=A.a.map((e,j)=>[e,j]).filter(([e])=>e[1]===1&&e[2]===city).sort((x,y)=>x[0][0].localeCompare(y[0][0])).map(([e,j])=>`<option value="a:${j}">${e[0]}</option>`).join(''),$('soNb').value=so.a}
+  return !(m!=null&&!A)}
+
 
 // the place picked: {name, S, R (religion), rn (where the religion figures come from), st (state FIPS), cty (county FIPS list)}
-function soPlace(){const p=so.p;
+function soPlace(p=so.p,a=so.a){
   if(p.startsWith('s:')){const i=+p.slice(2),f=SFIPS[i];return{name:F.states[i],S:SO.st[f],R:SO.rel.st[f],st:f,cty:SOC.f.filter(c=>c.slice(0,2)===f)}}
   if(p.startsWith('c:')){const f=p.slice(2),hp=H.paths.find(q=>q.id===f);return{name:`${hp?hp.name:f} County, ${sAb(f)}`,S:SOC.s[SOC.ix[f]],R:SO.rel.st[f.slice(0,2)],rn:`${F.states[SFIPS.indexOf(f.slice(0,2))]} as a whole`,st:f.slice(0,2),cty:[f]}}
   if(p.startsWith('m:')){const i=+p.slice(2),m=H.metros[i],f=metroSt(i),mr=SO.rel.mt[i];
     const base={name:m.n,S:SO.mt[i],R:mr||SO.rel.st[f],rn:mr?null:`${F.states[SFIPS.indexOf(f)]} as a whole (Pew doesn’t report this metro area)`,st:f,cty:m.c};
-    const A=XAC[i];if(!so.a||!A)return base;
-    const [k,j]=[so.a[0],+so.a.slice(2)];const e=k==='c'?A.city[j]:A.a[j];if(!e)return base;
-    const nm=k==='c'?e[0]:e[0],S=k==='c'?e[1]:e[7],nb=k==='a'&&e[1]===1;
-    return{name:nb?`${nm}, ${e[2]}`:nm,S,R:base.R,rn:mr?`the ${m.n.split(',')[0]} metro area as a whole`:base.rn.replace(' (Pew doesn’t report this metro area)',''),st:f,cty:[],nb}}
+    const A=XAC[i];if(!a||!A)return base;
+    const [k,j]=[a[0],+a.slice(2)];const e=k==='c'?A.city[j]:A.a[j];if(!e)return base;
+    const S=k==='c'?e[1]:e[7],nb=k==='a'&&e[1]===1,es=(k==='c'?e[2]:e[8])||f,sn=F.states[SFIPS.indexOf(es)],pop=x=>x?x[0]+x[1]:0;
+    // religion: the metro area's figures, unless Pew has none for it or the place's state is the smaller area (as D.C. is)
+    const useSt=!mr||pop(SO.st[es])<pop(SO.mt[i]);
+    return{name:nb?`${e[0]}, ${e[2]}`:`${e[0]}, ${sAb(es)}`,S,R:useSt?SO.rel.st[es]:mr,rn:useSt?`${sn} as a whole`:`the ${m.n.split(',')[0]} metro area as a whole`,st:es,cty:[],nb}}
   return{name:'the United States',S:SO.us,R:SO.rel.us,cty:null}}
 
-function drawSoc(){if(!SO)return;const v=so.p;$('soP').value=v;
-  const m=v.startsWith('m:')?+v.slice(2):null;$('soAW').hidden=m==null;
-  if(m!=null){if(!XAC[m]){$('soA').innerHTML='<option value="">Loading…</option>';getAreas(m).then(()=>{if(so.p===v)drawSoc()}).catch(()=>{});}
-    else{const A=XAC[m],nb=A.a.map((a,j)=>[a,j]).filter(([a])=>a[1]===1).sort((x,y)=>x[0][0].localeCompare(y[0][0])),ct=A.a.map((a,j)=>[a,j]).filter(([a])=>a[1]===0).sort((x,y)=>y[0][7][0]+y[0][7][1]-x[0][7][0]-x[0][7][1]);
-      $('soA').innerHTML='<option value="">The whole metro area</option>'+(A.city.length?`<optgroup label="Cities split into neighborhoods">${A.city.map((c,j)=>`<option value="c:${j}">${c[0]} (whole city)</option>`).join('')}</optgroup>`:'')+
-        (nb.length?`<optgroup label="Neighborhoods of ${nb[0][0][2]}">${nb.map(([a,j])=>`<option value="a:${j}">${a[0]}</option>`).join('')}</optgroup>`:'')+
-        `<optgroup label="Cities and towns (10,000+ people)">${ct.map(([a,j])=>`<option value="a:${j}">${a[0]}</option>`).join('')}</optgroup>`;
-      $('soA').value=so.a;if($('soA').value!==so.a){so.a='';$('soA').value=''}}}
-  if(v.startsWith('c:')&&!$('soP').value){const o=document.createElement('option');o.value=v;o.textContent=soPlace().name;$('soP').prepend(o);$('soP').value=v}
-  drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
+function drawSoc(){if(!SO)return;soSync();drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
 
 /* the typical person: the most common sex and race group, the median age, the middle adult's schooling,
    the median household income and the largest religious group, each with its whole breakdown */
@@ -1052,7 +1117,8 @@ function drawTypical(){const P=soPlace(),S=P.S;if(!S||!(S[0]+S[1])){$('soTyp').i
     rows.push(['Religion (adults)',T.rel.tr[0]+(T.rel.fm?` · ${T.rel.fm[0]}`:''),fl.map(f=>[f[0],f[1],null,f[2],f[3],f[4]]),fl.findIndex(f=>T.rel.fm&&f[0]===T.rel.fm[0])])}
   $('soTyp').innerHTML=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px">${fig}<div style="flex:1;min-width:240px"><div style="font-size:13px;color:var(--mute)">The typical person in ${P.name}</div>
     <div style="font-size:24px;font-weight:700;line-height:1.25;margin:2px 0 6px">A ${age!=null?age+'-year-old ':''}${RACE_ADJ[T.ri]} ${who}</div>
-    <div style="font-size:15.5px">${EP[T.e]}, in a household making about ${usd0(T.inc)} a year${relTxt?`, who ${relTxt}`:''}.</div></div></div><div id="soRows"></div>`;
+    <div style="font-size:15.5px">${EP[T.e]}, in a household making about ${usd0(T.inc)} a year${relTxt?`, who ${relTxt}`:''}.</div></div></div><div id="soChain"></div><div id="soRows"></div>`;
+  drawChain(P);
   const W=Math.max(280,$('soTyp').clientWidth||800),seq=d3.interpolateRgb(css('--seq0'),css('--seq1'));
   const box=d3.select('#soRows');
   for(const [lab,val,segs,hi] of rows){const tot=d3.sum(segs,s=>s[1])||1,n=segs.length;
@@ -1068,6 +1134,22 @@ function drawTypical(){const P=soPlace(),S=P.S;if(!S||!(S[0]+S[1])){$('soTyp').i
       else if(w>30)g.append('text').attr('x',x+4).attr('y',19.5).attr('font-size',11.5).attr('fill',d3.hsl(c).l>.55?'#191919':'#fff').text(d3.format('.0%')(sh));
       g.on('mousemove',e=>showTip(e,`<b>${s[0]}</b>${s.length>5?`<br><span class="m">${s[5]}</span>`:''}<br>${p1(sh)}${s.length>3?' of adults':''}${k===hi?'<br><span class="m">the typical person’s group</span>':''}`)).on('mouseleave',hideTip);x+=w})}
   $('soTNote').textContent=`“Typical” takes each trait on its own: the more common sex, the median age, the largest race or Hispanic-origin group, the schooling of the middle adult 25 and older, the median household income and the largest religious group. Few real people match every one. Sex, age, race, schooling and income: Census Bureau, American Community Survey 2020–2024 5-year estimates${P.nb?'; a neighborhood’s figures are estimated from the census block groups it covers, weighted by how much of each block group’s 2020 population lives inside it, and its medians are read off its age groups and income brackets':''}. Religion: Pew Research Center, 2023–24 Religious Landscape Study, adults, rounded to the nearest percent${P.rn?`; figures for ${P.rn}`:''}.`}
+
+/* the same person one level at a time: the U.S., the state, the city, the neighborhood (click one to go there) */
+function drawChain(P){const L=[['us','us','',null]];
+  if(so.lv!=='us'&&P.st)L.push(['st','s:'+SFIPS.indexOf(P.st),'',null]);
+  if(so.p.startsWith('c:'))L.push(['st',so.p,'','county']);
+  if(so.p.startsWith('m:')){const A=XAC[+so.p.slice(2)],e=A&&so.a.startsWith('a:')?A.a[+so.a.slice(2)]:null;
+    if(e&&e[1]===1){const j=A.city.findIndex(c=>c[0]===e[2]);if(j>=0)L.push(['city',so.p,'c:'+j,null])}
+    L.push([so.lv,so.p,so.a,so.a?null:'metro'])}
+  if(L.length<2){$('soChain').innerHTML='';return}
+  const ED=['no high school diploma','high school','some college','associate’s','bachelor’s','graduate degree'],LV={us:'U.S.',st:'State',city:'City',nb:'Neighborhood'};
+  $('soChain').innerHTML=`<div style="font-size:13px;color:var(--mute);margin:0 0 6px">Level by level</div><div class="sochain">`+L.map(([lv,p,a,k],i)=>{
+    const Q=soPlace(p,a),S=Q.S;if(!S)return'';const T=typical(S,Q.R),cur=i===L.length-1;
+    const txt=`${T.age!=null?Math.round(T.age)+', ':''}${RACE_ADJ[T.ri]} ${T.women?'woman':'man'}, ${ED[T.e]}, ${usd0(T.inc)}${T.rel?', '+(T.rel.fm?T.rel.fm[0].replace('Latter-day Saint (Mormon)','Latter-day Saint'):T.rel.tr[0]):''}`;
+    const nm=Q.name.replace(/^the /,'');
+    return `<span style="color:var(--mute);font-size:12.5px">${k==='county'?'County':k==='metro'?'Metro area':LV[lv]}</span>`+(cur?`<b>${nm}</b>`:`<a href="#social" data-i="${i}">${nm}</a>`)+`<span${cur?' style="font-weight:600"':''}>${txt}</span>`}).join('')+'</div>';
+  for(const x of $('soChain').querySelectorAll('a'))x.onclick=ev=>{ev.preventDefault();const [lv,p,a]=L[+x.dataset.i];soGo(lv,p,a)}}
 
 /* sex and age: a population pyramid, with the U.S. as outlines */
 function drawPyramid(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,t=S[0]+S[1],ut=U[0]+U[1],us=so.p==='us';
@@ -1116,7 +1198,7 @@ function drawEduInc(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,us=so.p
   svg.append('g').selectAll('circle').data(D.slice().sort((a,b)=>sel.has(a.f)-sel.has(b.f)||b.p-a.p)).join('circle').attr('cx',d=>x(d.x)).attr('cy',d=>y(d.y)).attr('r',d=>r(d.p))
     .attr('fill',d=>hl&&sel.has(d.f)?css('--s2'):css('--s1')).attr('fill-opacity',d=>hl?(sel.has(d.f)?.85:.12):.35).attr('stroke',d=>hl&&sel.has(d.f)?css('--ink'):'none').attr('stroke-width',.6)
     .on('mousemove',(e,d)=>{const hp=H.paths.find(q=>q.id===d.f);showTip(e,`<b>${hp?hp.name:d.f}, ${sAb(d.f)}</b><br>${fmt(d.p)} people<br>Bachelor’s or more: ${p1(d.x)}<br>Median household income: ${usd0(d.y)}<br><span class="m">Click to pick this county</span>`)}).on('mouseleave',hideTip)
-    .on('click',(e,d)=>{so.p='c:'+d.f;so.a='';soSave();drawSoc()}).style('cursor','pointer');
+    .on('click',(e,d)=>soGo('st','c:'+d.f)).style('cursor','pointer');
   svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.0%')));
   svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickFormat(v=>'$'+d3.format('~s')(v)));
   svg.append('text').attr('x',W-mg.r).attr('y',Hh-4).attr('text-anchor','end').attr('font-size',12).attr('fill',css('--mute')).text('Adults 25+ with a bachelor’s degree or more →');
@@ -1141,7 +1223,7 @@ function drawSoMap(){if(!SO)return;const M=SOM[so.m];$('soM').value=so.m;
     .attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
     .on('mousemove',(e,p)=>{const i=SOC.ix[p.id],s=i==null?null:SOC.s[i];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>${s?`${M.l}: ${M.f(vals[i])}<br>${fmt(s[0]+s[1])} people<br><span class="m">Click for its typical person</span>`:'No figure'}`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
     .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)})
-    .on('click',(e,p)=>{if(SOC.ix[p.id]==null)return;so.p='c:'+p.id;so.a='';soSave();drawSoc();$('soCard').scrollIntoView({behavior:'smooth'})});
+    .on('click',(e,p)=>{if(SOC.ix[p.id]==null)return;soGo('st','c:'+p.id);$('soCard').scrollIntoView({behavior:'smooth'})});
   svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
   if(sel.size&&so.p!=='us')svg.append('g').selectAll('path').data(H.paths.filter(p=>sel.has(p.id))).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.6).style('pointer-events','none')}
 
@@ -1150,7 +1232,7 @@ const relVal=(R,k)=>{if(!R)return null;for(const t of R){if(t[0]===k)return t[1]
 function drawSoRel(){if(!SO)return;$('soR').value=so.r;const k=so.r,vals=SFIPS.map(f=>relVal(SO.rel.st[f],k)),ok=vals.filter(v=>v!=null);
   const hi=Math.max(1,d3.max(ok)),col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);
   ramp('soRRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',hi+'%');
-  mapSvg('soRMap',i=>vals[i]==null?css('--mid'):col(vals[i]),i=>`<b>${F.states[i]}</b><br>${k}: ${vals[i]==null?'–':vals[i]+'%'} of adults<br><span class="m">U.S.: ${relVal(SO.rel.us,k)}%</span>`,i=>{so.p='s:'+i;so.a='';st.s=i;save();soSave();drawSoc()});
+  mapSvg('soRMap',i=>vals[i]==null?css('--mid'):col(vals[i]),i=>`<b>${F.states[i]}</b><br>${k}: ${vals[i]==null?'–':vals[i]+'%'} of adults<br><span class="m">U.S.: ${relVal(SO.rel.us,k)}%</span>`,i=>{st.s=i;save();soGo('st','s:'+i)});
   const P=soPlace(),R=P.R,si=SFIPS.indexOf(P.st);   // outline the place's state, not the People tab's
   d3.selectAll('#soRMap path').classed('sel',p=>p.i===si);d3.select('#soRMap .sel').raise();$('soRH').textContent=`Religion: ${P.name}`;
   if(!R){$('soRBars').innerHTML='';return}

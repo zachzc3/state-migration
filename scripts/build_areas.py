@@ -10,7 +10,8 @@ Cities and towns: every census place of 10,000 people or more whose center is in
 Neighborhoods: the 2020 census blocks whose internal point falls inside each neighborhood are summed, so a neighborhood's
 count is an estimate built from whole blocks (a block is usually a city block). A city with neighborhoods is not also
 drawn as a city. <out>/<metro index>.json: {"src": [sources], "a": [[name, kind (0 city or town, 1 neighborhood), city,
-[people in each group], [ring, ...], label x, label y, S]], "city": [[name, S]] for each city split into neighborhoods},
+[people in each group], [ring, ...], label x, label y, S, state FIPS]], "city": [[name, S, state FIPS]] for each city split into
+neighborhoods},
 rings delta-coded on the dots/<metro index>.json grid. S is build_social.py's vector of American Community Survey
 2020-2024 estimates (the folder also holds its acsdt5y2024-<table>.dat files): a city's own, or for a neighborhood the
 block groups' estimates weighted by the share of each block group's 2020 population living inside it.
@@ -216,7 +217,7 @@ for mi, m in enumerate(H['metros']):
             lx, ly = a['sx'] / t, a['sy'] / t
             if not inside(lx, ly, a['g']): lx, ly = (a['bb'][0] + a['bb'][2]) / 2, (a['bb'][1] + a['bb'][3]) / 2
             A.append([a['n'], 1, cname, a['c'], [e for e in (enc(r, 1.5) for r in a['rings']) if e], round(lx), round(ly),
-                      S([('1500000US' + bg, w / BGPOP[bg]) for bg, w in a['w'].items()])])
+                      S([('1500000US' + bg, w / BGPOP[bg]) for bg, w in a['w'].items()]), city[:2]])
         tot = sum(sum(a[3]) for a in A if a[1] == 1)
         print(mi, m['n'], cname, len(A), 'neighborhoods,', tot, 'people of', PLACES[city][1], file=sys.stderr)
     # cities and towns: places of 10,000+ with their center in one of the metro's counties
@@ -230,7 +231,7 @@ for mi, m in enumerate(H['metros']):
             rs = SHP[('p', g[:2])].get(g)
             if not rs: continue
             n, pop, lon, lat, c = PLACES[g]
-            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))], S([('1600000US' + g, 1)], True)])
-    rec = {'src': src, 'a': A, 'city': [[PLACES[g][0], S([('1600000US' + g, 1)], True)] for g in sorted(skip)]}
+            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))], S([('1600000US' + g, 1)], True), g[:2]])
+    rec = {'src': src, 'a': A, 'city': [[PLACES[g][0], S([('1600000US' + g, 1)], True), g[:2]] for g in sorted(skip)]}
     json.dump(rec, open(os.path.join(OUT, f'{mi}.json'), 'w'), separators=(',', ':'))
 print('total', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)), 'bytes')

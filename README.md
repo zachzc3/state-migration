@@ -32,8 +32,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   optional layer of cities, towns and neighborhoods (click one, or a row of its table, for its numbers); and,
   for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
   groups, each mappable by state.
-- **Sex, education & income** (fourth tab, `#social`): the typical person in the U.S., any state, metro area or county,
-  or any city, town or neighborhood in the neighborhoods-and-cities layer. That's the more common sex, the median
+- **Sex, education & income** (fourth tab, `#social`): the typical person, picked with four buttons: Average American,
+  State (or one of its counties), City (any city or town of 10,000+, or a whole metro area) and Neighborhood (in the 19
+  cities split into neighborhoods). Switching levels stays in the same part of the country, and a level-by-level list
+  compares the typical person in the neighborhood, its city, its state and the U.S. That's the more common sex, the median
   age, the largest race or Hispanic-origin group, the middle adult's schooling, the median household income and the
   largest religious group, each shown with its full breakdown. Also: a population pyramid against the U.S.,
   schooling and household income against the U.S., every county's degrees plotted against its income, a county map of
