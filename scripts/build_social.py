@@ -3,7 +3,11 @@ Usage: python -I build_social.py <folder> <religion folder> history.json <out fo
 <folder> holds, from https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/ (Census Bureau
 American Community Survey 2020-2024 5-year estimates, public domain):
   data/5YRData/acsdt5y2024-<table>.dat for b01001 (sex by age), b01002 (median age), b15003 (educational attainment,
-  25 and older), b19001 (household income), b19013 (median household income), b03002 (Hispanic or Latino origin by race);
+  25 and older), b19001 (household income), b19013 (median household income), b03002 (Hispanic or Latino origin by race),
+  and for the Family tab b12001 (marital status by sex, 15 and older), b11005 (households by presence of people under
+  18), b09001 (people under 18), b09019 (relationship to householder: spouses and partners, opposite- and same-sex),
+  b13016 (women 15 to 50 by births in the past 12 months, by age), b13002 (the same by marital status), and, for the U.S.
+  and states only, b12007 (median age at first marriage) and b11009 (coupled households by type);
   gaz_cousub.zip (Census 2020 Gazetteer county subdivisions), to sum Connecticut's towns into its old counties.
 <religion folder> holds the Pew Research Center 2023-24 Religious Landscape Study pages, saved as us.html,
   state-<slug>.html and metro-<slug>.html from https://www.pewresearch.org/religious-landscape-study/ (its state/<slug>/
@@ -15,6 +19,14 @@ than high school, high school or GED, some college, associate's, bachelor's, gra
 brackets), median household income, people by race and Hispanic origin (White, Black, Hispanic or Latino, Asian or
 Pacific Islander, American Indian or Alaska Native, other or two or more; all but Hispanic are non-Hispanic)];
 a metro's (or summed Connecticut county's) medians are interpolated from its groups, the others are as published.
+Also writes <out>/family.json {"us": Fm, "st": {FIPS: Fm}, "mt": [Fm per metro], "x": {"us": X, "st": {FIPS: X}}} and
+<out>/family_cty.json {"f": [county FIPS], "s": [Fm]}, where Fm = [men 15+ never married, now married (not separated),
+separated, widowed, divorced, the same five for women, households, households with someone under 18, of which
+married-couple, single father, single mother, people under 18, opposite-sex spouses, same-sex spouses, opposite-sex
+unmarried partners, same-sex unmarried partners, births in the past 12 months to women 15-19, 20-24, 25-29, 30-34,
+35-39, 40-44 and 45-50, women in the same seven age groups, births to unmarried women] (all counts), and X = [median
+age at first marriage, men, women; same-sex married couples, two men, two women; same-sex cohabiting couples, two men,
+two women; opposite-sex married couples; opposite-sex cohabiting couples].
 R = [[tradition, percent, [[family, percent], ...]], ...] for adults, from Pew.
 """
 import csv, html, io, json, os, re, sys, zipfile
@@ -59,7 +71,7 @@ def read(t):   # table -> {key: [E001, E002, ...]}, summing Connecticut's towns
             ct.add(k); o = out.setdefault(k, [0] * len(v)); out[k] = [a + (b or 0) for a, b in zip(o, v)]
         else: out[k] = v
     return out, ct
-T = {t: read(t) for t in ['b01001', 'b01002', 'b15003', 'b19001', 'b19013', 'b03002']}
+T = {t: read(t) for t in ['b01001', 'b01002', 'b15003', 'b19001', 'b19013', 'b03002', 'b12001', 'b11005', 'b09001', 'b09019', 'b13016', 'b13002', 'b12007', 'b11009']}
 CT = T['b01001'][1]   # summed Connecticut counties: their medians are interpolated
 
 def median(counts, floors, top):   # linear interpolation inside the bracket holding the middle
@@ -89,6 +101,17 @@ def S(k=None, parts=None):   # one geography, or the sum of several
     if mi is None:
         m = median(inc, INC, 300); mi = m * 1000 if m is not None else None
     return [men, women, *am, *af, round(ma, 1) if ma is not None else None, *edu, *inc, round(mi) if mi is not None else None, *race]
+
+def FAM(k=None, parts=None):   # the Family tab's counts for one geography, or the sum of several
+    ks = [k] if k else parts
+    def e(t, *idx): return round(sum((T[t][0].get(q) or [0] * 60)[i - 1] or 0 for q in ks for i in idx))
+    mar = lambda o: [e('b12001', o + 3), e('b12001', o + 4) - e('b12001', o + 7), e('b12001', o + 7), e('b12001', o + 9), e('b12001', o + 10)]
+    return [*mar(0), *mar(9), e('b11005', 1), e('b11005', 2), e('b11005', 4), e('b11005', 6), e('b11005', 7), e('b09001', 1),
+            *[e('b09019', i) for i in (10, 11, 12, 13)], *[e('b13016', 3 + i) for i in range(7)],
+            *[e('b13016', 3 + i, 11 + i) for i in range(7)], e('b13002', 7)]
+def X(k):
+    a = T['b12007'][0].get(k) or [None, None]; b = T['b11009'][0].get(k)
+    return [a[0], a[1], *([round(b[i - 1] or 0) for i in (5, 6, 10, 11, 3, 8)] if b else [None] * 6)]
 
 # ---- religion, Pew Research Center 2023-24 Religious Landscape Study
 def pew(path):
@@ -138,4 +161,10 @@ json.dump(out, open(os.path.join(OUT, 'social.json'), 'w'), separators=(',', ':'
 json.dump({'f': cty, 's': [S('c' + c) for c in cty]}, open(os.path.join(OUT, 'social_cty.json'), 'w'), separators=(',', ':'))
 print('U.S.:', out['us'][:2], 'median age', out['us'][38], 'median income', out['us'][61], file=sys.stderr)
 print(len(out['st']), 'states,', len(cty), 'counties,', len(rel['st']), 'states and', len(rel['mt']), 'metros with religion', file=sys.stderr)
-for f in ('social.json', 'social_cty.json'): print(f, os.path.getsize(os.path.join(OUT, f)), 'bytes')
+fam = {'us': FAM('us'), 'st': {k[1:]: FAM(k) for k in sorted(T['b01001'][0]) if k[0] == 's'},
+       'mt': [FAM(parts=['c' + c for c in m['c'] if 'c' + c in T['b01001'][0]]) for m in H['metros']],
+       'x': {'us': X('us'), 'st': {k[1:]: X(k) for k in sorted(T['b01001'][0]) if k[0] == 's'}}}
+json.dump(fam, open(os.path.join(OUT, 'family.json'), 'w'), separators=(',', ':'))
+json.dump({'f': cty, 's': [FAM('c' + c) for c in cty]}, open(os.path.join(OUT, 'family_cty.json'), 'w'), separators=(',', ':'))
+print('U.S. family:', fam['us'], fam['x']['us'], file=sys.stderr)
+for f in ('social.json', 'social_cty.json', 'family.json', 'family_cty.json'): print(f, os.path.getsize(os.path.join(OUT, f)), 'bytes')

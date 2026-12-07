@@ -25,6 +25,9 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--axi
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;border:0;background:none;color:var(--ink);padding:6px 12px;min-height:36px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tile{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:24px;font-variant-numeric:tabular-nums}.tile span{font-size:13px;color:var(--ink)}.tile .m{color:var(--mute);font-size:12px}
 .sochain{display:grid;grid-template-columns:auto auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 16px;align-items:baseline}
 @media (max-width:560px){.sochain{grid-template-columns:auto 1fr}.sochain>:nth-child(3n){grid-column:1/-1;margin:-2px 0 6px}}
 .two{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:start}
@@ -64,7 +67,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h1>Where Americans come from</h1>
   <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button><button data-t="fam" role="tab">Family</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -195,13 +198,14 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <section class="card" id="soCard">
   <h2>The typical person</h2>
   <p class="sub" id="soSub">Loading…</p>
+  <div id="soPickH"><div id="soPick">
   <div class="seg" id="soLv" role="group" aria-label="Level" style="flex-wrap:wrap"><button data-v="us">Average American</button><button data-v="st">State</button><button data-v="city">City</button><button data-v="nb">Neighborhood</button></div>
   <div class="ctl" style="margin-top:10px"><div id="soStW" hidden><label for="soSt">State</label><select id="soSt"></select></div>
     <div id="soCoW" hidden><label for="soCo">County</label><select id="soCo" style="max-width:min(300px,80vw)"></select></div>
     <div id="soMeW" hidden><label for="soMe">Metro area</label><select id="soMe" style="max-width:min(360px,80vw)"></select></div>
     <div id="soCiW" hidden><label for="soCi">City or town</label><select id="soCi" style="max-width:min(300px,80vw)"></select></div>
     <div id="soNcW" hidden><label for="soNc">City</label><select id="soNc"></select></div>
-    <div id="soNbW" hidden><label for="soNb">Neighborhood</label><select id="soNb" style="max-width:min(300px,80vw)"></select></div></div>
+    <div id="soNbW" hidden><label for="soNb">Neighborhood</label><select id="soNb" style="max-width:min(300px,80vw)"></select></div></div></div></div>
   <div id="soTyp" style="margin-top:14px"></div>
   <p class="note" id="soTNote"></p>
 </section>
@@ -231,6 +235,47 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl"><div><label for="soR">Map of</label><select id="soR"></select></div></div>
   <div class="two"><div><svg id="soRMap"></svg><div class="ramp" id="soRRamp"></div></div>
     <div><svg id="soRBars"></svg></div></div>
+</section>
+</div>
+<div class="pane" id="tabFam" hidden>
+<section class="card" id="faCard">
+  <h2>Family</h2>
+  <p class="sub" id="faSub">Loading…</p>
+  <div id="faPickH"></div>
+  <div class="tiles" id="faTiles" style="margin-top:14px"></div>
+  <div id="faChain" style="margin-top:14px"></div>
+  <p class="note" id="faNote"></p>
+</section>
+<section class="card">
+  <h2 id="faMH">Marriage</h2>
+  <p class="sub" id="faMS"></p>
+  <div class="legend" id="faMLeg"></div>
+  <svg id="faMar"></svg>
+</section>
+<section class="card">
+  <h2 id="faKH">Children</h2>
+  <p class="sub" id="faKS"></p>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Households, by children under 18</h3><svg id="faKid"></svg></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Women who had a baby in the past year, by age</h3><svg id="faBirth"></svg></div></div>
+  <p class="note">Children per woman is an estimate: the share of women at each age who had a baby in the past year, added up over ages 15 to 50, the way a total fertility rate is figured. The survey’s count of births runs higher than birth certificates (the official U.S. rate for 2023 was about 1.6), so compare places with each other rather than with official rates. Small places have few births in the sample, so their figures can be far off.</p>
+</section>
+<section class="card">
+  <h2 id="faSH">Same-sex couples</h2>
+  <p class="sub" id="faSS"></p>
+  <div class="two"><div><svg id="faSMap"></svg><div class="ramp" id="faSRamp"></div></div>
+    <div><svg id="faSBars"></svg><p class="note" id="faSN"></p></div></div>
+</section>
+<section class="card">
+  <h2>County by county</h2>
+  <div class="ctl"><div><label for="faM">Show</label><select id="faM"></select></div></div>
+  <svg id="faMap"></svg><div class="ramp" id="faRamp"></div>
+  <p class="note">Census Bureau, American Community Survey 2020–2024 5-year estimates. Click a county to pick it.</p>
+</section>
+<section class="card">
+  <h2>Last names</h2>
+  <p class="sub">The Census Bureau doesn’t record surnames this way, so these are national survey figures only: no state, city or neighborhood breakdown.</p>
+  <svg id="faName"></svg>
+  <p class="note">Pew Research Center survey of U.S. adults, April 2023: 2,437 people in opposite-sex marriages, and never-married adults asked what they would do (<a href="https://www.pewresearch.org/short-reads/2023/09/07/about-eight-in-ten-women-in-opposite-sex-marriages-say-they-took-their-husbands-last-name/">Pew, September 2023</a>); the never-married rows are what people said they would do. Women under 50 were more likely than older women to have kept their name (20% against 9%), and Hispanic women more likely (30%) than White (10%) or Black (9%) women. Children’s last names: no U.S. agency or large survey tracks how often a child gets the mother’s last name or a hyphenated one; small studies find that even most women who kept their own name gave their children the father’s.</p>
 </section>
 </div>
 </main>
@@ -557,8 +602,8 @@ function eVal(A,m,y){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
-function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';if(t==='soc')loadSoc();
+const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';if(t==='soc'||t==='fam')$(t==='fam'?'faPickH':'soPickH').append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();
   if(location.hash!==TABS[t])history.replaceState(null,'',TABS[t]||location.pathname+location.search);
   if(t!=='people'&&nTimer)stopNPlay();
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
@@ -971,7 +1016,7 @@ function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
     $('xANote').textContent=(nb?`Neighborhoods of ${XA.a.find(a=>a.k).city} (${nb}) are estimates: each is the sum of the 2020 census blocks whose center falls inside it, from ${XA.src.join('; ')}. `:'')+
       'Cities and towns are every census place of 10,000 people or more whose center is in the metro, with its exact 2020 count; in states where townships aren’t census places (such as New Jersey and New England) some suburbs aren’t outlined.';
     xShow();drawDots()};
-  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=4`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
+  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=5`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
 function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidden=false;
   const key=xs.so,val=a=>key==='n'?a.n:key==='t'?a.t:a.c[key]/(a.t||1),rows=XA.a.map((a,i)=>({a,i})).sort((p,q)=>{const u=val(p.a),v=val(q.a);return(u<v?-1:u>v?1:0)*(key==='n'?-xs.sd:xs.sd)});
   const sel=XD.scope.t==='area'?XD.scope.i:-1,ar=c=>xs.so===c?(xs.sd<0?' ▼':' ▲'):'';
@@ -995,7 +1040,7 @@ const RACE_L=['White','Black','Hispanic or Latino','Asian or Pacific Islander','
 const RACE_ADJ=['white','Black','Hispanic','Asian or Pacific Islander','Native American','multiracial'];
 const usd0=v=>v==null?'–':'$'+fmt(Math.round(v/1000)*1000);
 const sumI=(a,ix)=>ix.reduce((s,i)=>s+(a[i]||0),0);
-const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=4`).then(d=>(XAC[m]=d));
+const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=5`).then(d=>(XAC[m]=d));
 const metroSt=i=>H.metros[i].c[0].slice(0,2);
 if(!so.lv)so.lv=so.p==='us'?'us':so.p[0]==='m'?'city':'st';
 
@@ -1018,7 +1063,7 @@ function setupSoc(){
   const fam=SO.rel.us.flatMap(t=>[t[0],...t[2].map(f=>f[0])]);
   $('soR').innerHTML=SO.rel.us.map(t=>`<optgroup label="${t[0]}"><option value="${t[0]}">${t[0]} (all)</option>${t[2].map(f=>`<option value="${f[0]}">${f[0]}</option>`).join('')}</optgroup>`).join('');
   if(!fam.includes(so.r))so.r='Christian';$('soR').onchange=e=>{so.r=e.target.value;soSave();drawSoRel()};
-  addEventListener('resize',()=>{if(!$('tabSoc').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
+  addEventListener('resize',()=>{if(!$('tabSoc').hidden||!$('tabFam').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
 const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.wacSL=so.lv;localStorage.wacSMem=JSON.stringify(so.mem);localStorage.wacSM=so.m;localStorage.wacSR=so.r};
 
 /* four levels: the U.S.; a state (or one of its counties); a city or town (or a whole metro area); a neighborhood.
@@ -1092,7 +1137,7 @@ function soPlace(p=so.p,a=so.a){
     return{name:nb?`${e[0]}, ${e[2]}`:`${e[0]}, ${sAb(es)}`,S,R:useSt?SO.rel.st[es]:mr,rn:useSt?`${sn} as a whole`:`the ${m.n.split(',')[0]} metro area as a whole`,st:es,cty:[],nb}}
   return{name:'the United States',S:SO.us,R:SO.rel.us,cty:null}}
 
-function drawSoc(){if(!SO)return;soSync();drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
+function drawSoc(){if(!SO)return;soSync();if(!$('tabFam').hidden){drawFam();return}drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
 
 /* the typical person: the most common sex and race group, the median age, the middle adult's schooling,
    the median household income and the largest religious group, each with its whole breakdown */
@@ -1136,12 +1181,14 @@ function drawTypical(){const P=soPlace(),S=P.S;if(!S||!(S[0]+S[1])){$('soTyp').i
   $('soTNote').textContent=`“Typical” takes each trait on its own: the more common sex, the median age, the largest race or Hispanic-origin group, the schooling of the middle adult 25 and older, the median household income and the largest religious group. Few real people match every one. Sex, age, race, schooling and income: Census Bureau, American Community Survey 2020–2024 5-year estimates${P.nb?'; a neighborhood’s figures are estimated from the census block groups it covers, weighted by how much of each block group’s 2020 population lives inside it, and its medians are read off its age groups and income brackets':''}. Religion: Pew Research Center, 2023–24 Religious Landscape Study, adults, rounded to the nearest percent${P.rn?`; figures for ${P.rn}`:''}.`}
 
 /* the same person one level at a time: the U.S., the state, the city, the neighborhood (click one to go there) */
-function drawChain(P){const L=[['us','us','',null]];
+function chainL(P){const L=[['us','us','',null]];
   if(so.lv!=='us'&&P.st)L.push(['st','s:'+SFIPS.indexOf(P.st),'',null]);
   if(so.p.startsWith('c:'))L.push(['st',so.p,'','county']);
   if(so.p.startsWith('m:')){const A=XAC[+so.p.slice(2)],e=A&&so.a.startsWith('a:')?A.a[+so.a.slice(2)]:null;
     if(e&&e[1]===1){const j=A.city.findIndex(c=>c[0]===e[2]);if(j>=0)L.push(['city',so.p,'c:'+j,null])}
     L.push([so.lv,so.p,so.a,so.a?null:'metro'])}
+  return L}
+function drawChain(P){const L=chainL(P);
   if(L.length<2){$('soChain').innerHTML='';return}
   const ED=['no high school diploma','high school','some college','associate’s','bachelor’s','graduate degree'],LV={us:'U.S.',st:'State',city:'City',nb:'Neighborhood'};
   $('soChain').innerHTML=`<div style="font-size:13px;color:var(--mute);margin:0 0 6px">Level by level</div><div class="sochain">`+L.map(([lv,p,a,k],i)=>{
@@ -1240,6 +1287,96 @@ function drawSoRel(){if(!SO)return;$('soR').value=so.r;const k=so.r,vals=SFIPS.m
   bars('soRBars',lab.map(l=>l.trim()),v,so.p==='us'?null:u,d3.format('.0%'));
   d3.selectAll('#soRBars text').filter(function(){return/\(all\)$/.test(this.textContent)}).attr('font-weight',700);
   $('soRS').textContent=`Pew Research Center, 2023–24 Religious Landscape Study: adults, rounded to the nearest percent${P.rn?`; these are the figures for ${P.rn}`:''}. The Census Bureau doesn’t ask about religion.`}
+
+/* ---------- Family tab: marriage, children, births by mother's age, same-sex couples, last names ----------
+   It shares the Sex, education & income tab's place picker (one #soPick, moved into whichever tab is shown).
+   Fm vectors (scripts/build_social.py): [marital status x5 men, x5 women, households, with children under 18, of which
+   married couple, single father, single mother, people under 18, opposite-sex spouses, same-sex spouses, opposite-sex
+   partners, same-sex partners, births by mother's age x7, women by age x7, births to unmarried women] */
+let FA=null,FAC=null;const fa={m:localStorage.wacFM||'mar'};
+const B_AGE=['15–19','20–24','25–29','30–34','35–39','40–44','45–50'],MAR_L=['Never married','Married','Separated','Widowed','Divorced'],MAR_C=['--s2','--s1','--s4','--s6','--s5'];
+function loadFam(){if(!FA)$('faSub').textContent='Loading…';
+  (FA?Promise.resolve():Promise.all([d3.json('family.json'),d3.json('family_cty.json')]).then(([a,b])=>{FA=a;FAC=b;FAC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupFam()}))
+    .then(()=>loadSoc()).catch(()=>{$('faSub').textContent='The family data couldn’t be loaded.'})}
+function setupFam(){$('faM').innerHTML=Object.entries(FM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('faM').onchange=e=>{fa.m=e.target.value;localStorage.wacFM=fa.m;drawFaMap()}}
+function famOf(p=so.p,a=so.a){
+  if(p==='us')return FA.us;if(p.startsWith('s:'))return FA.st[SFIPS[+p.slice(2)]];if(p.startsWith('c:'))return FAC.s[FAC.ix[p.slice(2)]];
+  const i=+p.slice(2),A=XAC[i];if(a&&A&&a[0]!=='?'){const j=+a.slice(2),e=a[0]==='c'?A.city[j]:A.a[j];if(e&&(a[0]==='c'?e[3]:e[9]))return a[0]==='c'?e[3]:e[9]}
+  return FA.mt[i]}
+function fmed(c,floors,top){const n=d3.sum(c);if(!n)return null;let run=0;for(let i=0;i<c.length;i++){if(run+c[i]>=n/2&&c[i]){const lo=floors[i],hi=floors[i+1]??top;return lo+(hi-lo)*(n/2-run)/c[i]}run+=c[i]}return null}
+function fst(F){if(!F)return null;const ad=d3.sum(F.slice(0,10)),births=d3.sum(F.slice(20,27)),rates=d3.range(7).map(k=>F[27+k]?F[20+k]/F[27+k]:0),mar=F[16]+F[17],cpl=mar+F[18]+F[19];
+  return{ad,married:ad?(F[1]+F[6])/ad:null,never:ad?(F[0]+F[5])/ad:null,div:ad?(F[4]+F[9])/ad:null,kids:F[10]?F[11]/F[10]:null,single:F[11]?(F[13]+F[14])/F[11]:null,mom:F[11]?F[14]/F[11]:null,
+    births,rates,tfr:d3.sum(F.slice(27,34))?d3.sum(rates,(r,k)=>r*(k===6?6:5)):null,mage:fmed(F.slice(20,27),[15,20,25,30,35,40,45],51),unwed:births?F[34]/births:null,
+    ssMar:mar?F[17]/mar:null,ssAll:cpl?(F[17]+F[19])/cpl:null,cohab:cpl?(F[18]+F[19])/cpl:null,kidsN:F[15]}}
+const pc=v=>v==null?'–':p1(v),f1=v=>v==null?'–':v.toFixed(1);
+function drawFam(){if(!FA||!SO)return;const P=soPlace(),F=famOf(),T=fst(F),U=fst(FA.us),us=so.p==='us';
+  if(!T||!T.ad){$('faTiles').innerHTML='<div class="empty">No figures for this place</div>';return}
+  const nm=P.name[0].toUpperCase()+P.name.slice(1),few=T.births<60;
+  $('faSub').textContent=`${nm}: American Community Survey 2020–2024.`;
+  const tiles=[['Adults (15+) who are married',pc(T.married),pc(U.married)],['Never married',pc(T.never),pc(U.never)],['Divorced',pc(T.div),pc(U.div)],
+    ['Households with children under 18',pc(T.kids),pc(U.kids)],['Of those, single parents',pc(T.single),pc(U.single)],
+    ['Children per woman (estimate)',few?'–':f1(T.tfr),f1(U.tfr)],['Typical age of a new mother',few||T.mage==null?'–':Math.round(T.mage),Math.round(U.mage)],
+    ['Births to unmarried mothers',few?'–':pc(T.unwed),pc(U.unwed)],['Married couples that are same-sex',pc(T.ssMar),pc(U.ssMar)]];
+  $('faTiles').innerHTML=tiles.map(([l,v,u])=>`<div class="tile"><b>${v}</b><span>${l}</span>${us?'':`<span class="m">U.S. ${u}</span>`}</div>`).join('');
+  // level by level
+  const L=chainL(P),cols=[['Married',t=>pc(t.married)],['Homes with kids',t=>pc(t.kids)],['Children per woman',t=>t.births<60?'–':f1(t.tfr)],['New mother’s age',t=>t.births<60||t.mage==null?'–':Math.round(t.mage)],['Same-sex share of married couples',t=>pc(t.ssMar)]];
+  if(L.length<2)$('faChain').innerHTML='';
+  else{$('faChain').innerHTML=`<div style="overflow:auto"><table><thead><tr><th>Level</th><th>Place</th>${cols.map(c=>`<th class="n">${c[0]}</th>`).join('')}</tr></thead><tbody>`+L.map(([lv,p,a,k],i)=>{const Q=soPlace(p,a),t=fst(famOf(p,a));if(!t)return'';const cur=i===L.length-1;
+      return `<tr${cur?' style="font-weight:600"':''}><td style="color:var(--mute)">${k==='county'?'County':k==='metro'?'Metro area':{us:'U.S.',st:'State',city:'City',nb:'Neighborhood'}[lv]}</td><td>${cur?Q.name.replace(/^the /,''):`<a href="#family" data-i="${i}">${Q.name.replace(/^the /,'')}</a>`}</td>${cols.map(c=>`<td class="n">${c[1](t)}</td>`).join('')}</tr>`}).join('')+'</tbody></table></div>';
+    for(const x of $('faChain').querySelectorAll('a'))x.onclick=ev=>{ev.preventDefault();const [lv,p,a]=L[+x.dataset.i];soGo(lv,p,a)}}
+  $('faNote').textContent=`Census Bureau, American Community Survey 2020–2024 5-year estimates: marital status of people 15 and older, households, spouses and unmarried partners of the householder, and women 15 to 50 who had a baby in the past 12 months.${P.nb?' A neighborhood’s figures are estimated from the census block groups and tracts it covers, weighted by how much of each one’s 2020 population lives inside it.':''}${few?' Too few births in the sample here to estimate children per woman or a new mother’s age.':''}`;
+  drawFaMar(P,F);drawFaKids(P,T,U,few);drawFaSame(P,F,T,U);drawFaMap();drawFaName()}
+
+function stack(id,rows,labels,cols){const W=Math.max(300,$(id).clientWidth||700),lw=Math.min(W*.4,d3.max(rows,r=>r[0].length)*7.4+12),rh=34,Hh=rows.length*rh+4;
+  const svg=d3.select('#'+id).attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  rows.forEach(([lab,v,bold],r)=>{const t=d3.sum(v)||1,y=2+r*rh;let x=lw;
+    svg.append('text').attr('x',lw-8).attr('y',y+rh/2+2).attr('text-anchor','end').attr('font-size',13).attr('font-weight',bold?700:400).attr('fill',css('--ink')).text(lab);
+    v.forEach((c,k)=>{const w=c/t*(W-lw),col=css(cols[k]),g=svg.append('g');
+      g.append('rect').attr('x',x).attr('y',y+4).attr('width',Math.max(0,w-1)).attr('height',rh-10).attr('fill',col);
+      if(w>34)g.append('text').attr('x',x+4).attr('y',y+rh/2+2).attr('font-size',11.5).attr('fill',d3.hsl(col).l>.55?'#191919':'#fff').text(d3.format('.0%')(c/t));
+      g.on('mousemove',e=>showTip(e,`<b>${lab}</b><br>${labels[k]}: ${p1(c/t)}`)).on('mouseleave',hideTip);x+=w})})}
+function drawFaMar(P,Fv){const U=FA.us,us=so.p==='us',x=(us?FA.x.us:FA.x.st[P.st])||[];
+  $('faMH').textContent=`Marriage: ${P.name}`;
+  $('faMLeg').innerHTML=MAR_L.map((l,k)=>`<span><span class="sw" style="background:${css(MAR_C[k])}"></span>${l}</span>`).join('');
+  stack('faMar',[['Men',Fv.slice(0,5),1],['Women',Fv.slice(5,10),1],...(us?[]:[['U.S. men',U.slice(0,5)],['U.S. women',U.slice(5,10)]])],MAR_L,MAR_C);
+  const st=P.st?F.states[SFIPS.indexOf(P.st)]:null,ux=FA.x.us;
+  $('faMS').textContent=`People 15 and older. Median age at first marriage${us?'':` in ${st}`}: men ${f1(x[0])}, women ${f1(x[1])}${us?'':` (U.S. ${f1(ux[0])} and ${f1(ux[1])})`}; the Census Bureau publishes this for states and the U.S. only.`}
+function drawFaKids(P,T,U,few){const F=famOf(),Uf=FA.us,us=so.p==='us';
+  const kv=f=>{const n=f[10]||1;return[f[12]/n,f[14]/n,f[13]/n,(f[10]-f[11])/n]};
+  bars('faKid',['Married couple with kids','Single mother','Single father','No children under 18'],kv(F),us?null:kv(Uf),d3.format('.0%'));
+  bars('faBirth',B_AGE,T.rates,us?null:U.rates,d3.format('.1%'));
+  $('faKH').textContent=`Children: ${P.name}`;
+  $('faKS').textContent=`${pc(T.kids)} of households have someone under 18${us?'':` (U.S. ${pc(U.kids)})`}; ${fmt(T.kidsN)} children in all. `+(few?'Too few births in the sample here for the birth figures.':`About ${f1(T.tfr)} children per woman${us?'':` (U.S. ${f1(U.tfr)})`}; half of new mothers are under ${Math.round(T.mage)}${us?'':` (U.S. ${Math.round(U.mage)})`}, and ${pc(T.unwed)} aren’t married.`)+(us?'':' Black lines: the U.S.')}
+function drawFaSame(P,Fv,T,U){const us=so.p==='us';
+  const v=SFIPS.map(f=>fst(FA.st[f]).ssMar),hi=d3.max(v),col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);
+  ramp('faSRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',p1(hi));
+  mapSvg('faSMap',i=>col(v[i]),i=>`<b>${F.states[i]}</b><br>Same-sex share of married couples: ${p1(v[i])}<br><span class="m">Click to pick this state</span>`,i=>soGo('st','s:'+i));
+  const si=SFIPS.indexOf(P.st);d3.selectAll('#faSMap path').classed('sel',p=>p.i===si);d3.select('#faSMap .sel').raise();
+  const cv=f=>[f[17]/(f[16]+f[17]||1),f[19]/(f[18]+f[19]||1)],Uf=FA.us;
+  bars('faSBars',['Married','Living together'],cv(Fv),us?null:cv(Uf),d3.format('.1%'));
+  const x=(us?FA.x.us:FA.x.st[P.st])||[];
+  $('faSH').textContent=`Same-sex couples: ${P.name}`;
+  $('faSS').textContent=`${fmt(Fv[17])} same-sex married couples and ${fmt(Fv[19])} same-sex unmarried couples living together: ${pc(T.ssAll)} of all couples sharing a home${us?'':` (U.S. ${pc(U.ssAll)})`}. Bars: the same-sex share of married couples and of unmarried couples living together.`;
+  $('faSN').textContent=x[2]!=null?`${us?'U.S.':F.states[SFIPS.indexOf(P.st)]}: of same-sex married couples, ${p1(x[2]/(x[2]+x[3]))} are two men and ${p1(x[3]/(x[2]+x[3]))} two women. Counts are of couples where one partner heads the household; the survey doesn’t ask about sexual orientation, so single people and couples who don’t live together aren’t counted.`:''}
+const FM={mar:{l:'Adults 15+ who are married',v:t=>t.married},never:{l:'Adults 15+ never married',v:t=>t.never},div:{l:'Adults 15+ divorced',v:t=>t.div},kids:{l:'Households with children under 18',v:t=>t.kids},
+  single:{l:'Single parents (of households with kids)',v:t=>t.single},tfr:{l:'Children per woman (estimate)',v:t=>t.births<60?null:t.tfr,f:f1},mage:{l:'Typical age of a new mother',v:t=>t.births<60?null:t.mage,f:v=>v==null?'–':v.toFixed(1)},
+  unwed:{l:'Births to unmarried mothers',v:t=>t.births<60?null:t.unwed},ss:{l:'Married couples that are same-sex',v:t=>t.ssMar}};
+function drawFaMap(){const M=FM[fa.m]||FM.mar,f=M.f||p1;$('faM').value=fa.m;const vals=FAC.s.map(s=>{const t=fst(s);return t?M.v(t):null}),ok=vals.filter(v=>v!=null).sort(d3.ascending),lo=d3.quantile(ok,.03),hi=d3.quantile(ok,.97);
+  const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]).clamp(true);
+  ramp('faRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),f(lo)+' or less',f(hi)+' or more');
+  const svg=d3.select('#faMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();const sel=new Set(soPlace().cty||[]);
+  svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('fill',p=>{const i=FAC.ix[p.id],v=i==null?null:vals[i];return v==null?css('--mid'):col(v)})
+    .attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
+    .on('mousemove',(e,p)=>{const i=FAC.ix[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>${M.l}: ${i==null?'–':f(vals[i])}<br><span class="m">Click to pick this county</span>`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+    .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)})
+    .on('click',(e,p)=>{if(FAC.ix[p.id]==null)return;soGo('st','c:'+p.id);$('faCard').scrollIntoView({behavior:'smooth'})});
+  svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
+  if(sel.size&&so.p!=='us')svg.append('g').selectAll('path').data(H.paths.filter(p=>sel.has(p.id))).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.6).style('pointer-events','none')}
+// Pew Research Center, April 2023 survey (published September 2023): percentages as published
+function drawFaName(){const L=['Took spouse’s last name','Kept own last name','Hyphenated both names','Not sure','Other answers'],C=['--s1','--s2','--s4','--other','--mid'];
+  stack('faName',[['Married women',[79,14,5,0,2],1],['Married men',[5,92,0.5,0,2.5],1],['Never-married women',[33,23,17,24,3]],['Never-married men',[0,73,0,20,7]]],L,C);
+  if(!$('faNLeg')){const d=document.createElement('div');d.className='legend';d.id='faNLeg';$('faName').before(d)}
+  $('faNLeg').innerHTML=L.map((l,k)=>`<span><span class="sw" style="background:${css(C[k])}"></span>${l}</span>`).join('')}
 </script>
 </body>
 </html>

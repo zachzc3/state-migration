@@ -41,6 +41,12 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   schooling and household income against the U.S., every county's degrees plotted against its income, a county map of
   eight measures (click a county to pick it), and a state map of any religious group alongside the place's whole
   religious mix.
+- **Family** (fifth tab, `#family`), using the same place picker: married, never married and divorced adults,
+  households with children and single parents, children per woman and the typical age of a new mother (from births in
+  the past year), births to unmarried mothers, and same-sex married and cohabiting couples. Each comes with the U.S.
+  for comparison and a level-by-level table (neighborhood, city, state, U.S.), plus marriage by sex, births by
+  mother's age, a state map of same-sex couples, a county map of nine measures, and national survey figures on
+  last names at marriage.
 
 ## Data
 
@@ -111,6 +117,13 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   (neighborhoods), Denver (statistical neighborhoods), San Diego (community planning areas), Portland (neighborhood
   association boundaries, where a few shared areas count toward one neighborhood only), Pittsburgh (neighborhoods) and
   Austin (neighborhood planning areas).
+- Family (`family.json`, `family_cty.json`, written by the same `scripts/build_social.py`, plus each area's family
+  counts in `areas/`): American Community Survey 2020–2024 tables B12001 (marital status), B11005 (households with
+  children under 18), B09001 (people under 18), B09019 (spouses and unmarried partners, opposite- and same-sex), B13016
+  and B13002 (women who had a baby in the past year, by age and by marital status), and, for states and the U.S. only,
+  B12007 (median age at first marriage) and B11009 (same-sex couples by sex). Children per woman is estimated from
+  B13016's births by age, the way a total fertility rate is figured. Last names: Pew Research Center's April 2023
+  survey (national figures only).
 - Sex, education and income (`social.json`, `social_cty.json`, built by `scripts/build_social.py <folder of downloads>
   <folder of Pew pages> history.json .`): Census Bureau American Community Survey 2020–2024 5-year estimates, from the
   table-based summary files (tables B01001 sex by age, B01002 median age, B15003 educational attainment, B19001 and
