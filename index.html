@@ -45,6 +45,8 @@ tr[data-s]{cursor:pointer}
 .axis text{fill:var(--mute);font-size:11.5px}.axis line,.axis path{stroke:var(--axis)}
 .gl line{stroke:var(--grid)}.gl path{display:none}
 .band-l{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;pointer-events:none}.band-l.big{font-size:20px}.band-v{font-size:12px;fill:var(--ink);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px;pointer-events:none}.rg-l{font-size:64px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;pointer-events:none}.bwrap{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:start}@media(max-width:820px){.bwrap{grid-template-columns:1fr}}
+.play{font:inherit;font-size:14px;width:38px;height:36px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
+input[type=range]{accent-color:var(--ink)}
 .empty{padding:30px;text-align:center;color:var(--mute);border:1px dashed var(--axis);border-radius:10px}
 a{color:var(--s1)}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:13px}
@@ -61,6 +63,16 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub" id="bSub"></p>
   <div class="ctl"><div><label for="bSt">State</label><select id="bSt"></select></div><div><label>Show</label><div class="seg" id="bDir"><button data-v="in">Where its residents were born</button><button data-v="out">Where people born there live</button></div></div><div><label>Group by</label><div class="seg" id="bGrp"><button data-v="reg">Region</button><button data-v="st">State</button></div></div></div>
   <div id="bBody"></div>
+</section>
+
+<section class="card" id="hCard">
+  <h2>Where Americans lived, census by census</h2>
+  <p class="sub" id="hSub">Loading…</p>
+  <div class="ctl"><div><label for="hY">Census</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="hPlay" aria-label="Play">▶</button><input type="range" id="hY" min="0" max="23" step="1" style="width:min(440px,58vw)" aria-label="Census year"><b id="hYL" style="font-size:22px;font-variant-numeric:tabular-nums"></b></div></div>
+    <div><label>List</label><div class="seg" id="hList"><button data-v="city">Cities</button><button data-v="metro">Metro areas</button></div></div></div>
+  <div id="hBody"><div class="two"><div><svg id="hMap"></svg><div class="ramp" id="hRamp"></div><p class="note" id="hNote"></p></div><div style="max-height:560px;overflow:auto"><table id="hTbl"></table></div></div>
+  <div class="ctl" style="margin-top:20px"><div><label for="hC">Chart a city or metro area</label><select id="hC"></select></div></div>
+  <h3 style="font-size:15px;margin:4px 0 0" id="hCH"></h3><div class="legend" id="hLeg"></div><svg id="hLine"></svg><p class="note" id="hLNote"></p></div>
 </section>
 
 <section class="card" id="mCard">
@@ -112,7 +124,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
   $('bGrp').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.grp=x.dataset.v;save();all()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
-  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
+  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2020 from Census population estimates files (2010 census; 2000 and 2020 estimates bases); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000–2010 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
   all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
@@ -262,6 +274,91 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
   // table view: the same bands as the chart
   $('bTbl').innerHTML=`<thead><tr><th>Year</th>${order.map(k=>`<th class="n"${sidx(k)!=null?` title="${F.states[sidx(k)]}"`:''}>${k!=='home'?`<span class="sw" style="background:${col(k)}"></span>`:''}${head(k)}</th>`).join('')}${byS?'':'<th>Top other states</th>'}</tr></thead><tbody>`+
     D.slice().reverse().map(d=>`<tr><td>${d.y}</td>${order.map(k=>`<td class="n">${pct(d[k])}</td>`).join('')}${byS?'':`<td>${TOP[d.y].slice(0,3).map(([i])=>ABBR[i]).join(', ')}</td>`}</tr>`).join('')+'</tbody>'}
+
+/* population through history: history.json (built by scripts/build_history.py) on us-atlas county outlines */
+const SFIPS=['01','02','04','05','06','08','09','10','11','12','13','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31','32','33','34','35','36','37','38','39','40','41','42','44','45','46','47','48','49','50','51','53','54','55','56'];
+let H=null,hs={i:+(localStorage.wacHY??23),list:localStorage.wacHL||'city',sel:localStorage.wacHC||'c:Phoenix|AZ'},hBuilt=null,hTimer=null;
+const hSave=()=>{localStorage.wacHY=hs.i;localStorage.wacHL=hs.list;localStorage.wacHC=hs.sel};
+const ckey=c=>c.n+'|'+c.st, sAb=f=>ABBR[SFIPS.indexOf(f.slice(0,2))];
+const metroOf=c=>H.metros.find(m=>{const [pl,sts]=m.n.split(', ');return pl.split('-').includes(c.n)&&sts.split('-').includes(c.st)});
+const cityOf=m=>{const [pl,sts]=m.n.split(', ');return H.cities.find(c=>c.n===pl.split('-')[0]&&sts.split('-').includes(c.st))};
+Promise.all([d3.json('history.json'),d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json')]).then(([h,t])=>{
+  H=h;const feats=topojson.feature(t,t.objects.counties).features.filter(f=>SFIPS.includes(f.id.slice(0,2)));
+  const gp=d3.geoPath(d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats}));H.gp=gp;
+  H.paths=feats.map(f=>({id:f.id,name:f.properties.name,d:gp(f)})).filter(p=>p.d);
+  H.sarea={};for(const [f,a] of Object.entries(H.area))H.sarea[f.slice(0,2)]=(H.sarea[f.slice(0,2)]||0)+a;
+  for(const c of H.cities){c.k=ckey(c);if(c.lat!=null)c.xy=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats})([c.lon,c.lat])}
+  $('hY').max=H.years.length-1;if(hs.i>=H.years.length)hs.i=H.years.length-1;
+  $('hY').oninput=e=>{hs.i=+e.target.value;hSave();stopPlay();updHist()};
+  $('hList').onclick=e=>{const x=e.target.closest('button');if(!x)return;hs.list=x.dataset.v;hSave();updHist()};
+  $('hPlay').onclick=()=>{if(hTimer){stopPlay();return}if(hs.i>=H.years.length-1)hs.i=0;$('hPlay').textContent='❚❚';$('hPlay').setAttribute('aria-label','Pause');
+    hTimer=setInterval(()=>{hs.i++;if(hs.i>=H.years.length-1){hs.i=H.years.length-1;stopPlay()}hSave();updHist()},750);updHist()};
+  const opts=H.cities.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(c=>`<option value="c:${c.k}">${c.n}, ${c.st}</option>`).join('');
+  $('hC').innerHTML=`<optgroup label="Cities">${opts}</optgroup><optgroup label="Metro areas (today’s borders)">${H.metros.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(m=>`<option value="m:${m.n}">${m.n}</option>`).join('')}</optgroup>`;
+  $('hC').onchange=e=>{hs.sel=e.target.value;hSave();drawLine()};
+  drawHist();addEventListener('resize',()=>{clearTimeout(window._rh);window._rh=setTimeout(drawLine,150)});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawHist);
+}).catch(e=>{console.error(e);$('hSub').textContent='';$('hBody').innerHTML='<div class="empty">The population history couldn’t be loaded.</div>'});
+function stopPlay(){clearInterval(hTimer);hTimer=null;$('hPlay').textContent='▶';$('hPlay').setAttribute('aria-label','Play')}
+const dens=(f,y)=>{if(y>=1900){const v=(H.c[f]||[])[H.cy.indexOf(y)];return v==null||!H.area[f]?null:v/H.area[f]}const v=H.sp[f.slice(0,2)][H.years.indexOf(y)];return v==null?null:v/H.sarea[f.slice(0,2)]};
+function drawHist(){if(!H)return;
+  const svg=d3.select('#hMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+  H.col=d3.scaleSequentialLog(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([1,3000]).clamp(true);
+  svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('stroke',css('--surface')).attr('stroke-width',.25)
+    .on('mousemove',(e,p)=>{const y=H.years[hs.i];
+      if(y<1900){const s=p.id.slice(0,2),v=H.sp[s][hs.i];showTip(e,`<b>${F?F.states[SFIPS.indexOf(s)]:sAb(p.id)}, ${y}</b><br>${v==null?'Not counted yet (not yet a state or territory, or counted with another)':`${fmt(v)} people, ${(v/H.sarea[s]).toFixed(1)} per sq. mi`}<br><span class="m">Before 1900, states as a whole</span>`);return}
+      const v=(H.c[p.id]||[])[H.cy.indexOf(y)];showTip(e,`<b>${p.name}, ${sAb(p.id)}, ${y}</b><br>${v==null?'No count (the county didn’t exist yet in this form)':`${fmt(v)} people, ${fmt(Math.round(v/H.area[p.id]*10)/10)} per sq. mi`}`)})
+    .on('mouseleave',hideTip)
+    .on('click',(e,p)=>{const m=H.metros.find(m=>m.c.includes(p.id));if(m){hs.sel='m:'+m.n;hSave();drawLine()}});
+  svg.append('g').attr('class','cities');svg.append('g').attr('class','clab');
+  ramp('hRamp',d3.range(0,1.01,.25).map(t=>H.col(Math.pow(3000,t))),'1 person per sq. mi','3,000+');
+  updHist();drawLine()}
+function updHist(){if(!H)return;const i=hs.i,y=H.years[i];$('hY').value=i;$('hYL').textContent=y;
+  for(const x of $('hList').children)x.setAttribute('aria-pressed',x.dataset.v===hs.list);
+  const fc=p=>{const d=dens(p.id,y);return d==null?css('--grid'):d<=0?css('--seq0'):H.col(Math.max(d,1))};
+  d3.select('#hMap').select('g').selectAll('path').attr('fill',fc).attr('stroke',p=>y<1900?fc(p):css('--surface'));   // before 1900 states as a whole: no county lines
+  const C=H.cities.filter(c=>c.r[y]&&c.xy).sort((a,b)=>b.p[y]-a.p[y]),r=d3.scaleSqrt().domain([0,9e6]).range([0,26]);
+  d3.select('#hMap .cities').selectAll('circle').data(C,c=>c.k).join('circle').attr('cx',c=>c.xy[0]).attr('cy',c=>c.xy[1]).attr('r',c=>Math.max(1.8,r(c.p[y])))
+    .attr('fill',css('--s2')).attr('fill-opacity',.75).attr('stroke',css('--surface')).attr('stroke-width',.8).style('cursor','pointer')
+    .on('mousemove',(e,c)=>showTip(e,`<b>${c.n}, ${c.st}</b> · #${c.r[y]} in ${y}<br>${fmt(c.p[y])} people<span class="m">${hs.sel==='c:'+c.k?'':'<br>Tap for its history'}</span>`)).on('mouseleave',hideTip)
+    .on('click',(e,c)=>{hs.sel='c:'+c.k;hSave();drawLine()});
+  const lab=d3.select('#hMap .clab');lab.selectAll('*').remove();
+  for(const c of C.slice(0,6))lab.append('text').attr('class','band-l').attr('x',c.xy[0]).attr('y',c.xy[1]-Math.max(1.8,r(c.p[y]))-4).attr('text-anchor','middle').text(c.n);
+  const tot=d3.sum(Object.values(H.sp),v=>v[i]||0);
+  $('hSub').textContent=`${y}: ${fmt(tot)} people in what are now the 50 states and D.C.${C.length?` The largest city was ${C[0].n} (${fmt(C[0].p[y])})${C.length>1?`, then ${C[1].n} and ${C[2].n}`:''}.`:''}`;
+  $('hNote').textContent=(y<1900?'Before 1900 each state is shaded as a whole (county counts start in 1900); gray areas weren’t counted yet. ':'Counties on today’s borders; gray ones didn’t exist yet in this form. ')+'Circles: the 100 largest cities at that census, within their limits at the time. Tap a city, or a county in a metro area, to chart it below.';
+  if(hs.list==='city'){$('hTbl').innerHTML=`<thead><tr><th>#</th><th>City</th><th class="n">People</th><th class="n">Since ${H.years[i-1]||''}</th></tr></thead><tbody>`+C.slice(0,25).map(c=>{const pv=c.p[H.years[i-1]];return `<tr data-k="c:${c.k}"${hs.sel==='c:'+c.k?' style="font-weight:700"':''}><td>${c.r[y]}</td><td>${c.n}, ${c.st}</td><td class="n">${fmt(c.p[y])}</td><td class="n">${pv?(c.p[y]>=pv?'+':'−')+Math.abs(Math.round((c.p[y]/pv-1)*100))+'%':''}</td></tr>`}).join('')+'</tbody>'}
+  else if(y<1900)$('hTbl').innerHTML=`<tbody><tr><td class="note">Metro areas start in 1900, when county counts begin. They’re today’s metro areas, summed from their counties.</td></tr></tbody>`;
+  else{const k=H.cy.indexOf(y),M=H.metros.filter(m=>m.p[k]).sort((a,b)=>b.p[k]-a.p[k]).slice(0,25);
+    $('hTbl').innerHTML=`<thead><tr><th>#</th><th>Metro area (today’s borders)</th><th class="n">People</th></tr></thead><tbody>`+M.map((m,j)=>`<tr data-k="m:${m.n}"${hs.sel==='m:'+m.n?' style="font-weight:700"':''}><td>${j+1}</td><td>${m.n}</td><td class="n">${fmt(m.p[k])}</td></tr>`).join('')+'</tbody>'}
+  $('hTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr){hs.sel=tr.dataset.k;hSave();drawLine();updHist()}};
+  drawLineCursor()}
+function drawLine(){if(!H)return;let c=null,m=null;
+  if(hs.sel.startsWith('c:'))c=H.cities.find(x=>'c:'+x.k===hs.sel);else m=H.metros.find(x=>'m:'+x.n===hs.sel);
+  if(!c&&!m){c=H.cities.find(x=>x.k==='Phoenix|AZ');hs.sel='c:'+c.k}
+  if(c)m=metroOf(c);else c=cityOf(m);$('hC').value=hs.sel;
+  $('hCH').textContent=hs.sel.startsWith('c:')?`${c.n}, ${c.st}, census by census`:`${m.n}, census by census`;
+  const S=[];if(c)S.push({k:'city',l:`${c.n} (city limits)`,col:css('--s2'),d:Object.entries(c.p).map(([y,v])=>({y:+y,v}))});
+  if(m)S.push({k:'metro',l:`${m.n} metro area (today’s counties)`,col:css('--s1'),d:H.cy.map((y,j)=>({y,v:m.p[j]})).filter(d=>d.v)});
+  $('hLeg').innerHTML=S.map(s=>`<span><span class="sw" style="background:${s.col}"></span>${s.l}</span>`).join('')+(c&&!m?'<span>Not the main city of one of the 100 biggest metro areas</span>':'');
+  const W=Math.max(320,$('hLine').clientWidth||900),Hh=260,mg={l:58,r:16,t:10,b:26},all=S.flatMap(s=>s.d);
+  const x=d3.scaleLinear().domain([Math.min(1790,d3.min(all,d=>d.y)),2025]).range([mg.l,W-mg.r]),y=d3.scaleLinear().domain([0,d3.max(all,d=>d.v)]).nice().range([Hh-mg.b,mg.t]);
+  const svg=d3.select('#hLine').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();H.lx=x;
+  svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')).tickSize(0)).call(g=>g.select('path').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(12,W/70)).tickFormat(d3.format('d')));
+  for(const s of S){const segs=[];let cur=[];for(const d of s.d){if(cur.length&&d.y-cur[cur.length-1].y>10){segs.push(cur);cur=[]}cur.push(d)}if(cur.length)segs.push(cur);   // a gap = years outside the top 100
+    for(const sg of segs)svg.append('path').datum(sg).attr('fill','none').attr('stroke',s.col).attr('stroke-width',2.2).attr('d',d3.line().x(d=>x(d.y)).y(d=>y(d.v)));
+    svg.append('g').selectAll('circle').data(s.d).join('circle').attr('cx',d=>x(d.y)).attr('cy',d=>y(d.v)).attr('r',2.6).attr('fill',s.col)}
+  svg.append('line').attr('class','ycur').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('stroke-dasharray','3 3').attr('opacity',.45);
+  const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--axis')).attr('opacity',0),ys=[...new Set(all.map(d=>d.y))].sort((a,b)=>a-b);
+  svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+   .on('mousemove',e=>{const [px]=d3.pointer(e),yy=x.invert(px),yr=ys.reduce((a,b)=>Math.abs(b-yy)<Math.abs(a-yy)?b:a);cross.attr('x1',x(yr)).attr('x2',x(yr)).attr('opacity',1);
+     showTip(e,`<b>${yr}</b>${yr===2025?' <span class="m">estimate</span>':''}<br>`+S.map(s=>{const d=s.d.find(q=>q.y===yr);return `<span class="sw" style="background:${s.col}"></span>${s.k==='city'?'City':'Metro area'}: ${d?fmt(d.v):'<span class="m">'+(s.k==='city'?'not among the 100 largest':'no count')+'</span>'}`}).join('<br>'))})
+   .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
+  $('hLNote').textContent=`City counts before 2000 are known here only when the city was among the 100 largest (gaps in the line). City limits change: annexations and mergers (Brooklyn into New York in 1898, Louisville with Jefferson County in 2003) show up as jumps. 2025 is a Census estimate.`;
+  drawLineCursor()}
+function drawLineCursor(){if(!H||!H.lx)return;const X=H.lx(H.years[hs.i]);d3.select('#hLine .ycur').attr('x1',X).attr('x2',X)}
 </script>
 </body>
 </html>

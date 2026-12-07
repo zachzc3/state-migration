@@ -8,6 +8,9 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   **Region** or by **State**: in State mode the seven states with the largest average share over all the years get their
   own band and color (grouped by region), the rest are "Other states", and the table shows the same columns. Hover for
   every band's share in a year; tap a state on the map, or a state's band, to switch the chart to it.
+- **Where Americans lived, census by census:** a map from 1790 to 2020 with a play button. It shades every county by
+  people per square mile (each state as a whole before 1900), with the 100 largest cities at each census as circles.
+  A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
   and the net with every other state, plus the year-by-year totals.
 - **Who's gaining and losing:** net domestic moves per 1,000 residents for every state.
@@ -27,6 +30,16 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   `scripts/build_births.py ipums <extract.csv.gz> births.json` and `scripts/build_births.py acs <key file> births.json`
   build `births.json`, which holds every residence-state × birthplace count for each year, so both the region and the
   state views are computed in the page.
+- Population history (`history.json`, built by `scripts/build_history.py <folder of downloads> history.json`; the
+  script's docstring lists every file and URL): states 1790–1890 from the census counts as listed in Wikipedia's
+  "List of U.S. states and territories by historical population"; counties 1900–1990 from Richard Forstall's Census
+  compilation *Population of Counties by Decennial Census: 1900 to 1990* (archived census.gov file); counties 2000–2020
+  from Census population estimates files (2000 and 2020 estimates bases, 2010 census; Connecticut 2020 from the
+  vintage-2020 estimate, since later files use its new planning regions); the 100 largest cities 1790–1990 from Census
+  Working Paper 27 (Campbell Gibson, 1998), 2000–2010 from the Census place estimates file, 2020 and 2025 from the
+  Census as listed in Wikipedia's "List of United States cities by population"; land areas and city locations from the
+  2020 Census Gazetteer; metro areas are the Census Bureau's 2020 metropolitan statistical areas, summed from their
+  counties back to 1900. County outlines are today's, from us-atlas `counties-10m.json`.
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
