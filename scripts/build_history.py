@@ -6,7 +6,7 @@ The folder holds (public domain unless noted; the Wikipedia tables' numbers are 
   1900-90.txt          Forstall, Population of Counties by Decennial Census 1900-1990 (Census Bureau; archived copy of
       http://www.census.gov/population/www/censusdata/cencounts/files/1900-90.txt)
   co-est00int-tot.csv, co-est2020-alldata.csv, co-est2024-alldata.csv   Census county population estimates files
-      (2000 estimates base, 2010 census, 2020 estimates base; Connecticut 2020 from the vintage-2020 estimate, since
+      (2000 estimates base, 2010 census, 2020 estimates base, 2024 estimate; Connecticut 2020 from the vintage-2020 estimate, since
       later files use its new planning regions)
   sub-est00int.csv     Census places, 2000 estimates base and 2010 census
   wiki_cities.json     Wikipedia "List of United States cities by population" wikitext (2020 census, 2025 estimate, coordinates)
@@ -15,6 +15,8 @@ The folder holds (public domain unless noted; the Wikipedia tables' numbers are 
   county2010_hist_pops.xlsx  Jonathan P. Schroeder (2016), Historical Population Estimates for 2010 U.S. States,
       Counties and Metro/Micro Areas, 1790-2010, DRUM, http://doi.org/10.13020/D6XW2H (CC BY 4.0): county estimates for
       1790-1890 on 2010 county borders (0 = no one counted there yet)
+  sub-est2024.csv      Census places and Connecticut towns, 2024 estimates; gaz_cousub.zip (2020 Gazetteer county
+      subdivisions) puts each Connecticut town in its old county, since the 2024 county file uses planning regions
   list1_2020.xls       Census metro area delineation, March 2020 (counties in each metropolitan statistical area)
 history.json: {"years": [...decennial years...], "cy": [county years], "c": {county fips: [people per cy year or null]},
   "area": {county fips: land sq mi}, "sp": {state fips: [people per year in "years"]}, "cities": [{n, st, lat, lon,
@@ -31,7 +33,7 @@ ST = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': '08', 'C
       'NC': '37', 'ND': '38', 'OH': '39', 'OK': '40', 'OR': '41', 'PA': '42', 'RI': '44', 'SC': '45', 'SD': '46', 'TN': '47', 'TX': '48',
       'UT': '49', 'VT': '50', 'VA': '51', 'WA': '53', 'WV': '54', 'WI': '55', 'WY': '56'}
 ABBR = {v: k for k, v in ST.items()}
-YEARS = [1790 + 10 * i for i in range(24)]                      # 1790-2020
+YEARS = [1790 + 10 * i for i in range(24)] + [2024]             # every census 1790-2020, then the 2024 estimate
 CY = YEARS                                                       # county years: all of them
 num = lambda s: int(s.replace(',', ''))
 nint = lambda s: int(s) if (s or '').strip().isdigit() else None
@@ -68,6 +70,17 @@ for r in rows:
         if v is not None: put(str(d['GEOID10']).zfill(5), y, round(v))
 def gaz(z):
     f = zipfile.ZipFile(P(z)); return list(csv.DictReader(io.StringIO(f.read(f.namelist()[0]).decode('latin1')), delimiter='\t'))
+for r in csv.DictReader(open(P('co-est2024-alldata.csv'), encoding='latin1')):      # 2024 estimates
+    if int(r['SUMLEV']) == 50 and r['STATE'].zfill(2) != '09': put(f"{int(r['STATE']):02d}{int(r['COUNTY']):03d}", 2024, nint(r['POPESTIMATE2024']))
+CTOWN = {}                                                       # Connecticut 2024: its towns summed into the old counties
+for r in gaz('gaz_cousub.zip'):
+    r = {k.strip(): v.strip() for k, v in r.items()}
+    if r['USPS'] == 'CT': CTOWN[r['GEOID'][5:]] = r['GEOID'][:5]
+SUB24 = list(csv.DictReader(open(P('sub-est2024.csv'), encoding='latin1')))
+ct = {}
+for r in SUB24:
+    if r['SUMLEV'] == '061' and r['STATE'] == '09': c = CTOWN[r['COUSUB']]; ct[c] = ct.get(c, 0) + int(r['POPESTIMATE2024'])
+for c, v in ct.items(): put(c, 2024, v)
 AREA = {}
 for r in gaz('gaz_county.zip'):
     r = {k.strip(): v.strip() for k, v in r.items()}; AREA[r['GEOID']] = round(float(r['ALAND_SQMI']), 1)
@@ -138,8 +151,13 @@ pl = {}
 for r in csv.DictReader(open(P('sub-est00int.csv'), encoding='latin1')):
     if r['SUMLEV'] != '162' or r['STATE'] not in ABBR: continue
     pl[(clean(r['NAME']), ABBR[r['STATE']])] = (nint(r['ESTIMATESBASE2000']) or 0, nint(r['CENSUS2010POP']) or 0)
+p24 = {}
+for r in SUB24:
+    if r['SUMLEV'] == '162' and r['STATE'] in ABBR:
+        k = (clean(r['NAME']), ABBR[r['STATE']]); p24[k] = max(p24.get(k, 0), nint(r['POPESTIMATE2024']) or 0)
 for y, j in ((2000, 0), (2010, 1)):
     for rk, (k, v) in enumerate(sorted(pl.items(), key=lambda kv: -kv[1][j])[:100], 1): cp(k[0], k[1], y, v[j], rk)
+for rk, (k, v) in enumerate(sorted(p24.items(), key=lambda kv: -kv[1])[:100], 1): cp(k[0], k[1], 2024, v, rk)
 W = json.load(open(P('wiki_cities.json'), encoding='utf8'))['parse']['wikitext']
 wk = {}
 for row in W.split('\n|-')[1:]:
@@ -150,6 +168,7 @@ for y, j in ((2025, 0), (2020, 1)):
 for k, c in CIT.items():                                        # fill the later years for every city that was ever in the top 100
     if k in pl:
         c['p'].setdefault(2000, pl[k][0]); c['p'].setdefault(2010, pl[k][1])
+    if k in p24: c['p'].setdefault(2024, p24[k])
     if k in wk:
         c['p'].setdefault(2025, wk[k][0]); c['p'].setdefault(2020, wk[k][1]); c['lat'], c['lon'] = wk[k][2], wk[k][3]
 gp = {}

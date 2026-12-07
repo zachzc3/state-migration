@@ -8,7 +8,7 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   **Region** or by **State**: in State mode the seven states with the largest average share over all the years get their
   own band and color (grouped by region), the rest are "Other states", and the table shows the same columns. Hover for
   every band's share in a year; tap a state on the map, or a state's band, to switch the chart to it.
-- **Where Americans lived, census by census:** a map from 1790 to 2020 with a play button. It shades every county by
+- **Where Americans lived, census by census:** a map from 1790 to 2020, plus the 2024 estimates, with a play button. It shades every county by
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
@@ -36,10 +36,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   *Historical Population Estimates for 2010 U.S. States, Counties and Metro/Micro Areas, 1790–2010* (Data Repository
   for the University of Minnesota, 2016, http://doi.org/10.13020/D6XW2H, CC BY 4.0), estimates of each census's count
   within 2010 county borders; counties 1900–1990 from Richard Forstall's Census
-  compilation *Population of Counties by Decennial Census: 1900 to 1990* (archived census.gov file); counties 2000–2020
+  compilation *Population of Counties by Decennial Census: 1900 to 1990* (archived census.gov file); counties 2000–2024
   from Census population estimates files (2000 and 2020 estimates bases, 2010 census; Connecticut 2020 from the
-  vintage-2020 estimate, since later files use its new planning regions); the 100 largest cities 1790–1990 from Census
-  Working Paper 27 (Campbell Gibson, 1998), 2000–2010 from the Census place estimates file, 2020 and 2025 from the
+  vintage-2020 estimate, and 2024 from its town estimates summed into the old counties, since later county files use
+  its new planning regions); the 100 largest cities 1790–1990 from Census
+  Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from the Census place estimates files, 2020 and 2025 from the
   Census as listed in Wikipedia's "List of United States cities by population"; land areas and city locations from the
   2020 Census Gazetteer; metro areas are the Census Bureau's 2020 metropolitan statistical areas, summed from their
   counties back to 1790. County outlines are today's, from us-atlas `counties-10m.json`.
