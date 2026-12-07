@@ -96,7 +96,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub" id="nSub"></p>
   <div class="ctl"><div><label>View</label><div class="seg" id="nView"><button data-v="map">Map</button><button data-v="time">Year by year</button></div></div></div>
   <div class="two" id="nMapW"><div><svg id="nMap"></svg><div class="ramp" id="nRamp"></div></div><div style="max-height:520px;overflow:auto"><table id="nTbl"></table></div></div>
-  <div id="nTime" hidden><svg id="nTSvg"></svg><div class="ramp" id="nTRamp"></div><p class="note" id="nTNote"></p></div>
+  <div id="nTime" hidden><div style="display:flex;gap:10px;align-items:center;margin:0 0 8px"><button class="play" id="nPlay" aria-label="Play the years">▶</button><span class="note" style="margin:0">Play the years: rows re-sort by each year’s net moves.</span></div><svg id="nTSvg"></svg><div class="ramp" id="nTRamp"></div><p class="note" id="nTNote"></p></div>
 </section>
 </main>
 <footer id="foot"></footer>
@@ -122,11 +122,12 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   for(const s of ['bSt','mSt'])$(s).innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
   for(const s of ['mA','mB'])$(s).innerHTML=F.yl.map(y=>`<option>${y}</option>`).join('');
   $('bSt').onchange=e=>{st.s=+e.target.value;save();all()};$('mSt').onchange=$('bSt').onchange;
-  $('mA').onchange=e=>{st.a=e.target.value;if(st.a>st.b)st.b=st.a;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
-  $('mB').onchange=e=>{st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
+  $('mA').onchange=e=>{stopNPlay();st.a=e.target.value;if(st.a>st.b)st.b=st.a;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
+  $('mB').onchange=e=>{stopNPlay();st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
   $('bGrp').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.grp=x.dataset.v;save();all()};
-  $('nView').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.nv=x.dataset.v;localStorage.wacNV=st.nv;drawNation()};
+  $('nPlay').onclick=nPlay;
+  $('nView').onclick=e=>{const x=e.target.closest('button');if(!x)return;stopNPlay();st.nv=x.dataset.v;localStorage.wacNV=st.nv;drawNation()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
   $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
   all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
@@ -200,33 +201,44 @@ function drawNation(){for(const x of $('nView').children)x.setAttribute('aria-pr
   $('nTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();all();$('mCard').scrollIntoView({behavior:'smooth'})}}}
 
 /* the same net moves, every year at once: one row per state, one column per survey year */
+const NT={};let nTimer=null;
+function stopNPlay(){clearInterval(nTimer);nTimer=null;$('nPlay').textContent='▶';$('nPlay').setAttribute('aria-label','Play the years')}
+function nPlay(){if(nTimer){stopNPlay();return}const yl=F.yl;let k=st.a===st.b?yl.indexOf(st.a):-1;if(k<0||k>=yl.length-1)k=-1;
+  $('nPlay').textContent='❚❚';$('nPlay').setAttribute('aria-label','Pause');
+  const step=()=>{k++;st.a=st.b=yl[k];localStorage.wacA=st.a;localStorage.wacB=st.b;all();if(k>=yl.length-1)stopNPlay()};step();nTimer=setInterval(step,1200)}
 const popNear=(i,y)=>{let best=null,dy=1e9;for(const z of F.yl){const v=F.years[z].pop[i];if(v&&Math.abs(z-y)<dy){best=v;dy=Math.abs(z-y)}}return best};   // a few years lack population: use the nearest
 function drawNTime(){const yl=F.yl,ys=yrs();
   const Y=yl.map(y=>{const inn=new Array(51).fill(0),out=new Array(51).fill(0);for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
     return d3.range(51).map(i=>{const p=popNear(i,y);return{inn:inn[i],out:out[i],net:inn[i]-out[i],rate:p?(inn[i]-out[i])/p*1000:null}})});
-  const avg=i=>{const p=popAvg(i,ys);return d3.sum(ys,y=>Y[yl.indexOf(y)][i].net)/ys.length/p*1000};
+  const avg=i=>{const p=ys.length===1?popNear(i,ys[0]):popAvg(i,ys);return d3.sum(ys,y=>Y[yl.indexOf(y)][i].net)/ys.length/p*1000};
   const rows=d3.range(51).sort((a,b)=>avg(b)-avg(a));
   const mx=d3.quantile(Y.flat().map(d=>Math.abs(d.rate)).filter(v=>v!=null).sort(d3.ascending),.97)||1;   // a few extreme cells (mostly DC) are clamped
   const col=v=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
   const W=Math.max(320,$('nTSvg').clientWidth||900),narrow=W<640,lw=narrow?34:128,rw=narrow?40:62,top=24,ch=narrow?13:15,gap=8;
   const cw=(W-lw-rw-gap)/yl.length,xOf=j=>lw+j*cw+(+yl[j]>2020?gap:0),H=top+rows.length*ch+4;
   const svg=d3.select('#nTSvg').attr('viewBox',`0 0 ${W} ${H}`);svg.selectAll('*').remove();
-  const every=cw<26?2:1;
-  svg.append('g').selectAll('text').data(yl).join('text').attr('x',(y,j)=>xOf(j)+cw/2).attr('y',15).attr('text-anchor','middle').attr('fill',css('--mute')).style('font-size','11.5px').style('cursor','pointer')
-    .text((y,j)=>j%every&&y!==st.a?'':(cw<34?`’${y.slice(2)}`:y)).on('click',(e,y)=>{st.a=st.b=y;localStorage.wacA=st.a;localStorage.wacB=st.b;all()})
+  const every=cw<26?2:1,prev=NT.prev&&NT.w===W?NT.prev:null,dur=prev?(nTimer?650:450):0,one=st.a===st.b;   // rows slide from where they were
+  svg.append('g').selectAll('text').data(yl).join('text').attr('x',(y,j)=>xOf(j)+cw/2).attr('y',15).attr('text-anchor','middle')
+    .attr('fill',y=>one&&y===st.a?css('--ink'):css('--mute')).style('font-weight',y=>one&&y===st.a?700:400).style('font-size','11.5px').style('cursor','pointer')
+    .text((y,j)=>j%every&&y!==st.a?'':(cw<34?`’${y.slice(2)}`:y)).on('click',(e,y)=>{stopNPlay();st.a=st.b=y;localStorage.wacA=st.a;localStorage.wacB=st.b;all()})
     .append('title').text(y=>`Show ${y} on the map and in the moves above`);
-  svg.append('text').attr('x',W-4).attr('y',15).attr('text-anchor','end').attr('fill',css('--mute')).style('font-size','11.5px').style('font-weight',600).text(st.a===st.b?st.a:'Avg.');
-  const g=svg.append('g');
-  rows.forEach((i,r)=>{const yy=top+r*ch,sel=i===st.s;
-    g.append('text').attr('x',lw-6).attr('y',yy+ch-3.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size',narrow?'10.5px':'12px').style('font-weight',sel?700:400).text(narrow?ABBR[i]:F.states[i]);
-    g.selectAll(null).data(yl).join('rect').attr('x',(y,j)=>xOf(j)).attr('y',yy).attr('width',cw-1).attr('height',ch-1).attr('fill',(y,j)=>col(Y[j][i].rate)).style('cursor','pointer')
+  svg.append('text').attr('x',W-4).attr('y',15).attr('text-anchor','end').attr('fill',css('--mute')).style('font-size','11.5px').style('font-weight',600).text(one?st.a:'Avg.');
+  const g=svg.append('g'),pos={};
+  rows.forEach((i,r)=>{const yy=top+r*ch,sel=i===st.s;pos[i]=yy;
+    const gr=g.append('g').attr('transform',`translate(0,${prev&&prev[i]!=null?prev[i]:yy})`);
+    if(dur)gr.transition().duration(dur).ease(d3.easeCubicInOut).attr('transform',`translate(0,${yy})`);
+    gr.append('text').attr('x',lw-6).attr('y',ch-3.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size',narrow?'10.5px':'12px').style('font-weight',sel?700:400).text(narrow?ABBR[i]:F.states[i]);
+    gr.selectAll(null).data(yl).join('rect').attr('x',(y,j)=>xOf(j)).attr('y',0).attr('width',cw-1).attr('height',ch-1).attr('fill',(y,j)=>col(Y[j][i].rate)).style('cursor','pointer')
       .on('mousemove',(e,y)=>{const d=Y[yl.indexOf(y)][i];showTip(e,`<b>${F.states[i]}, ${y}</b><br>Net: ${d.net>=0?'+':'−'}${fmt(Math.abs(d.net))} (${d.rate>=0?'+':'−'}${Math.abs(d.rate).toFixed(1)} per 1,000)<br>In: ${fmt(d.inn)} · Out: ${fmt(d.out)}`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.5)})
       .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',null)})
-      .on('click',()=>{st.s=i;save();all();$('mCard').scrollIntoView({behavior:'smooth'})});
-    const a=avg(i);g.append('text').attr('x',W-4).attr('y',yy+ch-3.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size','11.5px').style('font-variant-numeric','tabular-nums').style('font-weight',sel?700:400).text(`${a>=0?'+':'−'}${Math.abs(a).toFixed(1)}`);
-    if(sel)g.append('rect').attr('x',lw-1).attr('y',yy-1).attr('width',W-lw-rw+1).attr('height',ch+1).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.5).style('pointer-events','none')});
-  const j0=yl.indexOf(ys[0]),j1=yl.indexOf(ys[ys.length-1]);   // the span picked above, outlined
-  svg.append('rect').attr('x',xOf(j0)-1.5).attr('y',top-2).attr('width',xOf(j1)+cw-xOf(j0)+2).attr('height',rows.length*ch+3).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-dasharray','4 3').attr('stroke-width',1.2).style('pointer-events','none');
+      .on('click',()=>{stopNPlay();st.s=i;save();all();$('mCard').scrollIntoView({behavior:'smooth'})});
+    const a=avg(i);gr.append('text').attr('x',W-4).attr('y',ch-3.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size','11.5px').style('font-variant-numeric','tabular-nums').style('font-weight',sel?700:400).text(`${a>=0?'+':'−'}${Math.abs(a).toFixed(1)}`);
+    if(sel)gr.append('rect').attr('x',lw-1).attr('y',-1).attr('width',W-lw-rw+1).attr('height',ch+1).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.5).style('pointer-events','none')});
+  NT.prev=pos;NT.w=W;
+  const j0=yl.indexOf(ys[0]),j1=yl.indexOf(ys[ys.length-1]),box={x:xOf(j0)-1.5,w:xOf(j1)+cw-xOf(j0)+2};   // the span picked above, outlined
+  const bx=svg.append('rect').attr('x',prev&&NT.box?NT.box.x:box.x).attr('width',prev&&NT.box?NT.box.w:box.w);NT.box=box;
+  bx.attr('y',top-2).attr('height',rows.length*ch+3).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-dasharray','4 3').attr('stroke-width',1.2).style('pointer-events','none')
+    .transition().duration(dur).attr('x',box.x).attr('width',box.w);
   ramp('nTRamp',[css('--red'),css('--mid'),css('--blue')],`−${mx.toFixed(0)} per 1,000 or less`,`+${mx.toFixed(0)} or more`);
   $('nTNote').textContent=`Each row is a state, each column a year of the survey (no 2020 release, hence the gap). Rows are sorted by the ${span()} average, shown at right; the dashed box marks ${span()}, the years chosen in “Moves between states” above. Tap a year to pick it, or a state to see its moves. The survey tables give no population for 2005–2009 or 2023, so those years use the nearest year’s.`}
 
