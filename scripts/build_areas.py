@@ -21,7 +21,10 @@ ABBR = {'01': 'al', '04': 'az', '05': 'ar', '06': 'ca', '08': 'co', '09': 'ct', 
         '17': 'il', '18': 'in', '19': 'ia', '20': 'ks', '21': 'ky', '22': 'la', '24': 'md', '25': 'ma', '26': 'mi', '27': 'mn', '28': 'ms',
         '29': 'mo', '31': 'ne', '32': 'nv', '33': 'nh', '34': 'nj', '35': 'nm', '36': 'ny', '37': 'nc', '39': 'oh', '40': 'ok', '41': 'or',
         '42': 'pa', '44': 'ri', '45': 'sc', '47': 'tn', '48': 'tx', '49': 'ut', '51': 'va', '53': 'wa', '54': 'wv', '55': 'wi'}
-tc = lambda s: re.sub(r"\b(Mc|O')([a-z])", lambda m: m[1] + m[2].upper(), ' '.join(w if w.isupper() and len(w) <= 3 and w not in ('THE', 'OF', 'AND') else w.capitalize() for w in s.split()).replace(' Of ', ' of ').replace(' And ', ' and '))
+def tc(s):   # title case for names given in capitals: keep short acronyms (NW, MLK), capitalize after - / : (
+    w = [x if x.isupper() and len(x) <= 3 and not re.search('[AEIOU]', x) else re.sub(r"(^|[-/:(])([a-z])", lambda m: m[1] + m[2].upper(), x.lower()) for x in s.split()]
+    s = ' '.join(w).replace(' Of ', ' of ').replace(' And ', ' and ').replace(' The ', ' the ')
+    return re.sub(r"\b(Mc|O')([a-z])", lambda m: m[1] + m[2].upper(), s)
 
 def lcc_ma(x, y):   # EPSG:2249, NAD83 / Massachusetts Mainland (US feet) -> lon, lat (Snyder, Lambert conformal conic)
     a, f = 6378137.0, 1 / 298.257222101; e = math.sqrt(2 * f - f * f); ft = 1200 / 3937
@@ -46,6 +49,16 @@ CITIES = [
     ('Boston-Cambridge', '2507000', 'bos', lambda p: p['BlockGr202'], 'City of Boston, neighborhoods approximated by 2020 census block groups'),
     ('San Francisco-Oakland', '0667000', 'sf', lambda p: p['nhood'], 'City and County of San Francisco, analysis neighborhoods'),
     ('Seattle-Tacoma', '5363000', 'sea', lambda p: p['S_HOOD'], 'City of Seattle, Neighborhood Map Atlas'),
+    ('Philadelphia-Camden', '4260000', 'phl', lambda p: p['MAPNAME'], 'Philadelphia neighborhoods by Robert Cheetham (OpenDataPhilly, CC BY 4.0)'),
+    ('Atlanta-Sandy Springs', '1304000', 'atl', lambda p: p['NAME'], 'City of Atlanta, neighborhoods'),
+    ('Detroit-Warren', '2622000', 'det', lambda p: p['nhood_name'], 'City of Detroit, current neighborhoods'),
+    ('Baltimore-Columbia', '2404000', 'bal', lambda p: p['Name'], 'Baltimore City Department of Planning, neighborhood statistical areas'),
+    ('Minneapolis-St. Paul', '2743000', 'min', lambda p: p['BDNAME'], 'City of Minneapolis, neighborhoods'),
+    ('Denver-Aurora', '0820000', 'den', lambda p: p['NBHD_NAME'], 'City and County of Denver, statistical neighborhoods'),
+    ('San Diego-Chula Vista', '0666000', 'sd', lambda p: tc(p['CPNAME']), 'City of San Diego, community planning areas'),
+    ('Portland-Vancouver', '4159000', 'pdx', lambda p: p['MAPLABEL'], 'City of Portland, neighborhood association boundaries'),
+    ('Pittsburgh', '4261000', 'pgh', lambda p: p['hood'], 'City of Pittsburgh, neighborhoods'),
+    ('Austin-Round Rock', '4805000', 'aus', lambda p: tc(p['neighname']), 'City of Austin, neighborhood planning areas'),
 ]
 
 def shapes(zipname, key, keep=None):   # polygons from a zipped shapefile, through its .shx index

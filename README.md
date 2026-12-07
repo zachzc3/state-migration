@@ -96,8 +96,12 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   county's) open data: New York (NYC Department of City Planning, 2020 Neighborhood Tabulation Areas), Los Angeles (Los
   Angeles County Countywide Statistical Areas, the City of Los Angeles communities), Chicago (community areas), Houston
   (super neighborhoods), Washington (D.C. neighborhood clusters, CC BY 4.0), Phoenix (urban villages), Boston
-  (neighborhoods approximated by 2020 block groups), San Francisco (analysis neighborhoods) and Seattle (Neighborhood
-  Map Atlas, PDDL).
+  (neighborhoods approximated by 2020 block groups), San Francisco (analysis neighborhoods), Seattle (Neighborhood
+  Map Atlas, PDDL), Philadelphia (neighborhoods by Robert Cheetham, OpenDataPhilly, CC BY 4.0), Atlanta
+  (neighborhoods), Detroit (current neighborhoods), Baltimore (neighborhood statistical areas), Minneapolis
+  (neighborhoods), Denver (statistical neighborhoods), San Diego (community planning areas), Portland (neighborhood
+  association boundaries, where a few shared areas count toward one neighborhood only), Pittsburgh (neighborhoods) and
+  Austin (neighborhood planning areas).
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
