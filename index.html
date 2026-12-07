@@ -820,7 +820,7 @@ function setupDots(){if($('xM').options.length)return;
   addEventListener('resize',()=>{if(XD&&!$('tabDemo').hidden){xFit();drawDots()}});
   if(xs.m==null)xs.m=ds.p.startsWith('m:')?+ds.p.slice(2):0;loadDots()}
 function loadDots(){$('xM').value=xs.m;$('xSub').textContent='Loading…';const m=xs.m;
-  d3.json(`dots/${m}.json`).then(d=>{if(m!==xs.m)return;XD=d;
+  d3.json(`dots/${m}.json?v=2`).then(d=>{if(m!==xs.m)return;XD=d;
     // local grid (U-meter steps east and south of the metro's center, offset by x0, y0) -> Web Mercator at zoom 0, relative to MX0, MY0
     const [lon0,lat0]=d.o,kx=Math.cos(lat0*Math.PI/180)*111320/d.u,ky=110574/d.u;
     XD.toLL=(x,y)=>[lon0+(x+d.x0)/kx,lat0-(y+d.y0)/ky];XD.fromLL=(lon,lat)=>[(lon-lon0)*kx-d.x0,(lat0-lat)*ky-d.y0];
