@@ -23,7 +23,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   each chartable against its state since 1969.
 - **Demographics** (third tab, `#demographics`): race for the U.S. or any state at every census since its first
   (1790–2020, plus 2024), with the Hispanic share since 1980, or race and Hispanic origin together for 2000–2024 (states
-  and the 100 metro areas); a county map of each group's share in 2000, 2010, 2020 and 2024, with a play button; and,
+  and the 100 metro areas); a county map of each group's share, or of each county's largest group, in 2000, 2010,
+  2020 and 2024, with a play button and a pie chart of any county's mix; a county map of any of about 400 groups
+  (country of birth, picked from a world map or a list; Asian and Pacific Islander groups such as Hmong; American Indian
+  and Alaska Native tribes; Hispanic origins; ancestries), with the counties where it is the largest share; and,
   for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
   groups, each mappable by state.
 
@@ -69,7 +72,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   (Connecticut 2020 from the vintage-2020 July estimate; no Connecticut counties for 2024, which come in planning
   regions); country of birth (B05006), ancestry (B04006) and Hispanic origin (B03001) from the 2020–2024 American
   Community Survey 5-year table-based summary files (the 1-year tables leave out about half the states), matched to the
-  2020 metro areas through the 2023 delineation file.
+  2020 metro areas through the 2023 delineation file. The county group map (`groups/`, built by
+  `scripts/build_groups.py <folder of downloads> groups`) uses the same 5-year summary files at the county level, adding
+  B02015 (Asian alone by group), B02016 (Native Hawaiian and Pacific Islander alone by group) and B02020 (American
+  Indian and Alaska Native alone by tribe or village); Connecticut is left blank there, since those tables report its
+  planning regions. World outlines: [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth).
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014

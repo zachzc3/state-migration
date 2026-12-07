@@ -12,7 +12,7 @@ The folder holds:
       https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/counties/asrh/
   cc-est2024-alldata.csv        county race and Hispanic origin, 2020 estimates base (YEAR=1) and July 2024 (YEAR=6)
       https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/counties/asrh/
-  acsdt5y2024-b05006.dat, -b04006.dat, -b03001.dat, Geos20245YR.txt, ACS20241YR_Table_Shells.txt
+  acsdt5y2024-b05006.dat, -b04006.dat, -b03001.dat, Geos20245YR.txt, ACS20245YR_Table_Shells.txt
       2020-2024 American Community Survey 5-year, table-based summary file (the 1-year tables leave out about
       half the states) (country of birth of the foreign-born, ancestry,
       Hispanic or Latino origin by group): https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/
@@ -117,8 +117,8 @@ print('counties drawn with no figures:', {y: len(v) for y, v in miss.items()}, '
 
 # ---- ACS 2024: country of birth (B05006), ancestry (B04006), Hispanic origin (B03001)
 shell = {}
-for r in csv.DictReader(open(P('ACS20241YR_Table_Shells.txt'), encoding='latin1'), delimiter='|'):
-    if r['Table ID'] in ('B05006', 'B04006', 'B03001'): shell.setdefault(r['Table ID'], []).append([r['Label'], int(r['Indent'])])   # a label ending in ':' is a subtotal
+for r in csv.DictReader(open(P('ACS20245YR_Table_Shells.txt'), encoding='latin1'), delimiter='|'):
+    if r['Table ID'] in ('B05006', 'B04006', 'B03001') and r['Unique ID']: shell.setdefault(r['Table ID'], []).append([r['Label'], int(r['Indent'])])   # a label ending in ':' is a subtotal
 A = {}
 KEEP = ('0100000US', '0400000US', '310M700US')                # the nation, states and metro areas
 for t in shell:
