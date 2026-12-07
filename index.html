@@ -1569,7 +1569,8 @@ const VG=[['Crime (2019)',{c_vio:'Violent crimes',c_mur:'Murders',c_rape:'Rapes'
   ['Tobacco',{b_smk:'Adults who smoke cigarettes',b_ecig:'Adults who vape'}],
   ['Food and weight',{b_ob:'Adults with obesity (BMI 30+)',b_ow:'Adults overweight (BMI 25–29.9)',b_inact:'Adults with no exercise in the past month',p_ff:'Fast-food restaurants',p_full:'Sit-down restaurants'}],
   ['Gambling and sex work',{p_gamb:'Gambling and casino jobs',a_gamb:'Gambling arrests (2019)',a_pros:'Prostitution arrests (2019)'}],
-  ['All arrests (2019)',{a_vio:'Arrests for violent crimes',a_all:'All arrests'}]];
+  ['All arrests (2019)',{a_vio:'Arrests for violent crimes',a_all:'All arrests'}],
+  ['The law (mid-2026)',{law_mj:'Marijuana law',law_sb:'Sports betting law'}]];
 const VL=Object.assign({},...VG.map(g=>g[1]));
 function vUnit(k){return k.startsWith('h_')&&k!=='h_all'&&k!=='h_un'||k.startsWith('b_')?'share':k==='h_all'||k==='h_un'?'per 10,000 people':k.startsWith('alc')?'gal':'per 100,000 people'}
 function vFmt(k,v){if(v==null)return'–';const u=vUnit(k);return u==='share'?p1(v):u==='gal'?v.toFixed(2):k==='a_gamb'||k==='a_pros'||k==='c_mur'?r1(v):fmt(Math.round(v))}
@@ -1589,19 +1590,32 @@ function drawVice(){if(!VI)return;if(!VL[vi.m])vi.m='c_vio';const i=vi.s,name=F.
   $('viSub').textContent=`Crime, homelessness, overdoses, drinking, smoking, weight, fast food and gambling in ${name}, set against the other states. Figures are state totals from the FBI, HUD, CDC, NIAAA and Census Bureau; the sources and their limits are at the bottom of the page.`;
   const T=['c_vio','c_mur','c_prop','h_all','h_unsh','od','b_ob','b_bin','alc','b_smk','b_ecig','p_ff','p_bar','p_gamb','a_dui','a_drug','a_pros'];
   const lab=k=>VL[k].replace(/ \(\d{4}\)$/,'')+(vUnit(k)==='share'?'':vUnit(k)==='gal'?', gallons of pure alcohol per person 14+':` ${vUnit(k)}`),yr=k=>k.startsWith('c_')||k.startsWith('a_')?' · 2019':'';
-  const law=(k,l)=>{const c=VI.law[k].k[VI.law[k].st[i]];return`<div class="tile"><b style="font-size:18px">${c}</b><span>${l}</span></div>`};
+  const law=(k,l)=>{const c=VI.law[k].k[VI.law[k].st[i]];return`<div class="tile" data-k="law_${k}" style="cursor:pointer"><b style="font-size:18px">${c}</b><span>${l}</span></div>`};
   $('viTiles').innerHTML=T.map(k=>{const v=VI.m[k].st[i],R=vRank(k,i);return`<div class="tile" data-k="${k}" style="cursor:pointer"><b>${vFmt(k,v)}</b><span>${lab(k)}</span><span class="m">${R?`${ord(R.r)} of ${R.n}`:'No figure'}${yr(k)} · U.S. ${vFmt(k,VI.m[k].us)}</span></div>`}).join('')+law('mj','Marijuana')+law('sb','Sports betting');
   drawViMap();drawViLaw()}
-function drawViMap(){const k=vi.m,M=VI.m[k],v=M.st,ok=v.filter(x=>x!=null).sort(d3.ascending),lo=d3.quantile(ok,.04),hi=d3.quantile(ok,.96),cl=lo>ok[0]||hi<ok[ok.length-1];$('viM').value=k;
+const lawCols=k=>{const cs=['--s6','--s3','--s4','--other'].map(css);return k==='sb'?[cs[0],cs[2],cs[3]]:cs};
+function viPick(i){vi.s=i;localStorage.wacVS=i;drawVice()}
+function viRows(rowsHtml,head){$('viTbl').innerHTML=`<thead><tr>${head}</tr></thead><tbody>${rowsHtml}</tbody>`;const r=$('viTbl').querySelector('tr.sel'),box=$('viTbl').parentElement;if(r)box.scrollTop=Math.max(0,r.offsetTop-box.clientHeight/2)}
+function drawViMap(){const k=vi.m;$('viM').value=k;const pick=i=>viPick(i),sel=i=>i===vi.s?' class="sel" style="font-weight:700;background:var(--mid)"':'';
+  if(k.startsWith('law_')){const L=VI.law[k.slice(4)],cc=lawCols(k.slice(4));$('viMH').textContent=VL[k];$('viMS').textContent='As of mid-2026, compiled from state law.';
+    $('viRamp').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('');
+    mapSvg('viMap',i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${VL[k]}: ${L.k[L.st[i]]}<br><span class="m">Click to pick this state</span>`,pick);
+    d3.selectAll('#viMap path').classed('sel',p=>p.i===vi.s);d3.select('#viMap .sel').raise();
+    const rows=F.states.map((s,i)=>[s,L.st[i],i]).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
+    viRows(rows.map(([s,x,i])=>`<tr${sel(i)}><td><span class="sw" style="background:${cc[x]}"></span>${s}</td><td>${L.k[x]}</td></tr>`).join(''),'<th>State</th><th>Law</th>');
+    $('viNote').textContent='Laws change often; check the state’s own rules before relying on this. Click a state to pick it.';return}
+  const M=VI.m[k],v=M.st,ok=v.filter(x=>x!=null).sort(d3.ascending),lo=d3.quantile(ok,.04),hi=d3.quantile(ok,.96),cl=lo>ok[0]||hi<ok[ok.length-1],nd=css('--other'),miss=v.filter(x=>x==null).length;
   $('viMH').textContent=VL[k];$('viMS').textContent=(vUnit(k)==='share'?'Share of the group':vUnit(k)==='gal'?'Gallons of pure alcohol per person 14 and older':vUnit(k)[0].toUpperCase()+vUnit(k).slice(1))+`. U.S.: ${vFmt(k,M.us)}${M.nus?` (${fmt(M.nus)} in all)`:''}.`;
   const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]).clamp(true);ramp('viRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),vFmt(k,lo)+(cl?' or less':''),vFmt(k,hi)+(cl?' or more':''));
+  if(miss)$('viRamp').insertAdjacentHTML('beforeend',`<span style="margin-left:14px;white-space:nowrap"><span class="sw" style="background:${nd}"></span>No data (${miss})</span>`);
   const cov=k.startsWith('a_')?i=>VI.cov[i]?`<br><span class="m">Agencies reporting cover ${p1(VI.cov[i][0])} of residents (${VI.cov[i][1]} agencies)</span>`:'<br><span class="m">No arrest figures</span>':()=>'';
-  mapSvg('viMap',i=>v[i]==null?css('--mid'):col(v[i]),i=>{const R=vRank(k,i);return`<b>${F.states[i]}</b><br>${VL[k]}: ${vFmt(k,v[i])}${M.n&&M.n[i]!=null?`<br>${fmt(M.n[i])} in all`:''}${R?`<br>${ord(R.r)} of ${R.n}`:''}${cov(i)}<br><span class="m">Click to pick this state</span>`},i=>{vi.s=i;localStorage.wacVS=i;drawVice()});
+  mapSvg('viMap',i=>v[i]==null?nd:col(v[i]),i=>{const R=vRank(k,i);return`<b>${F.states[i]}</b><br>${VL[k]}: ${v[i]==null?'no data':vFmt(k,v[i])}${M.n&&M.n[i]!=null?`<br>${fmt(M.n[i])} in all`:''}${R?`<br>${ord(R.r)} of ${R.n}`:''}${cov(i)}<br><span class="m">Click to pick this state</span>`},pick);
   d3.selectAll('#viMap path').classed('sel',p=>p.i===vi.s);d3.select('#viMap .sel').raise();
   const rows=F.states.map((s,i)=>[s,v[i],i]).sort((a,b)=>(b[1]??-1)-(a[1]??-1));let r=0;
-  $('viTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">${vUnit(k)==='share'?'Share':vUnit(k)==='gal'?'Gallons':'Rate'}</th>${M.n?'<th class="n">Number</th>':''}</tr></thead><tbody>${rows.map(([s,x,i])=>`<tr${i===vi.s?' style="font-weight:700;background:var(--mid)"':''}><td class="n">${x==null?'':++r}</td><td>${s}</td><td class="n">${vFmt(k,x)}</td>${M.n?`<td class="n">${M.n[i]==null?'–':fmt(M.n[i])}</td>`:''}</tr>`).join('')}</tbody>`;
-  $('viNote').textContent=vSrc(k)+' Click a state to pick it.'}
-function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.law[k],cs=['--s6','--s3','--s4','--other'].map(css),cc=k==='sb'?[cs[0],cs[2],cs[3]]:cs;
+  viRows(rows.map(([s,x,i])=>`<tr${sel(i)}><td class="n">${x==null?'':++r}</td><td>${s}</td><td class="n">${vFmt(k,x)}</td>${M.n?`<td class="n">${M.n[i]==null?'–':fmt(M.n[i])}</td>`:''}</tr>`).join(''),
+    `<th class="n">#</th><th>State</th><th class="n">${vUnit(k)==='share'?'Share':vUnit(k)==='gal'?'Gallons':'Rate'}</th>${M.n?'<th class="n">Number</th>':''}`);
+  $('viNote').textContent=vSrc(k)+' Grey: no figure. Click a state to pick it; it is highlighted in the table.'}
+function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.law[k],cc=lawCols(k);
   mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{vi.s=i;localStorage.wacVS=i;drawVice()});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
   $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 </script>

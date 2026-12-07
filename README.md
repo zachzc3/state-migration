@@ -57,7 +57,7 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   - Each comes with the U.S. for comparison, a level-by-level table and a county map of eleven measures.
 - **Vices & safety** (seventh tab, `#vices`), state by state: pick a state for tiles with its figure, rank and the U.S.
   figure on crime, homelessness, overdose deaths, obesity, drinking, alcohol sold, smoking, vaping, fast-food places,
-  bars, gambling jobs and DUI, drug and prostitution arrests; click a tile, or pick any of 41 measures, for a state map
+  bars, gambling jobs and DUI, drug and prostitution arrests; click a tile, or pick any of 41 measures or the two law maps, for a state map (grey where there is no figure)
   and ranked table. Two maps show where marijuana and sports betting are legal. Arrest rates are flagged as reflecting
   enforcement as much as behavior.
 
