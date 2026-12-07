@@ -1,6 +1,6 @@
 """Population through U.S. history, 1790-2025: states, counties, the largest cities and today's metro areas.
 Usage: python -I build_history.py <folder of downloaded files> history.json
-The folder holds (all public domain except the Wikipedia tables, whose numbers are census counts and estimates):
+The folder holds (public domain unless noted; the Wikipedia tables' numbers are census counts and estimates):
   wp27_tab02.txt ... wp27_tab23.txt  Census Working Paper 27 (Gibson 1998), the 100 largest urban places 1790-1990:
       https://www2.census.gov/library/working-papers/1998/demo/pop-twps0027/tabNN.txt
   1900-90.txt          Forstall, Population of Counties by Decennial Census 1900-1990 (Census Bureau; archived copy of
@@ -12,6 +12,9 @@ The folder holds (all public domain except the Wikipedia tables, whose numbers a
   wiki_cities.json     Wikipedia "List of United States cities by population" wikitext (2020 census, 2025 estimate, coordinates)
   wiki_statehist.json  Wikipedia "List of U.S. states and territories by historical population" wikitext (1790-1890)
   2020_Gaz_counties_national.zip, 2020_Gaz_place_national.zip (as gaz_county.zip, gaz_place.zip)  land areas, coordinates
+  county2010_hist_pops.xlsx  Jonathan P. Schroeder (2016), Historical Population Estimates for 2010 U.S. States,
+      Counties and Metro/Micro Areas, 1790-2010, DRUM, http://doi.org/10.13020/D6XW2H (CC BY 4.0): county estimates for
+      1790-1890 on 2010 county borders (0 = no one counted there yet)
   list1_2020.xls       Census metro area delineation, March 2020 (counties in each metropolitan statistical area)
 history.json: {"years": [...decennial years...], "cy": [county years], "c": {county fips: [people per cy year or null]},
   "area": {county fips: land sq mi}, "sp": {state fips: [people per year in "years"]}, "cities": [{n, st, lat, lon,
@@ -29,7 +32,7 @@ ST = {'AL': '01', 'AK': '02', 'AZ': '04', 'AR': '05', 'CA': '06', 'CO': '08', 'C
       'UT': '49', 'VT': '50', 'VA': '51', 'WA': '53', 'WV': '54', 'WI': '55', 'WY': '56'}
 ABBR = {v: k for k, v in ST.items()}
 YEARS = [1790 + 10 * i for i in range(24)]                      # 1790-2020
-CY = [y for y in YEARS if y >= 1900]
+CY = YEARS                                                       # county years: all of them
 num = lambda s: int(s.replace(',', ''))
 nint = lambda s: int(s) if (s or '').strip().isdigit() else None
 
@@ -43,7 +46,7 @@ for line in open(P('1900-90.txt'), encoding='latin1'):
     if m.group(1).endswith('000'): STOT[m.group(1)[:2]] = v; continue
     f = RENAME.get(m.group(1), m.group(1))
     C.setdefault(f, [None] * len(CY))
-    for i, x in enumerate(v): C[f][i] = (C[f][i] or 0) + x if x else C[f][i]
+    for i, x in enumerate(v): k = CY.index(1900) + i; C[f][k] = (C[f][k] or 0) + x if x else C[f][k]
 def put(f, y, v):
     f = RENAME.get(f, f); C.setdefault(f, [None] * len(CY)); C[f][CY.index(y)] = v
 for r in csv.DictReader(open(P('co-est00int-tot.csv'), encoding='latin1')):
@@ -54,6 +57,15 @@ for r in csv.DictReader(open(P('co-est2020-alldata.csv'), encoding='latin1')):
     if f.startswith('09'): put(f, 2020, nint(r['POPESTIMATE2020']))
 for r in csv.DictReader(open(P('co-est2024-alldata.csv'), encoding='latin1')):
     if int(r['SUMLEV']) == 50 and not r['STATE'].zfill(2) == '09': put(f"{int(r['STATE']):02d}{int(r['COUNTY']):03d}", 2020, nint(r['ESTIMATESBASE2020']))
+import openpyxl                                                  # 1790-1890: Schroeder's estimates on 2010 county borders
+ws = openpyxl.load_workbook(P('county2010_hist_pops.xlsx'), read_only=True)['c2010_hist_pops']
+rows = ws.iter_rows(values_only=True); hd = next(rows)
+for r in rows:
+    d = dict(zip(hd, r))
+    if not d.get('GEOID10'): continue
+    for y in range(1790, 1900, 10):
+        v = d.get(f'epop{y}')
+        if v is not None: put(str(d['GEOID10']).zfill(5), y, round(v))
 def gaz(z):
     f = zipfile.ZipFile(P(z)); return list(csv.DictReader(io.StringIO(f.read(f.namelist()[0]).decode('latin1')), delimiter='\t'))
 AREA = {}
@@ -93,7 +105,7 @@ for s, nm in SNAME.items():
             v = w.get(y, ''); SP[s][i] = num(v) if re.fullmatch(r'[\d,]+', v or '') else None
         else:
             k = CY.index(y)                                     # 1900-1990 the state totals in Forstall's file, later the county sums
-            SP[s][i] = STOT[s][k] if y <= 1990 and s in STOT else (sum(C[f][k] or 0 for f in C if f[:2] == s) or None)
+            SP[s][i] = STOT[s][(y - 1900) // 10] if y <= 1990 and s in STOT else (sum(C[f][k] or 0 for f in C if f[:2] == s) or None)
 print('states missing in Wikipedia table:', miss)
 
 # ---- cities ----
@@ -173,7 +185,7 @@ for i in range(sh.nrows):
     d = dict(zip(hdr, r))
     if not d['Metropolitan/Micropolitan Statistical Area'].startswith('Metro'): continue
     f = d['FIPS State Code'].split('.')[0].zfill(2) + d['FIPS County Code'].split('.')[0].zfill(3)
-    M.setdefault(d['CBSA Title'], []).append(f)
+    M.setdefault(d['CBSA Title'].replace('--', '–'), []).append(f)
 metros = []
 for n, cs in M.items():
     p = [sum(C.get(f, [0] * len(CY))[i] or 0 for f in cs) or None for i in range(len(CY))]
