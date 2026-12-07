@@ -10,9 +10,12 @@ Cities and towns: every census place of 10,000 people or more whose center is in
 Neighborhoods: the 2020 census blocks whose internal point falls inside each neighborhood are summed, so a neighborhood's
 count is an estimate built from whole blocks (a block is usually a city block). A city with neighborhoods is not also
 drawn as a city. <out>/<metro index>.json: {"src": [sources], "a": [[name, kind (0 city or town, 1 neighborhood), city,
-[people in each group], [ring, ...], label x, label y]]}, rings delta-coded on the dots/<metro index>.json grid.
+[people in each group], [ring, ...], label x, label y, S]], "city": [[name, S]] for each city split into neighborhoods},
+rings delta-coded on the dots/<metro index>.json grid. S is build_social.py's vector of American Community Survey
+2020-2024 estimates (the folder also holds its acsdt5y2024-<table>.dat files): a city's own, or for a neighborhood the
+block groups' estimates weighted by the share of each block group's 2020 population living inside it.
 """
-import io, json, math, os, re, struct, sys, zipfile
+import csv, io, json, math, os, re, struct, sys, zipfile
 
 D, HIST, DOTS, OUT = sys.argv[1:5]
 H = json.load(open(HIST, encoding='utf8'))
@@ -99,7 +102,7 @@ def inside(x, y, rings):
 
 # ---- counts: places of 10,000+ (exact) and, in the neighborhood cities' states, every block with its internal point
 NBST = {g[:2] for _, g, *_ in CITIES}
-PLACES, BLOCKS = {}, {}        # geoid -> [name, people, lon, lat, [6]]; state -> [[lon, lat, [6]], ...]
+PLACES, BLOCKS, BGPOP = {}, {}, {}   # geoid -> [name, people, lon, lat, [6]]; state -> [[lon, lat, [6], block group], ...]; block group -> people
 def p2(f):
     p = [int(x) for x in f[76:87]]
     return [p[4], p[5], p[1], p[7] + p[8], p[6], p[9] + p[10]]
@@ -110,13 +113,52 @@ for s in sorted({c[:2] for c in CTY}):
         f = l.rstrip('\r\n').split('|')
         if f[4] != '00': continue
         if f[2] == '160' and int(f[-7] or 0) >= 10000: pl[f[7]] = (f[9], f[-11], int(f[-7]), float(f[-4]), float(f[-5]))
-        elif f[2] == '750' and s in NBST and int(f[-7] or 0) > 0: bl[f[7]] = (float(f[-4]), float(f[-5]))
+        elif f[2] == '750' and s in NBST and int(f[-7] or 0) > 0: bl[f[7]] = (float(f[-4]), float(f[-5]), f[9][:12])
     B = BLOCKS.setdefault(s, [])
     for l in io.TextIOWrapper(z.open(f'{ABBR[s]}000012020.pl'), encoding='latin1'):
         f = l.rstrip('\r\n').split('|')
         if f[4] in pl: g, n, pop, lon, lat = pl[f[4]]; PLACES[g] = [n, pop, lon, lat, p2(f)]
-        elif f[4] in bl: B.append([*bl[f[4]], p2(f)])
+        elif f[4] in bl:
+            lon, lat, bg = bl[f[4]]; c = p2(f); B.append([lon, lat, c, bg]); BGPOP[bg] = BGPOP.get(bg, 0) + sum(c)
     print(s, len(pl), 'places', len(B), 'blocks', file=sys.stderr)
+
+# ---- American Community Survey 2020-2024 for places and, in the neighborhood cities' states, block groups: the same
+# S vector as build_social.py (sex, age, education, household income, race and Hispanic origin)
+AGE = [[0], [1], [2], [3, 4], [5, 6, 7], [8], [9], [10], [11], [12], [13], [14], [15, 16], [17, 18], [19], [20], [21], [22]]
+EDU = [range(2, 17), [17, 18], [19, 20], [21], [22], [23, 24, 25]]
+RACE = [[3], [4], [12], [6, 7], [5], [8, 9]]
+INC = [0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 100, 125, 150, 200]
+def num(v):
+    try: x = float(v)
+    except ValueError: return None
+    return x if x >= 0 else None   # the Census Bureau marks missing figures with negative codes
+ACS = {}
+for t in ['b01001', 'b01002', 'b15003', 'b19001', 'b19013', 'b03002']:
+    rd = csv.reader(open(os.path.join(D, f'acsdt5y2024-{t}.dat'), encoding='latin1'), delimiter='|')
+    hd = next(rd); cols = [i for i, h in enumerate(hd) if re.fullmatch(rf'{t.upper()}_E\d+', h)]
+    ACS[t] = {r[0]: [num(r[c]) for c in cols] for r in rd if r[0].startswith('1600000US') or r[0].startswith('1500000US') and r[0][9:11] in NBST}
+    print(t, len(ACS[t]), 'places and block groups', file=sys.stderr)
+def median(counts, floors, top):
+    n = sum(counts)
+    if not n: return None
+    half, run = n / 2, 0
+    for i, c in enumerate(counts):
+        if run + c >= half and c:
+            lo = floors[i]; hi = floors[i + 1] if i + 1 < len(floors) else top
+            return lo + (hi - lo) * (half - run) / c
+        run += c
+    return floors[-1]
+def S(parts, published=False):   # [(geography, weight)]: a place whole, or the share of each block group inside a neighborhood
+    def tot(t, idx): return sum(((ACS[t].get(g) or [0] * 60)[i] or 0) * w for g, w in parts for i in idx)
+    b = lambda t, groups: [round(tot(t, [i - 1 for i in g])) for g in groups]
+    am = [round(tot('b01001', [2 + i for i in g])) for g in AGE]; af = [round(tot('b01001', [26 + i for i in g])) for g in AGE]
+    inc = b('b19001', [[i] for i in range(2, 18)])
+    ma = (ACS['b01002'].get(parts[0][0]) or [None])[0] if published else None
+    mi = (ACS['b19013'].get(parts[0][0]) or [None])[0] if published else None
+    if ma is None: ma = median([x + y for x, y in zip(am, af)], [5 * i for i in range(18)], 95)
+    if mi is None: m = median(inc, INC, 300); mi = m * 1000 if m is not None else None
+    return [round(tot('b01001', [1])), round(tot('b01001', [25])), *am, *af, round(ma, 1) if ma is not None else None,
+            *b('b15003', EDU), *inc, round(mi) if mi is not None else None, *b('b03002', RACE)]
 
 os.makedirs(OUT, exist_ok=True)
 SHP, CTS = {}, shapes(os.path.join(D, 'pl', 'cb_2020_us_county_500k.zip'), 'GEOID', set(CTY))
@@ -155,25 +197,26 @@ for mi, m in enumerate(H['metros']):
         for nm, rings in feats.items():
             gr = [simplify([proj(p) for p in r], .5) for r in rings]
             xs = [x for r in gr for x, y in r]; ys = [y for r in gr for x, y in r]
-            nb.append({'n': nm, 'rings': rings, 'g': gr, 'bb': (min(xs), min(ys), max(xs), max(ys)), 'c': [0] * 6, 'sx': 0, 'sy': 0})
+            nb.append({'n': nm, 'rings': rings, 'g': gr, 'bb': (min(xs), min(ys), max(xs), max(ys)), 'c': [0] * 6, 'sx': 0, 'sy': 0, 'w': {}})
         cell = 200; idx = {}
         for k, a in enumerate(nb):
             b = a['bb']
             for i in range(int(b[0] // cell), int(b[2] // cell) + 1):
                 for j in range(int(b[1] // cell), int(b[3] // cell) + 1): idx.setdefault((i, j), []).append(k)
         miss = 0
-        for lon, lat, c in BLOCKS[city[:2]]:
+        for lon, lat, c, bg in BLOCKS[city[:2]]:
             x, y = proj((lon, lat))
             for k in idx.get((int(x // cell), int(y // cell)), ()):
                 a = nb[k]; b = a['bb']
                 if b[0] <= x <= b[2] and b[1] <= y <= b[3] and inside(x, y, a['g']):
-                    t = sum(c); a['c'] = [u + v for u, v in zip(a['c'], c)]; a['sx'] += x * t; a['sy'] += y * t; break
+                    t = sum(c); a['c'] = [u + v for u, v in zip(a['c'], c)]; a['sx'] += x * t; a['sy'] += y * t; a['w'][bg] = a['w'].get(bg, 0) + t; break
         for a in nb:
             t = sum(a['c'])
             if t < 200: continue
             lx, ly = a['sx'] / t, a['sy'] / t
             if not inside(lx, ly, a['g']): lx, ly = (a['bb'][0] + a['bb'][2]) / 2, (a['bb'][1] + a['bb'][3]) / 2
-            A.append([a['n'], 1, cname, a['c'], [e for e in (enc(r, 1.5) for r in a['rings']) if e], round(lx), round(ly)])
+            A.append([a['n'], 1, cname, a['c'], [e for e in (enc(r, 1.5) for r in a['rings']) if e], round(lx), round(ly),
+                      S([('1500000US' + bg, w / BGPOP[bg]) for bg, w in a['w'].items()])])
         tot = sum(sum(a[3]) for a in A if a[1] == 1)
         print(mi, m['n'], cname, len(A), 'neighborhoods,', tot, 'people of', PLACES[city][1], file=sys.stderr)
     # cities and towns: places of 10,000+ with their center in one of the metro's counties
@@ -187,7 +230,7 @@ for mi, m in enumerate(H['metros']):
             rs = SHP[('p', g[:2])].get(g)
             if not rs: continue
             n, pop, lon, lat, c = PLACES[g]
-            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))]])
-    rec = {'src': src, 'a': A}
+            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))], S([('1600000US' + g, 1)], True)])
+    rec = {'src': src, 'a': A, 'city': [[PLACES[g][0], S([('1600000US' + g, 1)], True)] for g in sorted(skip)]}
     json.dump(rec, open(os.path.join(OUT, f'{mi}.json'), 'w'), separators=(',', ':'))
 print('total', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)), 'bytes')

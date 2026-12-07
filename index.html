@@ -62,7 +62,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h1>Where Americans come from</h1>
   <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education & income</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -187,6 +187,43 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="two"><div><h3 id="dBH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="dBars"></svg></div>
     <div><h3 id="dSMH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="dSMap"></svg><div class="ramp" id="dSRamp"></div></div></div>
   <p class="note" id="dONote"></p>
+</section>
+</div>
+<div class="pane" id="tabSoc" hidden>
+<section class="card" id="soCard">
+  <h2>The typical person</h2>
+  <p class="sub" id="soSub">Loading…</p>
+  <div class="ctl"><div><label for="soP">Place</label><select id="soP"></select></div>
+    <div id="soAW" hidden><label for="soA">Neighborhood, city or town</label><select id="soA" style="max-width:min(360px,80vw)"></select></div></div>
+  <div id="soTyp" style="margin-top:14px"></div>
+  <p class="note" id="soTNote"></p>
+</section>
+<section class="card">
+  <h2 id="soPyrH">Sex and age</h2>
+  <p class="sub" id="soPyrS"></p>
+  <svg id="soPyr"></svg>
+</section>
+<section class="card">
+  <h2 id="soEIH">Education and income</h2>
+  <p class="sub" id="soEIS"></p>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Schooling, adults 25 and older</h3><svg id="soEdu"></svg></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Household income</h3><svg id="soInc"></svg></div></div>
+  <h3 style="font-size:15px;margin:16px 0 6px">Degrees and income, county by county</h3>
+  <svg id="soSc"></svg>
+  <p class="note" id="soScN"></p>
+</section>
+<section class="card">
+  <h2>County by county</h2>
+  <div class="ctl"><div><label for="soM">Show</label><select id="soM"></select></div></div>
+  <svg id="soMap"></svg><div class="ramp" id="soRamp"></div>
+  <p class="note">Census Bureau, American Community Survey 2020–2024 5-year estimates. Click a county to see its typical person.</p>
+</section>
+<section class="card">
+  <h2 id="soRH">Religion</h2>
+  <p class="sub" id="soRS"></p>
+  <div class="ctl"><div><label for="soR">Map of</label><select id="soR"></select></div></div>
+  <div class="two"><div><svg id="soRMap"></svg><div class="ramp" id="soRRamp"></div></div>
+    <div><svg id="soRBars"></svg></div></div>
 </section>
 </div>
 </main>
@@ -513,8 +550,8 @@ function eVal(A,m,y){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-const TABS={people:'',econ:'#economy',demo:'#demographics'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
-function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';
+const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';if(t==='soc')loadSoc();
   if(location.hash!==TABS[t])history.replaceState(null,'',TABS[t]||location.pathname+location.search);
   if(t!=='people'&&nTimer)stopNPlay();
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
@@ -927,7 +964,7 @@ function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
     $('xANote').textContent=(nb?`Neighborhoods of ${XA.a.find(a=>a.k).city} (${nb}) are estimates: each is the sum of the 2020 census blocks whose center falls inside it, from ${XA.src.join('; ')}. `:'')+
       'Cities and towns are every census place of 10,000 people or more whose center is in the metro, with its exact 2020 count; in states where townships aren’t census places (such as New Jersey and New England) some suburbs aren’t outlined.';
     xShow();drawDots()};
-  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=2`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
+  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=3`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
 function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidden=false;
   const key=xs.so,val=a=>key==='n'?a.n:key==='t'?a.t:a.c[key]/(a.t||1),rows=XA.a.map((a,i)=>({a,i})).sort((p,q)=>{const u=val(p.a),v=val(q.a);return(u<v?-1:u>v?1:0)*(key==='n'?-xs.sd:xs.sd)});
   const sel=XD.scope.t==='area'?XD.scope.i:-1,ar=c=>xs.so===c?(xs.sd<0?' ▼':' ▲'):'';
@@ -937,6 +974,190 @@ function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidd
   $('xTab').querySelectorAll('tr[data-s]').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.s,a=XA.a[i];XD.scope={t:'area',i};xShow();
     const [x0,y0,x1,y1]=a.bb,k=Math.max(1,Math.min(200,.8/Math.max((x1-x0)*XD.s0/XD.cw,(y1-y0)*XD.s0/XD.ch))),cx=XD.ox+(x0+x1)/2*XD.s0,cy=XD.oy+(y0+y1)/2*XD.s0;
     d3.select('#xCan').transition().duration(500).call(xZoom.transform,d3.zoomIdentity.translate(XD.cw/2-k*cx,XD.ch/2-k*cy).scale(k));$('xWrap').scrollIntoView({block:'nearest',behavior:'smooth'})})}
+
+/* ---------- Sex, education & income tab: the typical person, sex and age, education and income, a county map, religion ----------
+   S vectors (scripts/build_social.py): [men, women, men by age x18, women by age x18, median age, education x6 (25+),
+   households by income x16, median household income, race and Hispanic origin x6] */
+let SO=null,SOC=null;
+const so={p:localStorage.wacSP||'us',a:localStorage.wacSA||'',m:localStorage.wacSM||'inc',r:localStorage.wacSR||'Christian'};
+const SX={am:2,af:20,ma:38,edu:39,inc:45,mi:61,race:62};
+const EDU_L=['Less than high school','High school or GED','Some college, no degree','Associate’s degree','Bachelor’s degree','Graduate degree'];
+const INC_G=[[0,1,2,3],[4,5,6,7,8],[9,10],[11],[12,13],[14],[15]],INC_L=['Under $25k','$25–50k','$50–75k','$75–100k','$100–150k','$150–200k','$200k or more'];
+const AGE_G=[[0,1,2,3],[4,5,6],[7,8,9],[10,11,12],[13,14,15,16,17]],AGE_L=['Under 20','20–34','35–49','50–64','65 and older'];
+const RACE_L=['White','Black','Hispanic or Latino','Asian or Pacific Islander','American Indian or Alaska Native','Other or two or more races'];
+const RACE_ADJ=['white','Black','Hispanic','Asian or Pacific Islander','Native American','multiracial'];
+const usd0=v=>v==null?'–':'$'+fmt(Math.round(v/1000)*1000);
+const sumI=(a,ix)=>ix.reduce((s,i)=>s+(a[i]||0),0);
+const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=3`).then(d=>(XAC[m]=d));
+const metroSt=i=>H.metros[i].c[0].slice(0,2);
+
+function loadSoc(){if(SO){drawSoc();return}$('soSub').textContent='Loading…';
+  const go=()=>Promise.all([d3.json('social.json'),d3.json('social_cty.json')]).then(([a,b])=>{SO=a;SOC=b;SOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupSoc();drawSoc()})
+    .catch(()=>{$('soSub').textContent='The data couldn’t be loaded.'});
+  if(H&&H.paths)go();else{const t=setInterval(()=>{if(H&&H.paths){clearInterval(t);go()}},200)}}
+function setupSoc(){
+  $('soP').innerHTML=`<option value="us">United States</option><optgroup label="States">${F.states.map((n,i)=>`<option value="s:${i}">${n}</option>`).join('')}</optgroup><optgroup label="Metro areas">${H.metros.map((m,i)=>[m.n,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,i])=>`<option value="m:${i}">${n}</option>`).join('')}</optgroup>`;
+  $('soP').onchange=e=>{so.p=e.target.value;so.a='';soSave();drawSoc()};
+  $('soA').onchange=e=>{so.a=e.target.value;soSave();drawSoc()};
+  $('soM').innerHTML=Object.entries(SOM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('soM').onchange=e=>{so.m=e.target.value;soSave();drawSoMap()};
+  const fam=SO.rel.us.flatMap(t=>[t[0],...t[2].map(f=>f[0])]);
+  $('soR').innerHTML=SO.rel.us.map(t=>`<optgroup label="${t[0]}"><option value="${t[0]}">${t[0]} (all)</option>${t[2].map(f=>`<option value="${f[0]}">${f[0]}</option>`).join('')}</optgroup>`).join('');
+  if(!fam.includes(so.r))so.r='Christian';$('soR').onchange=e=>{so.r=e.target.value;soSave();drawSoRel()};
+  addEventListener('resize',()=>{if(!$('tabSoc').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
+const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.wacSM=so.m;localStorage.wacSR=so.r};
+
+// the place picked: {name, S, R (religion), rn (where the religion figures come from), st (state FIPS), cty (county FIPS list)}
+function soPlace(){const p=so.p;
+  if(p.startsWith('s:')){const i=+p.slice(2),f=SFIPS[i];return{name:F.states[i],S:SO.st[f],R:SO.rel.st[f],st:f,cty:SOC.f.filter(c=>c.slice(0,2)===f)}}
+  if(p.startsWith('c:')){const f=p.slice(2),hp=H.paths.find(q=>q.id===f);return{name:`${hp?hp.name:f} County, ${sAb(f)}`,S:SOC.s[SOC.ix[f]],R:SO.rel.st[f.slice(0,2)],rn:`${F.states[SFIPS.indexOf(f.slice(0,2))]} as a whole`,st:f.slice(0,2),cty:[f]}}
+  if(p.startsWith('m:')){const i=+p.slice(2),m=H.metros[i],f=metroSt(i),mr=SO.rel.mt[i];
+    const base={name:m.n,S:SO.mt[i],R:mr||SO.rel.st[f],rn:mr?null:`${F.states[SFIPS.indexOf(f)]} as a whole (Pew doesn’t report this metro area)`,st:f,cty:m.c};
+    const A=XAC[i];if(!so.a||!A)return base;
+    const [k,j]=[so.a[0],+so.a.slice(2)];const e=k==='c'?A.city[j]:A.a[j];if(!e)return base;
+    const nm=k==='c'?e[0]:e[0],S=k==='c'?e[1]:e[7],nb=k==='a'&&e[1]===1;
+    return{name:nb?`${nm}, ${e[2]}`:nm,S,R:base.R,rn:mr?`the ${m.n.split(',')[0]} metro area as a whole`:base.rn.replace(' (Pew doesn’t report this metro area)',''),st:f,cty:[],nb}}
+  return{name:'the United States',S:SO.us,R:SO.rel.us,cty:null}}
+
+function drawSoc(){if(!SO)return;const v=so.p;$('soP').value=v;
+  const m=v.startsWith('m:')?+v.slice(2):null;$('soAW').hidden=m==null;
+  if(m!=null){if(!XAC[m]){$('soA').innerHTML='<option value="">Loading…</option>';getAreas(m).then(()=>{if(so.p===v)drawSoc()}).catch(()=>{});}
+    else{const A=XAC[m],nb=A.a.map((a,j)=>[a,j]).filter(([a])=>a[1]===1).sort((x,y)=>x[0][0].localeCompare(y[0][0])),ct=A.a.map((a,j)=>[a,j]).filter(([a])=>a[1]===0).sort((x,y)=>y[0][7][0]+y[0][7][1]-x[0][7][0]-x[0][7][1]);
+      $('soA').innerHTML='<option value="">The whole metro area</option>'+(A.city.length?`<optgroup label="Cities split into neighborhoods">${A.city.map((c,j)=>`<option value="c:${j}">${c[0]} (whole city)</option>`).join('')}</optgroup>`:'')+
+        (nb.length?`<optgroup label="Neighborhoods of ${nb[0][0][2]}">${nb.map(([a,j])=>`<option value="a:${j}">${a[0]}</option>`).join('')}</optgroup>`:'')+
+        `<optgroup label="Cities and towns (10,000+ people)">${ct.map(([a,j])=>`<option value="a:${j}">${a[0]}</option>`).join('')}</optgroup>`;
+      $('soA').value=so.a;if($('soA').value!==so.a){so.a='';$('soA').value=''}}}
+  if(v.startsWith('c:')&&!$('soP').value){const o=document.createElement('option');o.value=v;o.textContent=soPlace().name;$('soP').prepend(o);$('soP').value=v}
+  drawTypical();drawPyramid();drawEduInc();drawSoMap();drawSoRel()}
+
+/* the typical person: the most common sex and race group, the median age, the middle adult's schooling,
+   the median household income and the largest religious group, each with its whole breakdown */
+function typical(S,R){const t=S[0]+S[1],race=S.slice(SX.race,SX.race+6),edu=S.slice(SX.edu,SX.edu+6),et=d3.sum(edu);
+  let ri=d3.maxIndex(race),e=0,run=0;for(;e<6;e++){run+=edu[e];if(run>=et/2)break}
+  let rel=null;if(R&&R.length){const tr=R.reduce((a,b)=>b[1]>a[1]?b:a),fm=tr[2].length?tr[2].reduce((a,b)=>b[1]>a[1]?b:a):null;rel={tr,fm}}
+  return{women:S[1]>=S[0],sexP:Math.max(S[0],S[1])/t,age:S[SX.ma],ri,rp:race[ri]/d3.sum(race),e,inc:S[SX.mi],rel}}
+function drawTypical(){const P=soPlace(),S=P.S;if(!S||!(S[0]+S[1])){$('soTyp').innerHTML='<div class="empty">No figures for this place</div>';return}
+  const T=typical(S,P.R),who=T.women?'woman':'man',age=T.age!=null?Math.round(T.age):null;
+  $('soSub').textContent=`${P.name[0].toUpperCase()+P.name.slice(1)}: ${fmt(S[0]+S[1])} people, American Community Survey 2020–2024.`;
+  const EP=['who didn’t finish high school','with a high school diploma','who went to college but has no degree','with an associate’s degree','with a bachelor’s degree','with a graduate degree'];
+  const relTxt=T.rel?(T.rel.tr[0]==='No religion'?`has no religion (${T.rel.fm?T.rel.fm[0].toLowerCase():'unaffiliated'})`:T.rel.tr[0]==='Christian'?`is Christian${T.rel.fm?`, most likely ${T.rel.fm[0].replace('Latter-day Saint (Mormon)','Latter-day Saint')}`:''}`:`follows another religion${T.rel.fm?`, most likely ${T.rel.fm[0]}`:''}`):null;
+  const fig=`<svg viewBox="0 0 120 170" width="120" height="170" aria-hidden="true" style="flex:none;width:120px;height:170px"><circle cx="60" cy="38" r="26" fill="${css(XC[T.ri])}"/>`+
+    (T.women?`<path d="M60 70c-26 0-40 18-44 46l-6 44h100l-6-44c-4-28-18-46-44-46z" fill="${css(XC[T.ri])}" opacity=".85"/>`:`<path d="M60 70c-28 0-42 16-42 44v56h84v-56c0-28-14-44-42-44z" fill="${css(XC[T.ri])}" opacity=".85"/>`)+`</svg>`;
+  const rows=[
+    ['Sex',T.women?'Woman':'Man',[['Men',S[0],'--s3'],['Women',S[1],'--s5']],T.women?1:0],
+    ['Age',age!=null?`${age} (the median)`:'–',AGE_G.map((g,k)=>[AGE_L[k],sumI(S,g.map(i=>SX.am+i))+sumI(S,g.map(i=>SX.af+i)),null]),AGE_G.findIndex(g=>age!=null&&age>=5*g[0]&&age<5*g[g.length-1]+5)],
+    ['Race and Hispanic origin',RACE_L[T.ri],RACE_L.map((l,k)=>[l,S[SX.race+k],XC[k]]),T.ri],
+    ['Schooling (25 and older)',EDU_L[T.e]+' (the middle adult)',EDU_L.map((l,k)=>[l,S[SX.edu+k],null]),T.e],
+    ['Household income',T.inc!=null?`${usd0(T.inc)} a year (the median)`:'–',INC_G.map((g,k)=>[INC_L[k],sumI(S,g.map(i=>SX.inc+i)),null]),INC_G.findIndex(g=>T.inc!=null&&T.inc>=[0,10,15,20,25,30,35,40,45,50,60,75,100,125,150,200][g[0]]*1000&&(g[g.length-1]===15||T.inc<[10,15,20,25,30,35,40,45,50,60,75,100,125,150,200,1e9][g[g.length-1]]*1000))]];
+  if(P.R&&P.R.length){const fl=[];P.R.forEach((t,ti)=>t[2].forEach((f,fi)=>fl.push([f[0],f[1],ti,fi,t[0]])));
+    rows.push(['Religion (adults)',T.rel.tr[0]+(T.rel.fm?` · ${T.rel.fm[0]}`:''),fl.map(f=>[f[0],f[1],null,f[2],f[3],f[4]]),fl.findIndex(f=>T.rel.fm&&f[0]===T.rel.fm[0])])}
+  $('soTyp').innerHTML=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px">${fig}<div style="flex:1;min-width:240px"><div style="font-size:13px;color:var(--mute)">The typical person in ${P.name}</div>
+    <div style="font-size:24px;font-weight:700;line-height:1.25;margin:2px 0 6px">A ${age!=null?age+'-year-old ':''}${RACE_ADJ[T.ri]} ${who}</div>
+    <div style="font-size:15.5px">${EP[T.e]}, in a household making about ${usd0(T.inc)} a year${relTxt?`, who ${relTxt}`:''}.</div></div></div><div id="soRows"></div>`;
+  const W=Math.max(280,$('soTyp').clientWidth||800),seq=d3.interpolateRgb(css('--seq0'),css('--seq1'));
+  const box=d3.select('#soRows');
+  for(const [lab,val,segs,hi] of rows){const tot=d3.sum(segs,s=>s[1])||1,n=segs.length;
+    const row=box.append('div').style('margin','0 0 12px');
+    row.append('div').style('display','flex').style('justify-content','space-between').style('gap','10px').style('font-size','13.5px').html(`<span style="color:var(--mute)">${lab}</span><b style="text-align:right">${val}</b>`);
+    const svg=row.append('svg').attr('viewBox',`0 0 ${W} 30`).style('height','30px');let x=0;
+    const relCol=s=>{const base=css(['--s1','--s7','--other'][s[3]]||'--other');return d3.interpolateRgb(base,css('--surface'))(Math.min(.65,s[4]*.13))};
+    segs.forEach((s,k)=>{const w=s[1]/tot*W,c=s.length>3?relCol(s):s[2]?css(s[2]):seq(.15+.85*k/Math.max(1,n-1));
+      const g=svg.append('g').style('cursor','default');
+      g.append('rect').attr('x',x).attr('y',k===hi?1:5).attr('width',Math.max(0,w-1)).attr('height',k===hi?28:20).attr('fill',c).attr('stroke',k===hi?css('--ink'):'none').attr('stroke-width',2);
+      const sh=s[1]/tot,txt=`${s[0]} ${d3.format('.0%')(sh)}`;
+      if(w>txt.length*6.6+8)g.append('text').attr('x',x+5).attr('y',19.5).attr('font-size',12).attr('fill',d3.hsl(c).l>.55?'#191919':'#fff').text(txt);
+      else if(w>30)g.append('text').attr('x',x+4).attr('y',19.5).attr('font-size',11.5).attr('fill',d3.hsl(c).l>.55?'#191919':'#fff').text(d3.format('.0%')(sh));
+      g.on('mousemove',e=>showTip(e,`<b>${s[0]}</b>${s.length>5?`<br><span class="m">${s[5]}</span>`:''}<br>${p1(sh)}${s.length>3?' of adults':''}${k===hi?'<br><span class="m">the typical person’s group</span>':''}`)).on('mouseleave',hideTip);x+=w})}
+  $('soTNote').textContent=`“Typical” takes each trait on its own: the more common sex, the median age, the largest race or Hispanic-origin group, the schooling of the middle adult 25 and older, the median household income and the largest religious group. Few real people match every one. Sex, age, race, schooling and income: Census Bureau, American Community Survey 2020–2024 5-year estimates${P.nb?'; a neighborhood’s figures are estimated from the census block groups it covers, weighted by how much of each block group’s 2020 population lives inside it, and its medians are read off its age groups and income brackets':''}. Religion: Pew Research Center, 2023–24 Religious Landscape Study, adults, rounded to the nearest percent${P.rn?`; figures for ${P.rn}`:''}.`}
+
+/* sex and age: a population pyramid, with the U.S. as outlines */
+function drawPyramid(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,t=S[0]+S[1],ut=U[0]+U[1],us=so.p==='us';
+  const W=Math.max(300,$('soPyr').clientWidth||600),Hh=380,mg={t:8,r:10,b:26,l:10},mid=W/2,lw=44;
+  const m=S.slice(SX.am,SX.am+18).map(v=>v/t),f=S.slice(SX.af,SX.af+18).map(v=>v/t),um=U.slice(SX.am,SX.am+18).map(v=>v/ut),uf=U.slice(SX.af,SX.af+18).map(v=>v/ut);
+  const mx=d3.max([...m,...f,...um,...uf])*1.05,x=d3.scaleLinear().domain([0,mx]).range([0,mid-lw/2-mg.l]),y=d3.scaleBand().domain(d3.range(18)).range([Hh-mg.b,mg.t]).padding(.12);
+  const svg=d3.select('#soPyr').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  const lab=i=>i===17?'85+':`${5*i}–${5*i+4}`;
+  d3.range(18).forEach(i=>{const g=svg.append('g');
+    g.append('rect').attr('x',mid-lw/2-x(m[i])).attr('y',y(i)).attr('width',x(m[i])).attr('height',y.bandwidth()).attr('fill',css('--s3')).attr('opacity',.85);
+    g.append('rect').attr('x',mid+lw/2).attr('y',y(i)).attr('width',x(f[i])).attr('height',y.bandwidth()).attr('fill',css('--s5')).attr('opacity',.85);
+    if(!us){for(const [v,sgn] of [[um[i],-1],[uf[i],1]])g.append('line').attr('x1',mid+sgn*(lw/2+x(v))).attr('x2',mid+sgn*(lw/2+x(v))).attr('y1',y(i)-1).attr('y2',y(i)+y.bandwidth()+1).attr('stroke',css('--ink')).attr('stroke-width',1.6)}
+    g.append('text').attr('x',mid).attr('y',y(i)+y.bandwidth()/2+4).attr('text-anchor','middle').attr('font-size',11).attr('fill',css('--mute')).text(lab(i));
+    g.append('rect').attr('x',0).attr('y',y(i)).attr('width',W).attr('height',y.bandwidth()).attr('fill','transparent')
+      .on('mousemove',e=>showTip(e,`<b>Ages ${lab(i)}</b><br>Men: ${fmt(S[SX.am+i])} (${p1(m[i])} of everyone)<br>Women: ${fmt(S[SX.af+i])} (${p1(f[i])})${us?'':`<br><span class="m">U.S.: men ${p1(um[i])}, women ${p1(uf[i])}</span>`}`)).on('mouseleave',hideTip)});
+  svg.append('text').attr('x',mid-lw/2-4).attr('y',Hh-6).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(`Men ${p1(S[0]/t)}`);
+  svg.append('text').attr('x',mid+lw/2+4).attr('y',Hh-6).attr('font-size',12.5).attr('fill',css('--ink')).text(`Women ${p1(S[1]/t)}`);
+  $('soPyrH').textContent=`Sex and age: ${P.name}`;
+  $('soPyrS').textContent=`Median age ${S[SX.ma]??'–'}${us?'':` (U.S. ${U[SX.ma]})`}; ${Math.round(S[0]/S[1]*100)} men for every 100 women${us?'':` (U.S. ${Math.round(U[0]/U[1]*100)})`}; ${p1(sumI(S,[...[13,14,15,16,17].map(i=>SX.am+i),...[13,14,15,16,17].map(i=>SX.af+i)])/t)} are 65 or older.${us?'':' Black lines: the U.S.'}`}
+
+/* education and income for the place against the U.S., and every county's degrees against its income */
+function bars(id,labels,vals,uvals,fmtV){const W=Math.max(260,$(id).clientWidth||400),n=labels.length,rh=26,Hh=n*rh+6,lw=Math.min(W*.5,d3.max(labels,l=>l.length)*6.7+12);
+  const mx=d3.max([...vals,...(uvals||[])])*1.08,x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-44]);
+  const svg=d3.select('#'+id).attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  labels.forEach((l,i)=>{const y=3+i*rh,g=svg.append('g');
+    g.append('text').attr('x',lw-8).attr('y',y+15).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(l);
+    g.append('rect').attr('x',lw).attr('y',y+3).attr('width',x(vals[i])).attr('height',rh-8).attr('fill',css('--s1')).attr('opacity',.85);
+    if(uvals)g.append('line').attr('x1',lw+x(uvals[i])).attr('x2',lw+x(uvals[i])).attr('y1',y).attr('y2',y+rh-2).attr('stroke',css('--ink')).attr('stroke-width',1.8);
+    g.append('text').attr('x',lw+x(vals[i])+5).attr('y',y+15).attr('font-size',12).attr('fill',css('--mute')).text(fmtV(vals[i]));
+    g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill','transparent').on('mousemove',e=>showTip(e,`<b>${l}</b><br>${p1(vals[i])}${uvals?`<br><span class="m">U.S.: ${p1(uvals[i])}</span>`:''}`)).on('mouseleave',hideTip)})}
+function drawEduInc(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,us=so.p==='us';
+  const ed=S.slice(SX.edu,SX.edu+6),et=d3.sum(ed)||1,ued=U.slice(SX.edu,SX.edu+6),uet=d3.sum(ued);
+  const inc=INC_G.map(g=>sumI(S,g.map(i=>SX.inc+i))),it=d3.sum(inc)||1,uinc=INC_G.map(g=>sumI(U,g.map(i=>SX.inc+i))),uit=d3.sum(uinc);
+  bars('soEdu',EDU_L,ed.map(v=>v/et),us?null:ued.map(v=>v/uet),d3.format('.0%'));bars('soInc',INC_L,inc.map(v=>v/it),us?null:uinc.map(v=>v/uit),d3.format('.0%'));
+  const ba=(ed[4]+ed[5])/et;$('soEIH').textContent=`Education and income: ${P.name}`;
+  $('soEIS').textContent=`${p1(ba)} of adults 25 and older have a bachelor’s degree or more${us?'':` (U.S. ${p1((ued[4]+ued[5])/uet)})`}; median household income ${usd0(S[SX.mi])}${us?'':` (U.S. ${usd0(U[SX.mi])})`}.${us?'':' Black lines: the U.S.'}`;
+  // scatter: every county
+  const W=Math.max(300,$('soSc').clientWidth||800),Hh=340,mg={t:10,r:14,b:38,l:62};
+  const D=SOC.f.map((f,i)=>{const s=SOC.s[i],e=s.slice(SX.edu,SX.edu+6),t=d3.sum(e);return t&&s[SX.mi]?{f,x:(e[4]+e[5])/t,y:s[SX.mi],p:s[0]+s[1]}:null}).filter(Boolean);
+  const x=d3.scaleLinear().domain([0,d3.max(D,d=>d.x)*1.02]).range([mg.l,W-mg.r]).nice(),y=d3.scaleLog().domain(d3.extent(D,d=>d.y)).range([Hh-mg.b,mg.t]),yt=[20e3,30e3,50e3,75e3,100e3,150e3,200e3].filter(v=>v>=y.domain()[0]&&v<=y.domain()[1]);
+  const r=d3.scaleSqrt().domain([0,1e7]).range([1.2,16]),sel=new Set(P.cty||[]);
+  const svg=d3.select('#soSc').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  svg.append('g').attr('class','gl').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(Hh-mg.t-mg.b)).tickFormat(''));
+  svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+  const hl=sel.size&&so.p!=='us';
+  svg.append('g').selectAll('circle').data(D.slice().sort((a,b)=>sel.has(a.f)-sel.has(b.f)||b.p-a.p)).join('circle').attr('cx',d=>x(d.x)).attr('cy',d=>y(d.y)).attr('r',d=>r(d.p))
+    .attr('fill',d=>hl&&sel.has(d.f)?css('--s2'):css('--s1')).attr('fill-opacity',d=>hl?(sel.has(d.f)?.85:.12):.35).attr('stroke',d=>hl&&sel.has(d.f)?css('--ink'):'none').attr('stroke-width',.6)
+    .on('mousemove',(e,d)=>{const hp=H.paths.find(q=>q.id===d.f);showTip(e,`<b>${hp?hp.name:d.f}, ${sAb(d.f)}</b><br>${fmt(d.p)} people<br>Bachelor’s or more: ${p1(d.x)}<br>Median household income: ${usd0(d.y)}<br><span class="m">Click to pick this county</span>`)}).on('mouseleave',hideTip)
+    .on('click',(e,d)=>{so.p='c:'+d.f;so.a='';soSave();drawSoc()}).style('cursor','pointer');
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.0%')));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickFormat(v=>'$'+d3.format('~s')(v)));
+  svg.append('text').attr('x',W-mg.r).attr('y',Hh-4).attr('text-anchor','end').attr('font-size',12).attr('fill',css('--mute')).text('Adults 25+ with a bachelor’s degree or more →');
+  svg.append('text').attr('x',mg.l+4).attr('y',mg.t+12).attr('font-size',12).attr('fill',css('--mute')).text('↑ Median household income');
+  const wx=d3.mean(D,d=>d.x),wy=d3.mean(D,d=>Math.log(d.y)),cv=d3.sum(D,d=>(d.x-wx)*(Math.log(d.y)-wy)),rr=cv/Math.sqrt(d3.sum(D,d=>(d.x-wx)**2)*d3.sum(D,d=>(Math.log(d.y)-wy)**2));
+  $('soScN').textContent=`Each circle is a county, sized by its population${hl?`; ${P.name}’s ${sel.size===1?'county is':'counties are'} in orange`:''}. Across counties, the share with a degree and the (log of) median income go together: correlation ${rr.toFixed(2)}. Click a county to make it the place above.`}
+
+/* a county map of one measure */
+const SOM={inc:{l:'Median household income',v:s=>s[SX.mi],f:usd0},ba:{l:'Bachelor’s degree or more (25+)',v:s=>{const e=s.slice(SX.edu,SX.edu+6),t=d3.sum(e);return t?(e[4]+e[5])/t:null},f:p1},
+  grad:{l:'Graduate degree (25+)',v:s=>{const e=s.slice(SX.edu,SX.edu+6),t=d3.sum(e);return t?e[5]/t:null},f:p1},
+  nohs:{l:'No high school diploma (25+)',v:s=>{const e=s.slice(SX.edu,SX.edu+6),t=d3.sum(e);return t?e[0]/t:null},f:p1},
+  rich:{l:'Households making $200k or more',v:s=>{const t=sumI(s,d3.range(16).map(i=>SX.inc+i));return t?s[SX.inc+15]/t:null},f:p1},
+  poor:{l:'Households making under $25k',v:s=>{const t=sumI(s,d3.range(16).map(i=>SX.inc+i));return t?sumI(s,[0,1,2,3].map(i=>SX.inc+i))/t:null},f:p1},
+  age:{l:'Median age',v:s=>s[SX.ma],f:v=>v==null?'–':v.toFixed(1)},
+  men:{l:'Men per 100 women',v:s=>s[1]?s[0]/s[1]*100:null,f:v=>v==null?'–':Math.round(v)}};
+function drawSoMap(){if(!SO)return;const M=SOM[so.m];$('soM').value=so.m;
+  const vals=SOC.s.map(M.v),ok=vals.filter(v=>v!=null).sort(d3.ascending),lo=d3.quantile(ok,.03),hi=d3.quantile(ok,.97);
+  const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]).clamp(true);
+  ramp('soRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),M.f(lo)+' or less',M.f(hi)+' or more');
+  const svg=d3.select('#soMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();const sel=new Set(soPlace().cty||[]);
+  svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('fill',p=>{const i=SOC.ix[p.id],v=i==null?null:vals[i];return v==null?css('--mid'):col(v)})
+    .attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
+    .on('mousemove',(e,p)=>{const i=SOC.ix[p.id],s=i==null?null:SOC.s[i];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>${s?`${M.l}: ${M.f(vals[i])}<br>${fmt(s[0]+s[1])} people<br><span class="m">Click for its typical person</span>`:'No figure'}`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+    .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)})
+    .on('click',(e,p)=>{if(SOC.ix[p.id]==null)return;so.p='c:'+p.id;so.a='';soSave();drawSoc();$('soCard').scrollIntoView({behavior:'smooth'})});
+  svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
+  if(sel.size&&so.p!=='us')svg.append('g').selectAll('path').data(H.paths.filter(p=>sel.has(p.id))).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.6).style('pointer-events','none')}
+
+/* religion: a state map of one group, and the place's whole mix */
+const relVal=(R,k)=>{if(!R)return null;for(const t of R){if(t[0]===k)return t[1];for(const f of t[2])if(f[0]===k)return f[1]}return null};
+function drawSoRel(){if(!SO)return;$('soR').value=so.r;const k=so.r,vals=SFIPS.map(f=>relVal(SO.rel.st[f],k)),ok=vals.filter(v=>v!=null);
+  const hi=Math.max(1,d3.max(ok)),col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);
+  ramp('soRRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',hi+'%');
+  mapSvg('soRMap',i=>vals[i]==null?css('--mid'):col(vals[i]),i=>`<b>${F.states[i]}</b><br>${k}: ${vals[i]==null?'–':vals[i]+'%'} of adults<br><span class="m">U.S.: ${relVal(SO.rel.us,k)}%</span>`,i=>{so.p='s:'+i;so.a='';st.s=i;save();soSave();drawSoc()});
+  const P=soPlace(),R=P.R,si=SFIPS.indexOf(P.st);   // outline the place's state, not the People tab's
+  d3.selectAll('#soRMap path').classed('sel',p=>p.i===si);d3.select('#soRMap .sel').raise();$('soRH').textContent=`Religion: ${P.name}`;
+  if(!R){$('soRBars').innerHTML='';return}
+  const lab=[],v=[],u=[];for(const t of R){lab.push(t[0]+' (all)');v.push(t[1]/100);u.push(relVal(SO.rel.us,t[0])/100);for(const f of t[2]){lab.push('  '+f[0]);v.push(f[1]/100);u.push((relVal(SO.rel.us,f[0])||0)/100)}}
+  bars('soRBars',lab.map(l=>l.trim()),v,so.p==='us'?null:u,d3.format('.0%'));
+  d3.selectAll('#soRBars text').filter(function(){return/\(all\)$/.test(this.textContent)}).attr('font-weight',700);
+  $('soRS').textContent=`Pew Research Center, 2023–24 Religious Landscape Study: adults, rounded to the nearest percent${P.rn?`; these are the figures for ${P.rn}`:''}. The Census Bureau doesn’t ask about religion.`}
 </script>
 </body>
 </html>

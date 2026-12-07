@@ -32,6 +32,13 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   optional layer of cities, towns and neighborhoods (click one, or a row of its table, for its numbers); and,
   for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
   groups, each mappable by state.
+- **Sex, education & income** (fourth tab, `#social`): the typical person in the U.S., any state, metro area or county,
+  or any city, town or neighborhood in the neighborhoods-and-cities layer. That's the more common sex, the median
+  age, the largest race or Hispanic-origin group, the middle adult's schooling, the median household income and the
+  largest religious group, each shown with its full breakdown. Also: a population pyramid against the U.S.,
+  schooling and household income against the U.S., every county's degrees plotted against its income, a county map of
+  eight measures (click a county to pick it), and a state map of any religious group alongside the place's whole
+  religious mix.
 
 ## Data
 
@@ -102,6 +109,18 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   (neighborhoods), Denver (statistical neighborhoods), San Diego (community planning areas), Portland (neighborhood
   association boundaries, where a few shared areas count toward one neighborhood only), Pittsburgh (neighborhoods) and
   Austin (neighborhood planning areas).
+- Sex, education and income (`social.json`, `social_cty.json`, built by `scripts/build_social.py <folder of downloads>
+  <folder of Pew pages> history.json .`): Census Bureau American Community Survey 2020–2024 5-year estimates, from the
+  table-based summary files (tables B01001 sex by age, B01002 median age, B15003 educational attainment, B19001 and
+  B19013 household income, B03002 Hispanic or Latino origin by race) for the U.S., states, counties (Connecticut's old
+  counties summed from its towns) and metro areas (summed from their counties, with medians read off the age groups and
+  income brackets). `scripts/build_areas.py` adds the same figures to each city and town (its published place figures)
+  and each neighborhood (block groups weighted by the share of their 2020 population inside it). Only published
+  totals are used, never microdata.
+- Religion: Pew Research Center, [2023–24 Religious Landscape Study](https://www.pewresearch.org/religious-landscape-study/),
+  adults, for the U.S., every state and the 34 metro areas Pew reports. The published percentages are taken from each
+  state and metro page. Counties, cities and neighborhoods show their metro's figures, or else their state's. The Census
+  Bureau doesn't ask about religion.
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
