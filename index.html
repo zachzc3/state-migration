@@ -48,6 +48,10 @@ tr[data-s]{cursor:pointer}
 .band-l{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;pointer-events:none}.band-l.big{font-size:20px}.band-v{font-size:12px;fill:var(--ink);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px;pointer-events:none}.rg-l{font-size:64px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;pointer-events:none}.bwrap{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:start}@media(max-width:820px){.bwrap{grid-template-columns:1fr}}
 .play{font:inherit;font-size:14px;width:38px;height:36px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
 input[type=range]{accent-color:var(--ink)}
+.pane{display:grid;gap:20px}.pane>*{min-width:0}.ctl>div{min-width:0;max-width:100%}select{max-width:100%}
+.tabs{max-width:1100px;margin:6px auto 0;padding:0 20px;display:flex;gap:4px;border-bottom:1px solid var(--axis)}
+.tabs button{font:inherit;font-size:15px;border:0;background:none;color:var(--mute);padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:650;border-bottom-color:var(--ink)}
 .empty{padding:30px;text-align:center;color:var(--mute);border:1px dashed var(--axis);border-radius:10px}
 a{color:var(--s1)}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:13px}
@@ -58,7 +62,9 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h1>Where Americans come from</h1>
   <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button></nav>
 <main>
+<div class="pane" id="tabPeople">
 <section class="card" id="bCard">
   <h2 id="bH">Where people in each state were born</h2>
   <p class="sub" id="bSub"></p>
@@ -84,6 +90,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
     <div><label>Show</label><div class="seg" id="mMode"><button data-v="in">Came from</button><button data-v="out">Went to</button><button data-v="net">Net</button></div></div>
     <div><label for="mA">From</label><select id="mA"></select></div>
     <div><label for="mB">To</label><select id="mB"></select></div>
+    <div><label>Play the years</label><button class="play" id="mPlay" aria-label="Play the years">▶</button></div>
   </div>
   <div class="two"><div><svg id="mMap"></svg><div class="ramp" id="mRamp"></div></div><div><table id="mTbl"></table></div></div>
   <h3 style="font-size:15px;margin:18px 0 0" id="mTH"></h3>
@@ -99,6 +106,36 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="two" id="nMapW"><div><svg id="nMap"></svg><div class="ramp" id="nRamp"></div></div><div style="max-height:520px;overflow:auto"><table id="nTbl"></table></div></div>
   <div id="nTime" hidden><svg id="nTSvg"></svg><div class="ramp" id="nTRamp"></div><p class="note" id="nTNote"></p></div>
 </section>
+</div>
+<div class="pane" id="tabEcon" hidden>
+<section class="card" id="eCard">
+  <h2>State economies</h2>
+  <p class="sub" id="eSub">Loading…</p>
+  <div id="eBody">
+  <div class="ctl"><div><label for="eM">Measure</label><select id="eM"></select></div>
+    <div><label for="eYR">Year</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="ePlay" aria-label="Play the years">▶</button><input type="range" id="eYR" min="0" step="1" style="width:min(360px,50vw)" aria-label="Year"><b id="eYL" style="font-size:20px;font-variant-numeric:tabular-nums"></b></div></div></div>
+  <div class="two"><div><svg id="eMap"></svg><div class="ramp" id="eRamp"></div><p class="note" id="eNote"></p></div><div style="max-height:520px;overflow:auto"><table id="eTbl"></table></div></div>
+  </div>
+</section>
+<section class="card">
+  <h2 id="eSH"></h2>
+  <div class="ctl"><div><label for="eSt">State</label><select id="eSt"></select></div></div>
+  <p class="sub">Each gray line is another state: hover one to name it, tap it to switch. The thin vertical line is the year picked above.</p>
+  <svg id="eLine"></svg>
+  <h3 id="eIH" style="font-size:15px;margin:20px 0 6px"></h3>
+  <svg id="eInd"></svg>
+</section>
+<section class="card">
+  <h2>Metro economies</h2>
+  <p class="sub" id="eMSub"></p>
+  <div class="ctl"><div><label for="eMY">Year</label><select id="eMY"></select></div>
+    <div><label for="eOnly">Filter</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="eOnly"><span id="eOnlyL"></span></label></div></div>
+  <div style="max-height:480px;overflow:auto"><table id="eMTbl"></table></div>
+  <div class="ctl" style="margin-top:20px"><div><label for="eMC">Chart a metro area</label><select id="eMC"></select></div></div>
+  <h3 id="eMLH" style="font-size:15px;margin:4px 0 0"></h3><div class="legend" id="eMLeg"></div><svg id="eMLine"></svg>
+  <p class="note">Income and GDP are in dollars of each year; “vs. U.S.” and the chart compare with the U.S. average that year, and growth is after inflation. Connecticut’s metro areas stop in 2023: from 2024 on, BEA reports Connecticut by its new planning regions rather than counties.</p>
+</section>
+</div>
 </main>
 <footer id="foot"></footer>
 <div class="tip" id="tip"></div>
@@ -127,14 +164,15 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('mB').onchange=e=>{stopNPlay();st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
   $('bGrp').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.grp=x.dataset.v;save();all()};
-  $('nPlay').onclick=nPlay;
+  $('nPlay').onclick=()=>nPlay('nPlay');$('mPlay').onclick=()=>nPlay('mPlay');
   $('nView').onclick=e=>{const x=e.target.closest('button');if(!x)return;stopNPlay();st.nv=x.dataset.v;localStorage.wacNV=st.nv;drawNation()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
-  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
-  all();addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
+  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Economy: U.S. Bureau of Economic Analysis, <a href="https://apps.bea.gov/regional/downloadzip.htm">regional data</a> (state GDP 1997–2025 and by industry; state personal income and population 1929–2025; county GDP 2001–2025 and personal income 1969–2025, summed into metro areas). Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
+  all();$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)};addEventListener('hashchange',()=>showTab(location.hash==='#economy'?'econ':'people'));showTab(location.hash==='#economy'?'econ':'people');
+  addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawMoves();drawNation()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -203,9 +241,9 @@ function drawNation(){$('nYL').textContent=span();for(const x of $('nView').chil
 
 /* the same net moves, every year at once: one row per state, one column per survey year */
 const NT={};let nTimer=null;
-function stopNPlay(){clearInterval(nTimer);nTimer=null;$('nPlay').textContent='▶';$('nPlay').setAttribute('aria-label','Play the years')}
-function nPlay(){if(nTimer){stopNPlay();return}const yl=F.yl;let k=st.a===st.b?yl.indexOf(st.a):-1;if(k<0||k>=yl.length-1)k=-1;
-  $('nPlay').textContent='❚❚';$('nPlay').setAttribute('aria-label','Pause');
+function stopNPlay(){clearInterval(nTimer);nTimer=null;for(const b of ['nPlay','mPlay']){$(b).textContent='▶';$(b).setAttribute('aria-label','Play the years')}}   // one timer for both play buttons
+function nPlay(btn){if(nTimer){stopNPlay();return}const yl=F.yl;let k=st.a===st.b?yl.indexOf(st.a):-1;if(k<0||k>=yl.length-1)k=-1;
+  $(btn).textContent='❚❚';$(btn).setAttribute('aria-label','Pause');
   const step=()=>{k++;st.a=st.b=yl[k];localStorage.wacA=st.a;localStorage.wacB=st.b;all();if(k>=yl.length-1)stopNPlay()};step();nTimer=setInterval(step,1200)}
 const popNear=(i,y)=>{let best=null,dy=1e9;for(const z of F.yl){const v=F.years[z].pop[i];if(v&&Math.abs(z-y)<dy){best=v;dy=Math.abs(z-y)}}return best};   // a few years lack population: use the nearest
 function yearRates(){if(NT.YR)return NT.YR;   // every state's in, out and net for each year (the data never changes: worked out once)
@@ -409,6 +447,119 @@ function drawLine(){if(!H)return;let c=null,m=null;
   $('hLNote').textContent=`City counts before 2000 are known here only when the city was among the 100 largest (gaps in the line). City limits change: annexations and mergers (Brooklyn into New York in 1898, Louisville with Jefferson County in 2003) show up as jumps. 2024 and 2025 are Census estimates.`;
   drawLineCursor()}
 function drawLineCursor(){if(!H||!H.lx)return;const X=H.lx(H.years[hs.i]);d3.select('#hLine .ycur').attr('x1',X).attr('x2',X)}
+
+/* ---- Economy tab: econ.json (scripts/build_econ.py, BEA) ---- */
+let E=null,eTimer=null;const es={m:localStorage.wacEM||'pcirel',y:+(localStorage.wacEY||0),my:+(localStorage.wacEMY||0),msort:localStorage.wacEMS||'gdp',mt:localStorage.wacEMT||'',only:false};
+const EM={pcirel:{l:'Income per person, compared with the U.S.',src:'i',div:100},pci:{l:'Income per person',src:'i'},gdppc:{l:'GDP per person',src:'g'},gdp:{l:'GDP (size of the economy)',src:'g'},growth:{l:'Real GDP growth from the year before',src:'g',div:0,first:1},share:{l:'Share of U.S. GDP',src:'g'}};
+const big=v=>v==null?'–':v>=1e12?`$${(v/1e12).toFixed(2)} trillion`:v>=1e9?`$${(v/1e9).toFixed(1)} billion`:`$${fmt(Math.round(v/1e6))} million`;
+const usd=v=>v==null?'–':'$'+fmt(Math.round(v));
+const eYears=m=>{const M=EM[m],ys=M.src==='i'?E.iy:E.gy;return ys.slice(M.first||0)};
+function eVal(A,m,y){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
+  const pc=X=>X.pi[k]==null||!X.pop[k]?null:X.pi[k]*1e6/X.pop[k];
+  switch(m){case 'pci':return pc(A);case 'pcirel':{const a=pc(A),u=pc(U);return a==null?null:a/u*100}
+    case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
+    case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
+const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
+function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';
+  if(location.hash!==(t==='econ'?'#economy':'')&&!(t==='people'&&!location.hash))history.replaceState(null,'',t==='econ'?'#economy':location.pathname+location.search);
+  if(t==='people'&&was)all();if(t==='econ'){if(nTimer)stopNPlay();if(!E)d3.json('econ.json').then(d=>{E=d;setupEcon();drawEcon()}).catch(()=>{$('eSub').textContent='';$('eBody').innerHTML='<div class="empty">The economic data couldn’t be loaded.</div>'});else drawEcon()}else stopEPlay()}
+function setupEcon(){$('eM').innerHTML=Object.entries(EM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
+  $('eM').onchange=e=>{es.m=e.target.value;localStorage.wacEM=es.m;stopEPlay();drawEcon()};
+  $('eYR').oninput=e=>{es.y=eYears(es.m)[+e.target.value];localStorage.wacEY=es.y;stopEPlay();drawEcon()};
+  $('ePlay').onclick=()=>{if(eTimer){stopEPlay();return}const ys=eYears(es.m);let k=ys.indexOf(es.y);if(k>=ys.length-1)k=-1;$('ePlay').textContent='❚❚';$('ePlay').setAttribute('aria-label','Pause');
+    const step=()=>{k++;es.y=ys[k];localStorage.wacEY=es.y;drawEcon();if(k>=ys.length-1)stopEPlay()};step();eTimer=setInterval(step,900)};
+  $('eSt').innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('eSt').onchange=e=>{st.s=+e.target.value;save();drawEcon()};
+  $('eMY').innerHTML=E.miy.slice().reverse().map(y=>`<option>${y}</option>`).join('');$('eMY').onchange=e=>{es.my=+e.target.value;localStorage.wacEMY=es.my;drawMetros()};
+  $('eOnly').onchange=e=>{es.only=e.target.checked;drawMetros()};
+  $('eMC').onchange=e=>{es.mt=e.target.value;localStorage.wacEMT=es.mt;drawMetroLine()};
+  $('eMC').innerHTML=E.m.map(m=>m.n).sort().map(n=>`<option>${n}</option>`).join('')}
+function stopEPlay(){clearInterval(eTimer);eTimer=null;if($('ePlay')){$('ePlay').textContent='▶';$('ePlay').setAttribute('aria-label','Play the years')}}
+function drawEcon(){if(!E)return;const m=es.m,M=EM[m],ys=eYears(m);if(!ys.includes(es.y))es.y=ys[ys.length-1];const y=es.y,s=st.s;
+  $('eM').value=m;$('eYR').max=ys.length-1;$('eYR').value=ys.indexOf(y);$('eYL').textContent=y;$('eSt').value=s;
+  const V=d3.range(51).map(i=>eVal(E.s[i],m,y)),u=eVal(E.us,m,y),ok=V.filter(v=>v!=null);
+  const rk=d3.range(51).filter(i=>V[i]!=null).sort((a,b)=>V[b]-V[a]),rank=i=>rk.indexOf(i)+1;
+  let col;if(M.div!=null){const lim=m==='growth'?8:60;col=v=>v==null?css('--grid'):v>=M.div?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,(v-M.div)/lim))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,(M.div-v)/lim)));
+    ramp('eRamp',[css('--red'),css('--mid'),css('--blue')],m==='growth'?'−8% or less':'40% of U.S. or less',m==='growth'?'+8% or more':'160% or more')}
+  else{const sc=(m==='gdp'||m==='share'?d3.scaleSequentialLog():d3.scaleSequential()).domain(d3.extent(ok)).interpolator(d3.interpolateRgb(css('--seq0'),css('--seq1')));col=v=>v==null?css('--grid'):sc(v);
+    ramp('eRamp',[css('--seq0'),css('--seq1')],eFmt(m,d3.min(ok)),eFmt(m,d3.max(ok)))}
+  const pick=i=>{st.s=i;save();drawEcon()};
+  mapSvg('eMap',i=>col(V[i]),i=>`<b>${F.states[i]}, ${y}</b><br>${M.l}: ${eFmt(m,V[i])}${V[i]!=null?` <span class="m">#${rank(i)} of 51</span>`:''}`,pick);
+  const hi=rk[0],lo=rk[rk.length-1];
+  $('eSub').textContent=`${y}. ${m==='pcirel'?`Personal income per person in the U.S.: ${usd(eVal(E.us,'pci',y))}.`:`United States: ${eFmt(m,u)}.`} Highest: ${F.states[hi]} (${eFmt(m,V[hi])}); lowest: ${F.states[lo]} (${eFmt(m,V[lo])}). Tap a state to look closer.`;
+  $('eTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">${m==='pcirel'?'% of U.S.':m==='growth'?'Growth':'Value'}</th>${m==='pcirel'?'<th class="n">Per person</th>':''}</tr></thead><tbody>`+
+    rk.map((i,k)=>`<tr data-s="${i}"${i===s?' style="font-weight:700"':''}><td>${k+1}</td><td>${F.states[i]}</td><td class="n">${eFmt(m,V[i])}</td>${m==='pcirel'?`<td class="n">${usd(eVal(E.s[i],'pci',y))}</td>`:''}</tr>`).join('')+'</tbody>';
+  $('eTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
+  $('eNote').textContent=(M.src==='i'?'Personal income: wages, business and farm income, investment income and government benefits, before taxes, divided by everyone living in the state; in dollars of each year. ':'GDP: the value of everything produced in the state; '+(m==='growth'?'growth is after inflation (chained 2017 dollars). ':'in dollars of each year. '))+(eTimer?'':'Press play to run through the years.');
+  drawEState();drawMetros()}
+/* one state over time: income per person vs. the U.S. (every state in gray), and GDP by industry */
+function drawEState(){const s=st.s,name=F.states[s],y=es.y;$('eSH').textContent=`${name}: income per person compared with the U.S., ${E.iy[0]}–${E.iy[E.iy.length-1]}`;
+  const S=d3.range(51).map(i=>({i,d:E.iy.map(yy=>({y:yy,v:eVal(E.s[i],'pcirel',yy)})).filter(d=>d.v!=null)}));
+  const W=Math.max(320,$('eLine').clientWidth||900),Hh=300,mg={l:44,r:16,t:10,b:26};
+  const x=d3.scaleLinear().domain(d3.extent(E.iy)).range([mg.l,W-mg.r]),yv=d3.scaleLinear().domain([30,d3.min([220,d3.max(S,s=>d3.max(s.d,d=>d.v))])]).nice().range([Hh-mg.b,mg.t]);
+  const svg=d3.select('#eLine').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(yv).ticks(6).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(yv).ticks(6).tickFormat(d=>d+'%').tickSize(0)).call(g=>g.select('path').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(12,W/70)).tickFormat(d3.format('d')));
+  svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',yv(100)).attr('y2',yv(100)).attr('stroke',css('--ink')).attr('stroke-width',1).attr('stroke-dasharray','4 3');
+  svg.append('text').attr('x',W-mg.r).attr('y',yv(100)-5).attr('text-anchor','end').attr('fill',css('--mute')).style('font-size','11.5px').text('U.S. average');
+  const ln=d3.line().x(d=>x(d.y)).y(d=>yv(Math.min(d.v,yv.domain()[1])));
+  const lines=svg.append('g').selectAll('path').data(S).join('path').attr('fill','none').attr('d',s=>ln(s.d)).attr('stroke',s=>s.i===st.s?css('--s1'):css('--axis')).attr('stroke-width',s=>s.i===st.s?2.6:1).attr('opacity',s=>s.i===st.s?1:.55);
+  lines.filter(s=>s.i===st.s).raise();
+  svg.append('line').attr('x1',x(Math.max(y,E.iy[0]))).attr('x2',x(Math.max(y,E.iy[0]))).attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('opacity',.35);
+  const hov=svg.append('path').attr('fill','none').attr('stroke',css('--s2')).attr('stroke-width',2).attr('opacity',0).style('pointer-events','none');
+  svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+   .on('mousemove',e=>{const [px,py]=d3.pointer(e),yy=Math.round(x.invert(px)),k=E.iy.indexOf(yy);if(k<0)return;
+     const near=S.reduce((a,s)=>{const d=s.d.find(q=>q.y===yy);if(!d)return a;const dd=Math.abs(yv(d.v)-py);return dd<a.dd?{s,d,dd}:a},{dd:1e9});
+     const me=S[st.s].d.find(q=>q.y===yy),pc=eVal(E.us,'pci',yy);
+     if(near.s&&near.s.i!==st.s&&near.dd<14)hov.attr('d',ln(near.s.d)).attr('opacity',1);else hov.attr('opacity',0);
+     showTip(e,`<b>${yy}</b> <span class="m">U.S.: ${usd(pc)} per person</span><br><span class="sw" style="background:${css('--s1')}"></span>${name}: ${me?Math.round(me.v)+'% · '+usd(me.v*pc/100):'–'}`+(near.s&&near.s.i!==st.s&&near.dd<14?`<br><span class="sw" style="background:${css('--s2')}"></span>${F.states[near.s.i]}: ${Math.round(near.d.v)}% <span class="m">· tap to switch</span>`:''))})
+   .on('mouseleave',()=>{hideTip();hov.attr('opacity',0)})
+   .on('click',e=>{const [px,py]=d3.pointer(e),yy=Math.round(x.invert(px));const near=S.reduce((a,s)=>{const d=s.d.find(q=>q.y===yy);if(!d)return a;const dd=Math.abs(yv(d.v)-py);return dd<a.dd?{s,dd}:a},{dd:1e9});if(near.s&&near.dd<14){st.s=near.s.i;save();drawEcon()}});
+  // industries
+  const gy=E.gy.includes(y)?y:y<E.gy[0]?E.gy[0]:E.gy[E.gy.length-1],g=E.gy.indexOf(gy),A=E.s[s],tot=A.gdp[g],ut=E.us.gdp[g];
+  $('eIH').textContent=`${name}’s economy by industry, ${gy}${gy!==y?` (industry detail covers ${E.gy[0]}–${E.gy[E.gy.length-1]})`:''}`;
+  const R=E.sect.map((n,j)=>({n,v:A.ind[j][g],sh:A.ind[j][g]==null?null:A.ind[j][g]/tot*100,us:E.us.ind[j][g]/ut*100})).sort((a,b)=>(b.sh??-1)-(a.sh??-1));
+  const mxs=d3.max(R,r=>Math.max(r.sh||0,r.us)),bw=Math.max(320,$('eInd').clientWidth||700),lw=Math.min(230,bw*.42),rh=22,ih=R.length*rh+24;
+  const bx=d3.scaleLinear().domain([0,mxs]).range([lw,bw-70]);
+  const sv=d3.select('#eInd').attr('viewBox',`0 0 ${bw} ${ih}`);sv.selectAll('*').remove();
+  R.forEach((r,k)=>{const yy=k*rh;
+    sv.append('text').attr('x',lw-8).attr('y',yy+15).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size','12.5px').text(r.n);
+    sv.append('rect').attr('x',lw).attr('y',yy+4).attr('height',rh-8).attr('width',r.sh==null?0:bx(r.sh)-lw).attr('fill',css('--s1')).attr('rx',2)
+      .on('mousemove',e=>showTip(e,`<b>${r.n}, ${gy}</b><br>${name}: ${r.sh==null?'withheld':r.sh.toFixed(1)+'% of GDP · '+big(r.v*1e6)}<br>U.S.: ${r.us.toFixed(1)}%`)).on('mouseleave',hideTip);
+    sv.append('line').attr('x1',bx(r.us)).attr('x2',bx(r.us)).attr('y1',yy+1).attr('y2',yy+rh-1).attr('stroke',css('--ink')).attr('stroke-width',2);
+    sv.append('text').attr('x',(r.sh==null?lw:bx(Math.max(r.sh,r.us)))+6).attr('y',yy+15).attr('fill',css('--mute')).style('font-size','12px').style('font-variant-numeric','tabular-nums').text(r.sh==null?'withheld':r.sh.toFixed(1)+'%')});
+  sv.append('text').attr('x',lw).attr('y',ih-4).attr('fill',css('--mute')).style('font-size','11.5px').text(`Bars: share of ${name}’s GDP (${big(tot*1e6)}). Black marks: the U.S. share.`)}
+/* metro areas: BEA county figures summed over today's metro areas */
+function drawMetros(){if(!E)return;if(!es.my||!E.miy.includes(es.my))es.my=E.miy[E.miy.length-1];const y=es.my,k=E.miy.indexOf(y),g=E.mgy.indexOf(y),s=st.s;$('eMY').value=y;
+  $('eOnlyL').textContent=`Only ${F.states[s]}`;
+  const upc=eVal(E.us,'pci',y),C=[['n','Metro area'],['gdp','GDP'],['gdppc','GDP per person'],['pci','Income per person'],['rel','vs. U.S.'],['gr','Real growth, 5 years']];
+  const R=E.m.map(m=>{const pop=m.pop[k],gdp=g>=0?m.gdp[g]:null,pci=m.pi[k]!=null&&pop?m.pi[k]*1e6/pop:null,g5=g>=5&&m.rgdp[g]!=null&&m.rgdp[g-5]!=null?(Math.pow(m.rgdp[g]/m.rgdp[g-5],1/5)-1)*100:null;
+    return{m,n:m.n,gdp:gdp==null?null:gdp*1e6,gdppc:gdp!=null&&pop?gdp*1e6/pop:null,pci,rel:pci==null?null:pci/upc*100,gr:g5,st:m.n.split(', ')[1].split('-')}}).filter(r=>!es.only||r.st.includes(ABBR[s]));
+  const key=es.msort;R.sort((a,b)=>key==='n'?a.n.localeCompare(b.n):(b[key]??-1e18)-(a[key]??-1e18));
+  $('eMTbl').innerHTML=`<thead><tr><th>#</th>${C.map(([k2,l])=>`<th class="${k2==='n'?'':'n'}" data-k="${k2}" style="cursor:pointer;${k2===key?'color:var(--ink)':''}">${l}${k2===key?' ▾':''}</th>`).join('')}</tr></thead><tbody>`+
+    R.map((r,j)=>`<tr data-m="${r.n}"${r.n===es.mt?' style="font-weight:700"':''}><td>${j+1}</td><td>${r.n}</td><td class="n">${big(r.gdp)}</td><td class="n">${usd(r.gdppc)}</td><td class="n">${usd(r.pci)}</td><td class="n">${r.rel==null?'–':Math.round(r.rel)+'%'}</td><td class="n">${r.gr==null?'–':(r.gr>=0?'+':'−')+Math.abs(r.gr).toFixed(1)+'% a year'}</td></tr>`).join('')+'</tbody>';
+  $('eMTbl').onclick=e=>{const th=e.target.closest('th[data-k]');if(th){es.msort=th.dataset.k;localStorage.wacEMS=es.msort;drawMetros();return}const tr=e.target.closest('tr[data-m]');if(tr){es.mt=tr.dataset.m;localStorage.wacEMT=es.mt;drawMetros()}};
+  $('eMSub').textContent=`The 100 largest metro areas by population, on today’s (2020) borders, ${y}. GDP covers ${E.mgy[0]}–${E.mgy[E.mgy.length-1]}, income ${E.miy[0]}–${E.miy[E.miy.length-1]}. Tap a column to sort, or a metro area to chart it.`;
+  drawMetroLine()}
+function drawMetroLine(){let m=E.m.find(x=>x.n===es.mt);if(!m){m=E.m.find(x=>x.n.startsWith('Phoenix'))||E.m[0];es.mt=m.n}$('eMC').value=m.n;
+  const si=ABBR.indexOf(m.n.split(', ')[1].split('-')[0]);
+  const ser=[{l:m.n,col:css('--s1'),d:E.miy.map((y,k)=>({y,v:m.pi[k]!=null&&m.pop[k]?m.pi[k]*1e6/m.pop[k]/eVal(E.us,'pci',y)*100:null})).filter(d=>d.v!=null)},
+    {l:F.states[si],col:css('--s2'),d:E.miy.map(y=>({y,v:eVal(E.s[si],'pcirel',y)}))}];
+  $('eMLH').textContent=`${m.n}: income per person compared with the U.S.`;
+  $('eMLeg').innerHTML=ser.map(s=>`<span><span class="sw" style="background:${s.col}"></span>${s.l}</span>`).join('')+`<span><span class="sw" style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0"></span>U.S. average</span>`;
+  const W=Math.max(320,$('eMLine').clientWidth||900),Hh=220,mg={l:44,r:16,t:10,b:26},all=ser.flatMap(s=>s.d);
+  const x=d3.scaleLinear().domain(d3.extent(E.miy)).range([mg.l,W-mg.r]),yv=d3.scaleLinear().domain([Math.min(80,d3.min(all,d=>d.v)),Math.max(120,d3.max(all,d=>d.v))]).nice().range([Hh-mg.b,mg.t]);
+  const svg=d3.select('#eMLine').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(yv).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(yv).ticks(5).tickFormat(d=>d+'%').tickSize(0)).call(g=>g.select('path').remove());
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(12,W/70)).tickFormat(d3.format('d')));
+  svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',yv(100)).attr('y2',yv(100)).attr('stroke',css('--ink')).attr('stroke-dasharray','4 3');
+  for(const s of ser)svg.append('path').datum(s.d).attr('fill','none').attr('stroke',s.col).attr('stroke-width',2.2).attr('d',d3.line().x(d=>x(d.y)).y(d=>yv(d.v)));
+  const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--axis')).attr('opacity',0);
+  svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+   .on('mousemove',e=>{const yy=Math.round(x.invert(d3.pointer(e)[0])),pc=eVal(E.us,'pci',yy);if(!pc)return;cross.attr('x1',x(yy)).attr('x2',x(yy)).attr('opacity',1);
+     showTip(e,`<b>${yy}</b> <span class="m">U.S.: ${usd(pc)} per person</span><br>`+ser.map(s=>{const d=s.d.find(q=>q.y===yy);return `<span class="sw" style="background:${s.col}"></span>${s.l}: ${d?Math.round(d.v)+'% · '+usd(d.v*pc/100):'–'}`}).join('<br>'))})
+   .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()})}
 </script>
 </body>
 </html>

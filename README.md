@@ -12,10 +12,15 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
-  and the net with every other state, plus the year-by-year totals.
+  and the net with every other state, plus the year-by-year totals. A play button steps through the survey years.
 - **Who's gaining and losing:** net domestic moves per 1,000 residents for every state, as a map for the years picked
   or year by year (2005–2024), one row per state. A play button steps through the years in either view: the map
   keeps one color scale for every year, and the rows re-sort.
+- **Economy** (second tab, `#economy`): a map and ranked table of every state by income per person (as dollars or
+  compared with the U.S.), GDP, GDP per person, real growth or share of U.S. GDP, with a play button through the years
+  (income 1929–2025, GDP 1997–2025); one state's income per person against all the others since 1929 and its economy
+  by industry against the U.S.; and the 100 largest metro areas by GDP, income per person and five-year real growth,
+  each chartable against its state since 1969.
 
 ## Data
 
@@ -46,6 +51,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   Census as listed in Wikipedia's "List of United States cities by population"; land areas and city locations from the
   2020 Census Gazetteer; metro areas are the Census Bureau's 2020 metropolitan statistical areas, summed from their
   counties back to 1790. County outlines are today's, from us-atlas `counties-10m.json`.
+- Economy (`econ.json`, built by `scripts/build_econ.py <folder of downloads> history.json econ.json`): U.S. Bureau of
+  Economic Analysis [regional data](https://apps.bea.gov/regional/downloadzip.htm), public domain: state GDP and GDP by
+  industry (SAGDP, 1997–2025), state personal income and population (SAINC, 1929–2025), county GDP (CAGDP1, 2001–2025)
+  and county personal income (CAINC1, 1969–2025), the county figures summed into the same 2020 metro areas. Connecticut
+  metros stop at 2023, when BEA switched to the state's planning regions.
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
