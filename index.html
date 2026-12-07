@@ -28,6 +28,7 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--axi
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .tile{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .tile b{font-size:24px;font-variant-numeric:tabular-nums}.tile span{font-size:13px;color:var(--ink)}.tile .m{color:var(--mute);font-size:12px}
+.xg{font:inherit;font-size:13px;color:var(--ink);background:none;border:1px solid transparent;border-radius:6px;padding:2px 6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.xg:hover{border-color:var(--axis)}.xg[aria-pressed=true]{border-color:var(--ink)}
 .sochain{display:grid;grid-template-columns:auto auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 16px;align-items:baseline}
 @media (max-width:560px){.sochain{grid-template-columns:auto 1fr}.sochain>:nth-child(3n){grid-column:1/-1;margin:-2px 0 6px}}
 .two{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:start}
@@ -171,9 +172,10 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="note" id="gNote"></p>
 </section>
 <section class="card" id="xCard">
-  <h2>Dot map: where people live, by race and Hispanic origin</h2>
+  <h2 id="xH">Dot map: where people live, by race and Hispanic origin</h2>
   <p class="sub" id="xSub"></p>
   <div class="ctl"><div><label for="xM">Metro area</label><select id="xM"></select></div>
+    <div><label for="xC">Show</label><select id="xC"></select></div>
     <div><label for="xP">One dot for</label><select id="xP"></select></div>
     <div><label>Show</label><div style="display:flex;gap:14px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="xSt">Streets</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="xAr">Neighborhoods and cities</label></div></div>
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="xIn" aria-label="Zoom in">+</button><button class="play" id="xOut" aria-label="Zoom out">−</button><button class="play" id="xReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
@@ -182,7 +184,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div id="xWrap" style="position:relative;border:1px solid var(--grid);border-radius:8px;overflow:hidden"><canvas id="xTiles" style="position:absolute;inset:0;width:100%"></canvas><canvas id="xCan" style="position:absolute;inset:0;width:100%;touch-action:none;cursor:grab"></canvas>
     <div id="xAttr" style="position:absolute;right:0;bottom:0;font-size:11px;padding:1px 6px;background:var(--surface);opacity:.85;color:var(--mute)">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div></div>
   <div id="xTabW" hidden style="max-height:420px;overflow:auto;margin-top:12px"><table id="xTab"></table></div>
-  <p class="note">Each dot stands for people of one group, placed at random inside their census block group (a neighborhood of roughly 600 to 3,000 people), so the dots show where groups live, not individual homes. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic. Streets show through where nobody lives: water, parks, industry, rail yards, or block groups with few people. 2020 Census redistricting data by block group (the Census Bureau adds a little noise to small-area counts to protect privacy); metro areas are the 2020 definitions, with county lines in gray. Street map: OpenStreetMap’s standard tiles, loaded from openstreetmap.org and shown in gray. <span id="xANote"></span></p>
+  <p class="note">Click a group in the legend to show only its dots, then click others to compare; “Show all” brings everyone back. Income, schooling, age and owning or renting are American Community Survey 2020–2024 estimates for each block group (households, adults 25 and older, or people), so a small block group’s dots can be well off; race and Hispanic origin are exact 2020 census counts. Each dot stands for people of one group, placed at random inside their census block group (a neighborhood of roughly 600 to 3,000 people), so the dots show where groups live, not individual homes. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic. Streets show through where nobody lives: water, parks, industry, rail yards, or block groups with few people. 2020 Census redistricting data by block group (the Census Bureau adds a little noise to small-area counts to protect privacy); metro areas are the 2020 definitions, with county lines in gray. Street map: OpenStreetMap’s standard tiles, loaded from openstreetmap.org and shown in gray. <span id="xANote"></span></p>
 </section>
 <section class="card" id="dOCard">
   <h2>Born abroad, ancestry and Hispanic origin</h2>
@@ -933,14 +935,38 @@ function drawDOrigin(){const t=ds.t,A=dArea().a,U=DG.acs.us,pop=a=>a.B03001[0];
 /* ---------- dot map: one dot per N people of each group, scattered at random inside each 2020 block group, drawn in
    Web Mercator over OpenStreetMap's standard tiles, grayed and faded ---------- */
 let XD=null,xT=d3.zoomIdentity,xZoom=null,xRAF=0;const XTILE={};
-const xs={m:localStorage.wacXM!=null?+localStorage.wacXM:null,ppd:localStorage.wacXP||'auto',st:localStorage.wacXS!=='0',ar:localStorage.wacXA==='1',so:'t',sd:-1};
+const xs={m:localStorage.wacXM!=null?+localStorage.wacXM:null,ppd:localStorage.wacXP||'auto',st:localStorage.wacXS!=='0',ar:localStorage.wacXA==='1',so:'t',sd:-1,c:localStorage.wacXC||'race'};
 let XA=null;const XAC={};
 const XC=['--s1','--s2','--s4','--s7','--s3','--other'];
+/* dot map layers: race and Hispanic origin (2020 census, in the dots files) or an ACS 2020-2024 layer from dotx/<layer>/<metro>.json;
+   ac(a) gives a city's or neighborhood's numbers for the layer from its areas/ vectors (S at a.S, Hm at a.H) */
+const XCAT={race:{l:'Race and Hispanic origin',u:['person','people'],src:'2020 census',sh:['White','Black','Hispanic','Asian/PI','AIAN','Other']},
+  inc:{l:'Household income',u:['household','households'],src:'American Community Survey 2020–2024',col:['--s2','--s4','--s3','--s1','--s7'],sh:['<$25k','$25–50k','$50–100k','$100–200k','$200k+'],
+    ac:a=>{const v=a.S.slice(45,61);return[[0,1,2,3],[4,5,6,7,8],[9,10,11],[12,13,14],[15]].map(g=>d3.sum(g,i=>v[i]))}},
+  edu:{l:'Schooling (adults 25 and older)',u:['adult 25 or older','adults 25 and older'],src:'American Community Survey 2020–2024',col:['--s2','--s4','--s3','--s1','--s7'],sh:['No diploma','High school','Some college','Bachelor’s','Graduate'],
+    ac:a=>{const v=a.S.slice(39,45);return[v[0],v[1],v[2]+v[3],v[4],v[5]]}},
+  age:{l:'Age',u:['person','people'],src:'American Community Survey 2020–2024',col:['--s4','--s2','--s1','--s7'],sh:['Under 20','20–34','35–64','65+'],
+    ac:a=>[[0,1,2,3],[4,5,6],[7,8,9,10,11,12],[13,14,15,16,17]].map(g=>d3.sum(g,i=>a.S[2+i]+a.S[20+i]))},
+  ten:{l:'Owners and renters',u:['household','households'],src:'American Community Survey 2020–2024',col:['--s1','--s2'],sh:['Own','Rent'],ac:a=>a.H?[a.H[16],a.H[17]]:[0,0]}};
+function xCat(after){const m=xs.m,c=xs.c,C=XCAT[c];
+  const go=o=>{if(!XD||m!==xs.m||c!==xs.c)return;XD.k=o.k;XD.b=o.b;XD.ng=o.k.length;XD.cols=C.col||XC;if(XD.offc!==c){XD.off=new Set();XD.offc=c}
+    XD.tot=d3.range(XD.ng).map(k=>d3.sum(XD.b,b=>b[k]));XD.pop=d3.sum(XD.tot);if(XD.scope.t!=='area'&&XD.scope.t!=='view')XD.scope={t:'metro'};
+    for(const o of $('xP').options)o.disabled=o.value!=='auto'&&XD.pop/+o.value>4e6;if($('xP').selectedOptions[0].disabled){xs.ppd='auto';$('xP').value='auto'}
+    xAreaCounts();makeDots();drawDots();if(after)after()};
+  if(c==='race')go(XD.race);else if(XD.cats[c])go(XD.cats[c]);
+  else{$('xSub').textContent='Loading…';d3.json(`dotx/${c}/${m}.json`).then(o=>{XD.cats[c]=o;go(o)}).catch(()=>{$('xSub').textContent='This layer couldn’t be loaded.'})}}
+function xAreaCounts(){if(!XA)return;const C=XCAT[xs.c];for(const a of XA.a){a.c=xs.c==='race'||!a.S?a.c0:C.ac(a);a.t=d3.sum(a.c)}}
+// legend: click a group to show only it, click others to add them, click a shown one to hide it
+function xToggle(g){const off=XD.off,n=XD.ng;
+  if(!off.size){for(let k=0;k<n;k++)if(k!==g)off.add(k)}else if(off.has(g))off.delete(g);else{off.add(g);if(off.size===n)off.clear()}
+  if(off.size===0)off.clear();xShow();drawDots()}
 const mercX=lon=>(lon+180)/360*256,mercY=lat=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256},
   lonOf=X=>X/256*360-180,latOf=Y=>Math.atan(Math.sinh(Math.PI*(1-2*Y/256)))*180/Math.PI;
 function setupDots(){if($('xM').options.length)return;
   $('xM').innerHTML=DG.mn.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
   $('xM').onchange=e=>{xs.m=+e.target.value;localStorage.wacXM=xs.m;loadDots()};
+  $('xC').innerHTML=Object.entries(XCAT).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('xC').value=xs.c;
+  $('xC').onchange=e=>{xs.c=e.target.value;localStorage.wacXC=xs.c;xs.so='t';xs.sd=-1;if(XD)xCat(()=>xShow())};
   $('xP').innerHTML=['auto',1,2,5,10,25,50,100].map(v=>`<option value="${v}">${v==='auto'?'Automatic':v===1?'1 person':v+' people'}</option>`).join('');
   $('xP').onchange=e=>{xs.ppd=e.target.value;localStorage.wacXP=xs.ppd;if(XD){makeDots();drawDots()}};
   $('xSt').checked=xs.st;$('xSt').onchange=e=>{xs.st=e.target.checked;localStorage.wacXS=xs.st?'1':'0';drawTiles()};
@@ -956,9 +982,9 @@ function setupDots(){if($('xM').options.length)return;
   $('xOut').onclick=()=>can.transition().duration(300).call(xZoom.scaleBy,.5);
   $('xReset').onclick=()=>can.transition().duration(300).call(xZoom.transform,d3.zoomIdentity);
   can.on('mousemove.tip',e=>{if(!XD)return;const [px,py]=d3.pointer(e);
-    if(xs.ar&&XA){const j=xArea(...xMerc(px,py));if(j>=0){const a=XA.a[j];showTip(e,`<b>${a.n}</b>${a.k?`<br><span class="m">Neighborhood of ${a.city}: about ${fmt(a.t)} people</span>`:`<br><span class="m">${fmt(a.t)} people</span>`}`+xMix(a.c)+'<br><span class="m">Click to show its numbers above the map</span>');return}}
+    if(xs.ar&&XA){const j=xArea(...xMerc(px,py));if(j>=0){const a=XA.a[j];showTip(e,`<b>${a.n}</b>${a.k?`<br><span class="m">Neighborhood of ${a.city}: about ${fmt(a.t)} ${XCAT[xs.c].u[1]}</span>`:`<br><span class="m">${xs.c==='race'?'':'about '}${fmt(a.t)} ${XCAT[xs.c].u[1]}</span>`}`+xMix(a.c)+'<br><span class="m">Click to show its numbers above the map</span>');return}}
     const [x,y]=xLocal(px,py),i=xFind(x,y);if(i<0){hideTip();return}
-    const b=XD.b[i],t=d3.sum(b);showTip(e,`<b>A block group of ${fmt(t)} people</b>`+b.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,c)=>c.v-a.v).map(o=>`<br><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}`).join(''))}).on('mouseleave.tip',hideTip);
+    const b=XD.b[i],t=d3.sum(b);showTip(e,`<b>A block group of ${fmt(t)} ${XCAT[xs.c].u[1]}</b>`+b.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,c)=>c.v-a.v).map(o=>`<br><span style="${XD.off.has(o.k)?'opacity:.45':''}"><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}</span>`).join(''))}).on('mouseleave.tip',hideTip);
   addEventListener('resize',()=>{if(!XD||!XD.X||$('tabDemo').hidden)return;const [cx,cy]=xMerc(XD.cw/2,XD.ch/2),k=xT.k;xFit();  // keep the same spot in the middle
     d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity.translate(XD.cw/2-k*(XD.ox+cx*XD.s0),XD.ch/2-k*(XD.oy+cy*XD.s0)).scale(k));drawDots()});
   if(xs.m==null)xs.m=ds.p.startsWith('m:')?+ds.p.slice(2):0;loadDots()}
@@ -974,10 +1000,9 @@ function loadDots(){$('xM').value=xs.m;$('xSub').textContent='Loading…';const 
     XD.C=d.cty.map(rs=>rs.map(r=>{const a=dec(r),o=new Float64Array(a.length);for(let i=0;i<a.length;i+=2){const [mx,my]=XD.toM(a[i],a[i+1]);o[i]=mx;o[i+1]=my}return o}));
     XD.P=d.pl.map(([n,p,x,y])=>[n,p,...XD.toM(x,y)]);
     XD.bb=XD.R.map(rs=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of rs)for(let i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1]}return[x0,y0,x1,y1]});
-    XD.tot=d3.range(6).map(k=>d3.sum(d.b,b=>b[k]));XD.pop=d3.sum(XD.tot);XD.scope={t:'metro'};
+    XD.scope={t:'metro'};XD.race={k:d.k,b:d.b};XD.cats={};
     XD.cen=XD.bb.map(([x0,y0,x1,y1])=>XD.toM((x0+x1)/2,(y0+y1)/2));  // block group centers, for counting what's on screen
-    for(const o of $('xP').options)o.disabled=o.value!=='auto'&&XD.pop/+o.value>4e6;if($('xP').selectedOptions[0].disabled){xs.ppd='auto';$('xP').value='auto'}
-    xT=d3.zoomIdentity;d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity);makeDots();XA=null;loadAreas()})
+    xT=d3.zoomIdentity;d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity);XA=null;xCat(()=>loadAreas())})
    .catch(()=>{$('xSub').textContent='The dot map couldn’t be loaded.'})}
 function xPip(x,y,rs){let c=false;for(const a of rs){const n=a.length;for(let i=0,j=n-2;i<n;j=i,i+=2){const yi=a[i+1],yj=a[j+1];if((yi>y)!==(yj>y)&&x<(a[j]-a[i])*(y-yi)/(yj-yi)+a[i])c=!c}}return c}
 function xFind(x,y){for(let i=0;i<XD.bb.length;i++){const b=XD.bb[i];if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&xPip(x,y,XD.R[i]))return i}return -1}
@@ -985,13 +1010,13 @@ function makeDots(){const ppd=xs.ppd==='auto'?[1,2,5,10,25,50,100].find(v=>XD.po
   let s=(xs.m+1)*2654435761>>>0;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const cap=d3.sum(XD.b,b=>d3.sum(b,v=>Math.ceil(v/ppd))),X=new Float32Array(cap),Y=new Float32Array(cap),G=new Uint8Array(cap);let n=0;
   XD.b.forEach((b,i)=>{const [x0,y0,x1,y1]=XD.bb[i],rs=XD.R[i];
-    for(let k=0;k<6;k++){const f=b[k]/ppd;let c=Math.floor(f)+(rnd()<f-Math.floor(f)?1:0);
+    for(let k=0;k<XD.ng;k++){const f=b[k]/ppd;let c=Math.floor(f)+(rnd()<f-Math.floor(f)?1:0);
       while(c-->0){let x,y,ok=false;for(let t=0;t<40&&!ok;t++){x=x0+rnd()*(x1-x0);y=y0+rnd()*(y1-y0);ok=xPip(x,y,rs)}if(!ok){x=rs[0][0];y=rs[0][1]}
         const [mx,my]=XD.toM(x,y);X[n]=mx;Y[n]=my;G[n]=k;n++}}});
   for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));let t=X[i];X[i]=X[j];X[j]=t;t=Y[i];Y[i]=Y[j];Y[j]=t;const g=G[i];G[i]=G[j];G[j]=g}  // no group always on top
   XD.X=X.subarray(0,n);XD.Y=Y.subarray(0,n);XD.G=G.subarray(0,n);
-  $('xSub').textContent=`${XD.n}, 2020 census: ${fmt(XD.pop)} people, one dot for every ${ppd===1?'person':fmt(ppd)+' people'} (${fmt(n)} dots). Zoom with the buttons, a pinch or Ctrl + scroll (⌘ + scroll on a Mac); drag to move; hover for a neighborhood’s mix.${xs.ar?' Click a neighborhood or city for its numbers.':''}`;
-  XD.col=XC.map(css);xShow();xFit()}
+  const C=XCAT[xs.c];$('xH').textContent=xs.c==='race'?'Dot map: where people live, by race and Hispanic origin':`Dot map: ${C.l.replace(/^Schooling/,'schooling').replace(/^Household/,'household').replace(/^Age/,'age').replace(/^Owners/,'owners')}`;$('xSub').textContent=`${XD.n}, ${C.src}: ${fmt(XD.pop)} ${C.u[1]}, one dot for every ${ppd===1?C.u[0]:fmt(ppd)+' '+C.u[1]} (${fmt(n)} dots).${xs.c==='race'?'':' Estimates from a survey, so small block groups can be well off.'} Zoom with the buttons, a pinch or Ctrl + scroll (⌘ + scroll on a Mac); drag to move; hover for a neighborhood’s mix.${xs.ar?' Click a neighborhood or city for its numbers.':''}`;
+  XD.col=XD.cols.map(css);xShow();xFit()}
 function xFit(){const W=$('xWrap').clientWidth||800,asp=XD.mh/XD.mw,Hh=Math.round(Math.min(Math.max(W*asp,340),Math.min(780,innerHeight*.85))),dpr=window.devicePixelRatio||1;
   for(const id of ['xCan','xTiles']){const c=$(id);c.style.height=Hh+'px';c.width=Math.round(W*dpr);c.height=Math.round(Hh*dpr)}$('xWrap').style.height=Hh+'px';
   XD.cw=W;XD.ch=Hh;XD.dpr=dpr;XD.s0=Math.min(W/XD.mw,Hh/XD.mh)*.96;XD.ox=(W-XD.mw*XD.s0)/2;XD.oy=(Hh-XD.mh*XD.s0)/2;
@@ -1014,8 +1039,8 @@ function drawTiles(){if(!XD)return;const c=$('xTiles'),ctx=c.getContext('2d');ct
   ctx.filter='none';ctx.globalAlpha=dark?.35:.45;ctx.fillStyle=css('--surface');ctx.fillRect(0,0,c.width,c.height);ctx.globalAlpha=1}  // gray, faded street map so the dots stand out
 function drawDots(){if(!XD||!XD.X)return;drawTiles();const c=$('xCan'),ctx=c.getContext('2d'),{dpr}=XD,W=c.width,Hc=c.height,k=xT.k,{sc,tx,ty}=xScr();
   const img=ctx.createImageData(W,Hc),px=img.data,cols=XD.col.map(v=>d3.rgb(v));
-  const sz=Math.max(1,Math.round(dpr*Math.min(4,.55*Math.sqrt(k)*Math.max(1,Math.sqrt(XD.ppd/25))))),X=XD.X,Y=XD.Y,G=XD.G;
-  for(let i=0;i<X.length;i++){const x=Math.round(X[i]*sc+tx),y=Math.round(Y[i]*sc+ty);if(x<0||y<0||x>=W-sz||y>=Hc-sz)continue;const cl=cols[G[i]];
+  const sz=Math.max(1,Math.round(dpr*Math.min(4,.55*Math.sqrt(k)*Math.max(1,Math.sqrt(XD.ppd/25))))),X=XD.X,Y=XD.Y,G=XD.G,off=XD.off,fl=off.size>0;
+  for(let i=0;i<X.length;i++){if(fl&&off.has(G[i]))continue;const x=Math.round(X[i]*sc+tx),y=Math.round(Y[i]*sc+ty);if(x<0||y<0||x>=W-sz||y>=Hc-sz)continue;const cl=cols[G[i]];
     for(let dy=0;dy<sz;dy++){let o=((y+dy)*W+x)*4;for(let dx=0;dx<sz;dx++,o+=4){px[o]=cl.r;px[o+1]=cl.g;px[o+2]=cl.b;px[o+3]=255}}}
   ctx.putImageData(img,0,0);ctx.setTransform(sc,0,0,sc,tx,ty);
   ctx.beginPath();for(const rs of XD.C)for(const a of rs){ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.closePath()}
@@ -1033,26 +1058,28 @@ function drawDots(){if(!XD||!XD.X)return;drawTiles();const c=$('xCan'),ctx=c.get
     if(boxes.some(b=>Math.abs(b[0]-sx)<(b[2]+w)/2&&Math.abs(b[1]-sy)<h))continue;boxes.push([sx,sy,w]);
     ctx.lineWidth=3.5*dpr;ctx.strokeStyle=css('--surface');ctx.strokeText(n,sx,sy);ctx.fillStyle=css('--ink');ctx.fillText(n,sx,sy)}}
 // ---- what the numbers above the map describe: the whole metro, what's on screen, or one neighborhood or city
-const xMix=c=>{const t=d3.sum(c);return c.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,b)=>b.v-a.v).map(o=>`<br><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}`).join('')};
+const xMix=c=>{const t=d3.sum(c);return c.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,b)=>b.v-a.v).map(o=>`<br><span style="${XD.off.has(o.k)?'opacity:.45':''}"><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}</span>`).join('')};
 function xMerc(px,py){const k=xT.k;return[((px-xT.x)/k-XD.ox)/XD.s0,((py-xT.y)/k-XD.oy)/XD.s0]}
 function xCountView(){const k=xT.k,x0=((0-xT.x)/k-XD.ox)/XD.s0,y0=((0-xT.y)/k-XD.oy)/XD.s0,x1=((XD.cw-xT.x)/k-XD.ox)/XD.s0,y1=((XD.ch-xT.y)/k-XD.oy)/XD.s0;
-  const c=[0,0,0,0,0,0];let n=0;XD.cen.forEach(([x,y],i)=>{if(x>=x0&&x<=x1&&y>=y0&&y<=y1){n++;const b=XD.b[i];for(let g=0;g<6;g++)c[g]+=b[g]}});
-  XD.scope.c=c;XD.scope.n=n;xLeg(c,n?`<b>On screen:</b> ${fmt(d3.sum(c))} people in ${fmt(n)} block groups`:'<b>On screen:</b> no one; zoom out or move the map')}
-function xLeg(c,txt){const t=d3.sum(c)||1;$('xScope').innerHTML=txt;
-  $('xLeg').innerHTML=XD.k.map((k,i)=>`<span><span class="sw" style="background:${XD.col[i]}"></span>${k} ${p1(c[i]/t)}</span>`).join('')}
+  const c=new Array(XD.ng).fill(0);let n=0;XD.cen.forEach(([x,y],i)=>{if(x>=x0&&x<=x1&&y>=y0&&y<=y1){n++;const b=XD.b[i];for(let g=0;g<XD.ng;g++)c[g]+=b[g]}});
+  XD.scope.c=c;XD.scope.n=n;xLeg(c,n?`<b>On screen:</b> ${fmt(d3.sum(c))} ${XCAT[xs.c].u[1]} in ${fmt(n)} block groups`:'<b>On screen:</b> no one; zoom out or move the map')}
+function xLeg(c,txt){const t=d3.sum(c)||1,off=XD.off,fl=off.size>0,on=d3.range(XD.ng).filter(k=>!off.has(k)),sh=d3.sum(on,k=>c[k]);
+  $('xScope').innerHTML=txt+(fl?` · <b>showing ${on.map(k=>XD.k[k]).join(' and ')}:</b> ${fmt(sh)} (${p1(sh/t)})`:'');
+  $('xLeg').innerHTML=XD.k.map((k,i)=>`<button class="xg" data-g="${i}" aria-pressed="${fl&&!off.has(i)}" title="${fl&&!off.has(i)?'Click to hide':'Click to show '+(fl?'too':'only these dots')}" style="${fl&&off.has(i)?'opacity:.4;':''}"><span class="sw" style="background:${XD.col[i]}"></span>${k} ${p1(c[i]/t)}</button>`).join('')+(fl?'<button class="xg" data-g="all"><b>Show all</b></button>':'');
+  for(const b of $('xLeg').querySelectorAll('button'))b.onclick=()=>{if(b.dataset.g==='all')XD.off.clear();else return xToggle(+b.dataset.g);xShow();drawDots()}}
 function xShow(){const s=XD.scope;$('xView').setAttribute('aria-pressed',s.t==='view');$('xView').textContent=s.t==='view'?'Counting what’s on screen ✓':'Count what’s on screen';$('xAll').hidden=s.t==='metro';
   if(s.t==='view')xCountView();
-  else if(s.t==='area'&&XA){const a=XA.a[s.i];xLeg(a.c,`<b>${a.n}</b>${a.k?`, ${a.city}`:''}: ${a.k?'about ':''}${fmt(a.t)} people${a.k?' (summed from 2020 census blocks)':' (2020 census, within city limits)'}`)}
-  else xLeg(XD.tot,`<b>${XD.n}:</b> ${fmt(XD.pop)} people`);
+  else if(s.t==='area'&&XA){const a=XA.a[s.i];xLeg(a.c,`<b>${a.n}</b>${a.k?`, ${a.city}`:''}: ${a.k||xs.c!=='race'?'about ':''}${fmt(a.t)} ${XCAT[xs.c].u[1]}${xs.c!=='race'?(a.k?' (American Community Survey 2020–2024, estimated from the block groups it covers)':' (American Community Survey 2020–2024, within city limits)'):a.k?' (summed from 2020 census blocks)':' (2020 census, within city limits)'}`)}
+  else xLeg(XD.tot,`<b>${XD.n}:</b> ${fmt(XD.pop)} ${XCAT[xs.c].u[1]}`);
   xTable()}
 function xArea(x,y){if(!XA)return -1;for(let i=0;i<XA.a.length;i++){const b=XA.a[i].bb;if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&xPip(x,y,XA.a[i].R))return i}return -1}
 function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
   if(!xs.ar){$('xANote').textContent='';xShow();drawDots();return}
   const go=d=>{if(m!==xs.m||!XD)return;
-    XA={src:d.src,a:d.a.map(([n,k,city,c,rs,lx,ly])=>{const R=rs.map(r=>{let x=r[0],y=r[1];const o=new Float64Array(r.length);for(let i=0;i<r.length;i+=2){if(i){x+=r[i];y+=r[i+1]}const [mx,my]=XD.toM(x,y);o[i]=mx;o[i+1]=my}return o});
+    XA={src:d.src,a:d.a.map(([n,k,city,c,rs,lx,ly,S,st,Fm,Hm])=>{const R=rs.map(r=>{let x=r[0],y=r[1];const o=new Float64Array(r.length);for(let i=0;i<r.length;i+=2){if(i){x+=r[i];y+=r[i+1]}const [mx,my]=XD.toM(x,y);o[i]=mx;o[i+1]=my}return o});
       let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of R)for(let i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1]}
-      return{n,k,city,c,t:d3.sum(c),R,bb:[x0,y0,x1,y1],L:XD.toM(lx,ly)}})};
-    XA.lab=XA.a.map(a=>[a.k?a.n.split(/, | \/ /)[0]:a.n,a.t,...a.L]);
+      return{n,k,city,c,c0:c,t:d3.sum(c),t0:d3.sum(c),S,H:Hm,R,bb:[x0,y0,x1,y1],L:XD.toM(lx,ly)}})};xAreaCounts();
+    XA.lab=XA.a.map(a=>[a.k?a.n.split(/, | \/ /)[0]:a.n,a.t0,...a.L]);
     for(const c of new Set(XA.a.filter(a=>a.k).map(a=>a.city))){const p=XD.P.find(q=>q[0]===c);if(p)XA.lab.push([c,1e9,p[2],p[3]])}  // the city's own name first
     XA.lab.sort((a,b)=>b[1]-a[1]);
     const nb=XA.a.filter(a=>a.k).length;
@@ -1063,8 +1090,8 @@ function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
 function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidden=false;
   const key=xs.so,val=a=>key==='n'?a.n:key==='t'?a.t:a.c[key]/(a.t||1),rows=XA.a.map((a,i)=>({a,i})).sort((p,q)=>{const u=val(p.a),v=val(q.a);return(u<v?-1:u>v?1:0)*(key==='n'?-xs.sd:xs.sd)});
   const sel=XD.scope.t==='area'?XD.scope.i:-1,ar=c=>xs.so===c?(xs.sd<0?' ▼':' ▲'):'';
-  $('xTab').innerHTML=`<thead><tr><th data-k="n" style="cursor:pointer">Neighborhood or city${ar('n')}</th><th class="n" data-k="t" style="cursor:pointer">People${ar('t')}</th>${XD.k.map((k,i)=>`<th class="n" data-k="${i}" style="cursor:pointer" title="${k}"><span class="sw" style="background:${XD.col[i]};margin-right:3px"></span>${['White','Black','Hispanic','Asian/PI','AIAN','Other'][i]}${ar(i)}</th>`).join('')}</tr></thead><tbody>`+
-    rows.map(({a,i})=>`<tr data-s="${i}"${i===sel?' style="background:var(--grid)"':''}><td>${a.n}${a.k?` <span style="color:var(--mute);font-size:12.5px">${a.city}</span>`:''}</td><td class="n">${a.k?'~':''}${fmt(a.t)}</td>${a.c.map(v=>`<td class="n">${a.t?Math.round(v/a.t*100)+'%':'–'}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('xTab').innerHTML=`<thead><tr><th data-k="n" style="cursor:pointer">Neighborhood or city${ar('n')}</th><th class="n" data-k="t" style="cursor:pointer">${xs.c==='race'||xs.c==='age'?'People':xs.c==='edu'?'Adults 25+':'Households'}${ar('t')}</th>${XD.k.map((k,i)=>`<th class="n" data-k="${i}" style="cursor:pointer" title="${k}"><span class="sw" style="background:${XD.col[i]};margin-right:3px"></span>${XCAT[xs.c].sh[i]}${ar(i)}</th>`).join('')}</tr></thead><tbody>`+
+    rows.map(({a,i})=>`<tr data-s="${i}"${i===sel?' style="background:var(--grid)"':''}><td>${a.n}${a.k?` <span style="color:var(--mute);font-size:12.5px">${a.city}</span>`:''}</td><td class="n">${a.k||xs.c!=='race'?'~':''}${fmt(a.t)}</td>${a.c.map(v=>`<td class="n">${a.t?Math.round(v/a.t*100)+'%':'–'}</td>`).join('')}</tr>`).join('')+'</tbody>';
   $('xTab').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k,kk=k==='n'||k==='t'?k:+k;if(xs.so===kk)xs.sd=-xs.sd;else{xs.so=kk;xs.sd=-1}xTable()});
   $('xTab').querySelectorAll('tr[data-s]').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.s,a=XA.a[i];XD.scope={t:'area',i};xShow();
     const [x0,y0,x1,y1]=a.bb,k=Math.max(1,Math.min(200,.8/Math.max((x1-x0)*XD.s0/XD.cw,(y1-y0)*XD.s0/XD.ch))),cx=XD.ox+(x0+x1)/2*XD.s0,cy=XD.oy+(y0+y1)/2*XD.s0;
