@@ -9,7 +9,8 @@ The folder holds:
       https://www2.census.gov/geo/tiger/GENZ2020/shp/
 Metro areas are history.json's 100 (Census 2020 definitions). Each metro is projected to a flat local grid (east and
 south from its center, in steps of U meters), outlines are simplified to about one step and stored as delta-coded
-integers. <out>/<metro index>.json: {"n", "u": U, "o": [lon, lat] of the center, "w", "h", "k": [group names],
+integers. <out>/<metro index>.json: {"n", "u": U, "o": [lon, lat] of the center, "x0", "y0": grid offset (a stored point (x, y) is at
+lon = o[0] + (x + x0) * U / (111320 cos o[1]), lat = o[1] - (y + y0) * U / 110574), "w", "h", "k": [group names],
 "b": [[people in each group] per block group], "r": [[ring, ...] per block group], "cty": [[ring, ...] per county],
 "pl": [[name, people, x, y]] for the largest places}. A ring is [x0, y0, dx1, dy1, ...].
 """
@@ -108,7 +109,7 @@ for mi, m in enumerate(H['metros']):
         x, y = proj((lon, lat))
         if any(inside(x, y, c) for c in cproj) and n not in [q[0] for q in pl]: pl.append([n, pop, round(x - x0), round(y - y0)])
         if len(pl) >= 40: break
-    rec = {'n': m['n'], 'u': U, 'o': [round(lon0, 5), round(lat0, 5)], 'w': w, 'h': h, 'k': K, 'b': [BG[g] for g in ids], 'r': rings, 'cty': cty, 'pl': pl}
+    rec = {'n': m['n'], 'u': U, 'o': [lon0, lat0], 'x0': x0, 'y0': y0, 'w': w, 'h': h, 'k': K, 'b': [BG[g] for g in ids], 'r': rings, 'cty': cty, 'pl': pl}
     p = os.path.join(OUT, f'{mi}.json'); json.dump(rec, open(p, 'w'), separators=(',', ':'))
     tot = [sum(b[k] for b in rec['b']) for k in range(6)]
     index.append({'n': m['n'], 'p': sum(tot), 'bg': len(ids)})
