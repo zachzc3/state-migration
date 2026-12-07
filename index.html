@@ -62,7 +62,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h1>Where Americans come from</h1>
   <p>Where the people living in each state were born, and who moves between states each year. From the census, 1850 to 2024: where every state’s residents were born, and every move between states since 2005.</p>
 </header>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -136,6 +136,34 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="note">Income and GDP are in dollars of each year; “vs. U.S.” and the chart compare with the U.S. average that year, and growth is after inflation. Connecticut’s metro areas stop in 2023: from 2024 on, BEA reports Connecticut by its new planning regions rather than counties.</p>
 </section>
 </div>
+<div class="pane" id="tabDemo" hidden>
+<section class="card" id="dRCard">
+  <h2 id="dRH">Race and Hispanic origin</h2>
+  <p class="sub" id="dRSub">Loading…</p>
+  <div class="ctl"><div><label for="dP">Place</label><select id="dP"></select></div>
+    <div><label>Show</label><div class="seg" id="dV"><button data-v="race">Race, since 1790</button><button data-v="hisp">With Hispanic origin, since 2000</button></div></div></div>
+  <div class="legend" id="dRLeg"></div>
+  <svg id="dRChart"></svg>
+  <p class="note" id="dRNote"></p>
+</section>
+<section class="card" id="dMCard">
+  <h2>Where each group lives, county by county</h2>
+  <p class="sub" id="dMSub"></p>
+  <div class="ctl"><div><label for="dG">Group</label><select id="dG"></select></div>
+    <div><label for="dYR">Year</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="dPlay" aria-label="Play the years">▶</button><input type="range" id="dYR" min="0" step="1" style="width:min(240px,40vw)" aria-label="Year"><b id="dYL" style="font-size:20px;font-variant-numeric:tabular-nums"></b></div></div></div>
+  <svg id="dMap"></svg><div class="ramp" id="dRamp"></div>
+  <p class="note" id="dMNote"></p>
+</section>
+<section class="card" id="dOCard">
+  <h2>Born abroad, ancestry and Hispanic origin</h2>
+  <p class="sub" id="dOSub"></p>
+  <div class="ctl"><div><label for="dP2">Place</label><select id="dP2"></select></div>
+    <div><label>Show</label><div class="seg" id="dT"><button data-t="B05006">Country of birth</button><button data-t="B04006">Ancestry</button><button data-t="B03001">Hispanic origin</button></div></div></div>
+  <div class="two"><div><h3 id="dBH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="dBars"></svg></div>
+    <div><h3 id="dSMH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="dSMap"></svg><div class="ramp" id="dSRamp"></div></div></div>
+  <p class="note" id="dONote"></p>
+</section>
+</div>
 </main>
 <footer id="foot"></footer>
 <div class="tip" id="tip"></div>
@@ -167,12 +195,12 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   $('nPlay').onclick=()=>nPlay('nPlay');$('mPlay').onclick=()=>nPlay('mPlay');
   $('nView').onclick=e=>{const x=e.target.closest('button');if(!x)return;stopNPlay();st.nv=x.dataset.v;localStorage.wacNV=st.nv;drawNation()};
   $('mMode').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.mode=x.dataset.v;save();all()};
-  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Economy: U.S. Bureau of Economic Analysis, <a href="https://apps.bea.gov/regional/downloadzip.htm">regional data</a> (state GDP 1997–2025 and by industry; state personal income and population 1929–2025; county GDP 2001–2025 and personal income 1969–2025, summed into metro areas). Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
-  all();$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)};addEventListener('hashchange',()=>showTab(location.hash==='#economy'?'econ':'people'));showTab(location.hash==='#economy'?'econ':'people');
+  $('foot').innerHTML=`Moves: Census Bureau, <a href="https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html">State-to-State Migration Flows</a>, American Community Survey 1-year estimates, ${F.yl[0]}–${F.yl[F.yl.length-1]} (no 2020 tables: the pandemic year’s 1-year survey wasn’t released). A mover is someone living in a different state than a year earlier; estimates are from a sample and carry margins of error, shown on hover. The 2024 table withholds 285 small flows with too few survey responses, so 2024’s smallest state-to-state numbers read as zero. ${B?`Birthplace: ${Object.values(B.src).includes('IPUMS USA census sample')?'1850–2000 from census samples via <a href="https://usa.ipums.org/">IPUMS USA</a> (Steven Ruggles, Sarah Flood, Matthew Sobek et al., IPUMS USA, Minneapolis, MN: IPUMS, 2026; 1% samples, 5% for 1980–2000) and ':''}American Community Survey public use microdata through the Census Bureau for 2005–2024: everyone’s state of birth against the state they live in. People living abroad aren’t counted, so “where people born there live” covers the U.S. only.`:''} Population history: states 1790–1890 from the census counts (as compiled on Wikipedia’s historical population list); counties 1790–1890 from Jonathan P. Schroeder’s <a href="http://doi.org/10.13020/D6XW2H">historical population estimates for 2010 counties</a> (University of Minnesota, CC BY 4.0), 1900–1990 from the Census Bureau’s compilation by Richard Forstall, 2000–2024 from Census population estimates files (2010 census; 2000 and 2020 estimates bases; 2024 estimates, with Connecticut’s towns summed into its old counties); the 100 largest cities 1790–1990 from Census Working Paper 27 (Campbell Gibson, 1998), 2000, 2010 and 2024 from Census place files, 2020 and 2025 from the Census (as listed on Wikipedia); metro areas are the Census Bureau’s 2020 definitions. Economy: U.S. Bureau of Economic Analysis, <a href="https://apps.bea.gov/regional/downloadzip.htm">regional data</a> (state GDP 1997–2025 and by industry; state personal income and population 1929–2025; county GDP 2001–2025 and personal income 1969–2025, summed into metro areas). Demographics: race 1790–1990 from Census Working Paper 56 (Campbell Gibson and Kay Jung, 2002); race and Hispanic origin 2000–2024 from the Census Bureau’s county population estimates files; country of birth, ancestry and Hispanic origin from the <a href="https://www.census.gov/programs-surveys/acs/data/summary-file.html">American Community Survey</a> 2020–2024 5-year tables. Map: <a href="https://github.com/topojson/us-atlas">us-atlas</a> (Census cartographic boundaries). Inspired by the New York Times’ 2014 “Where We Came From” charts; data and design are our own.`;
+  all();$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)};addEventListener('hashchange',()=>showTab(tabOf(location.hash)));showTab(tabOf(location.hash));
   addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -460,9 +488,12 @@ function eVal(A,m,y){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';
-  if(location.hash!==(t==='econ'?'#economy':'')&&!(t==='people'&&!location.hash))history.replaceState(null,'',t==='econ'?'#economy':location.pathname+location.search);
-  if(t==='people'&&was)all();if(t==='econ'){if(nTimer)stopNPlay();if(!E)d3.json('econ.json').then(d=>{E=d;setupEcon();drawEcon()}).catch(()=>{$('eSub').textContent='';$('eBody').innerHTML='<div class="empty">The economic data couldn’t be loaded.</div>'});else drawEcon()}else stopEPlay()}
+const TABS={people:'',econ:'#economy',demo:'#demographics'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+function showTab(t){const was=$('tabPeople').hidden;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';
+  if(location.hash!==TABS[t])history.replaceState(null,'',TABS[t]||location.pathname+location.search);
+  if(t!=='people'&&nTimer)stopNPlay();
+  if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
+  if(t==='people'&&was)all();if(t==='econ'){if(!E)d3.json('econ.json').then(d=>{E=d;setupEcon();drawEcon()}).catch(()=>{$('eSub').textContent='';$('eBody').innerHTML='<div class="empty">The economic data couldn’t be loaded.</div>'});else drawEcon()}else stopEPlay()}
 function setupEcon(){$('eM').innerHTML=Object.entries(EM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
   $('eM').onchange=e=>{es.m=e.target.value;localStorage.wacEM=es.m;stopEPlay();drawEcon()};
   $('eYR').oninput=e=>{es.y=eYears(es.m)[+e.target.value];localStorage.wacEY=es.y;stopEPlay();drawEcon()};
@@ -560,6 +591,115 @@ function drawMetroLine(){let m=E.m.find(x=>x.n===es.mt);if(!m){m=E.m.find(x=>x.n
    .on('mousemove',e=>{const yy=Math.round(x.invert(d3.pointer(e)[0])),pc=eVal(E.us,'pci',yy);if(!pc)return;cross.attr('x1',x(yy)).attr('x2',x(yy)).attr('opacity',1);
      showTip(e,`<b>${yy}</b> <span class="m">U.S.: ${usd(pc)} per person</span><br>`+ser.map(s=>{const d=s.d.find(q=>q.y===yy);return `<span class="sw" style="background:${s.col}"></span>${s.l}: ${d?Math.round(d.v)+'% · '+usd(d.v*pc/100):'–'}`}).join('<br>'))})
    .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()})}
+
+/* ---------- Demographics tab: race and Hispanic origin since 1790, a county map, and country of birth / ancestry ---------- */
+let DG=null,dTimer=null;
+const ds={p:localStorage.wacDP||'us',v:localStorage.wacDV||'race',g:+(localStorage.wacDG||0),y:+(localStorage.wacDY||3),t:localStorage.wacDT||'B05006',it:{}};
+const RC=['--s1','--s2','--s3','--s7','--other'],HC=['--s4','--s1','--s2','--s3','--s7','--s5','--other'];
+const p1=v=>v==null?'–':v<.001&&v>0?'<0.1%':pct(v),
+  mil=v=>v>=1e6?`${(v/1e6).toFixed(v>=1e7?0:1)} million`:fmt(Math.round(v)),
+  dName=()=>ds.p==='us'?'the United States':ds.p==='s'?F.states[st.s]:DG.mn[+ds.p.slice(2)],
+  dShort=()=>ds.p==='us'?'the U.S.':dName();
+function dArea(){return ds.p==='us'?{r:DG.r.us,h:DG.h.us,a:DG.acs.us}:ds.p==='s'?{r:DG.r.s[st.s],h:DG.h.s[st.s],a:DG.acs.s[st.s]}:{r:null,h:DG.h.m[+ds.p.slice(2)],a:DG.acs.m[+ds.p.slice(2)]}}
+function setupDemo(){
+  const opts=`<option value="us">United States</option><optgroup label="States">${F.states.map((n,i)=>`<option value="s:${i}">${n}</option>`).join('')}</optgroup><optgroup label="Metro areas">${DG.mn.map((n,i)=>[n,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,i])=>`<option value="m:${i}">${n}</option>`).join('')}</optgroup>`;
+  for(const id of ['dP','dP2']){$(id).innerHTML=opts;$(id).onchange=e=>{dPlace(e.target.value)}}
+  $('dV').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ds.v=b.dataset.v;localStorage.wacDV=ds.v;drawDRace()};
+  $('dG').innerHTML=DG.hk.map((k,i)=>`<option value="${i}">${k}${i?' (not Hispanic)':' (any race)'}</option>`).join('');
+  $('dG').onchange=e=>{ds.g=+e.target.value;localStorage.wacDG=ds.g;drawDMap()};
+  $('dYR').max=DG.hy.length-1;$('dYR').oninput=e=>{stopDPlay();ds.y=+e.target.value;localStorage.wacDY=ds.y;updDMap()};
+  $('dPlay').onclick=()=>{if(dTimer){stopDPlay();return}if(ds.y>=DG.hy.length-1)ds.y=-1;$('dPlay').textContent='❚❚';$('dPlay').setAttribute('aria-label','Pause');
+    const step=()=>{ds.y++;localStorage.wacDY=ds.y;updDMap();if(ds.y>=DG.hy.length-1)stopDPlay()};step();dTimer=setInterval(step,1300)};
+  $('dT').onclick=e=>{const b=e.target.closest('button');if(!b)return;ds.t=b.dataset.t;localStorage.wacDT=ds.t;drawDOrigin()};
+  // county shares, once: DG.cs[group][year] = {fips: share}
+  DG.cs=DG.hk.map((k,g)=>DG.hy.map((y,j)=>{const o={};for(const [f,v] of Object.entries(DG.c))if(v[j]&&v[j][0])o[f]=v[j][g+1]/v[j][0];return o}));
+  DG.cmax=DG.cs.map(ys=>{const a=ys.flatMap(o=>Object.values(o)).sort(d3.ascending),q=d3.quantile(a,.98);return q>.5?1:Math.ceil(q*20)/20||.05})}
+function dPlace(v){if(v.startsWith('s:')){st.s=+v.slice(2);save();ds.p='s'}else ds.p=v;localStorage.wacDP=ds.p;drawDemo()}
+function stopDPlay(){clearInterval(dTimer);dTimer=null;if($('dPlay')){$('dPlay').textContent='▶';$('dPlay').setAttribute('aria-label','Play the years')}}
+function drawDemo(){if(!DG)return;const v=ds.p==='s'?'s:'+st.s:ds.p;$('dP').value=v;$('dP2').value=v;drawDRace();drawDMap();drawDOrigin()}
+
+/* the shares of each group over time, as stacked bands */
+function drawDRace(){const A=dArea(),metro=!A.r;if(metro&&ds.v==='race')ds.v='hisp';
+  for(const b of $('dV').children){b.setAttribute('aria-pressed',b.dataset.v===ds.v);b.disabled=metro&&b.dataset.v==='race';b.style.opacity=b.disabled?.45:1;b.title=b.disabled?'Race since 1790 is by state only':''}
+  const race=ds.v==='race',ys=race?DG.ry:DG.hy,rows=race?A.r:A.h,keys=race?DG.rk.slice(0,5):DG.hk,cols=(race?RC:HC).map(css),off=race?1:1;
+  const D=ys.map((y,j)=>({y,v:rows[j]})).filter(d=>d.v&&d.v[0]);
+  const name=dName(),Name=name[0].toUpperCase()+name.slice(1);
+  $('dRH').textContent=race?`${Name}: race since ${D[0].y}`:`${Name}: race and Hispanic origin, 2000–2024`;
+  $('dRLeg').innerHTML=keys.map((k,i)=>`<span><span class="sw" style="background:${cols[i]}"></span>${k}</span>`).join('')+(race?`<span><svg width="22" height="10" style="display:inline-block;width:22px;vertical-align:0"><line x1="0" x2="22" y1="5" y2="5" stroke="${css('--ink')}" stroke-width="2" stroke-dasharray="4 3"/></svg> Hispanic or Latino (any race), since 1980</span>`:'');
+  const W=Math.max(320,$('dRChart').clientWidth||900),Hh=W<600?260:340,mg={t:10,r:W<600?8:16,b:26,l:40};
+  const svg=d3.select('#dRChart').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  if(!D.length){svg.append('text').attr('x',W/2).attr('y',Hh/2).attr('text-anchor','middle').attr('fill',css('--mute')).text('No figures for this place');return}
+  const x=d3.scaleLinear().domain([D[0].y,D[D.length-1].y]).range([mg.l,W-mg.r]),y=d3.scaleLinear().domain([0,1]).range([Hh-mg.b,mg.t]);
+  const S=d3.stack().keys(d3.range(keys.length)).value((d,k)=>d.v[k+off]/d.v[0])(D);
+  svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+  svg.append('g').selectAll('path').data(S).join('path').attr('fill',(s,i)=>cols[i]).attr('fill-opacity',.9)
+    .attr('d',d3.area().x(d=>x(d.data.y)).y0(d=>y(d[0])).y1(d=>y(d[1])).curve(race?d3.curveLinear:d3.curveMonotoneX));
+  if(race){const hd=D.filter(d=>d.v[6]!=null);if(hd.length)svg.append('path').datum(hd).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',2).attr('stroke-dasharray','5 4')
+    .attr('d',d3.line().x(d=>x(d.data?d.data.y:d.y)).y(d=>y(d.v[6]/d.v[0])))}
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(race?(W<600?5:10):4).tickFormat(d3.format('d')));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  const cur=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('stroke-width',1).style('opacity',0).style('pointer-events','none');
+  const near=px=>D.reduce((a,b)=>Math.abs(x(b.y)-px)<Math.abs(x(a.y)-px)?b:a);
+  const tipOf=d=>{const t=d.v[0];return `<b>${Name}, ${d.y}${d.y===2024?' (estimate)':''}</b><br>${fmt(t)} people`+keys.map((k,i)=>({k,i,v:d.v[i+off]})).sort((a,b)=>b.v-a.v).map(o=>`<br><span class="sw" style="background:${cols[o.i]}"></span>${o.k}: ${p1(o.v/t)}`).join('')+(race&&d.v[6]!=null?`<br>Hispanic or Latino (any race): ${p1(d.v[6]/t)}`:'')};
+  svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+    .on('mousemove',e=>{const d=near(d3.pointer(e)[0]);cur.attr('x1',x(d.y)).attr('x2',x(d.y)).style('opacity',.6);showTip(e,tipOf(d))}).on('mouseleave',()=>{cur.style('opacity',0);hideTip()});
+  const L=D[D.length-1],F0=D[0],top=v=>keys.map((k,i)=>({k,s:v[i+off]/v[0]})).sort((a,b)=>b.s-a.s).filter(o=>o.s>=.005).slice(0,4).map(o=>`${o.k} ${p1(o.s)}`).join(', ');
+  $('dRSub').textContent=race?`In ${L.y}: ${top(L.v)}; Hispanic or Latino people, of any race: ${p1(L.v[6]/L.v[0])}. In ${F0.y}: ${top(F0.v)}.`
+    :`In ${L.y}: ${top(L.v)}. Hispanic or Latino: ${p1(L.v[1]/L.v[0])} in ${L.y}, ${L.v[1]/L.v[0]>=F0.v[1]/F0.v[0]?'up':'down'} from ${p1(F0.v[1]/F0.v[0])} in ${F0.y}.`;
+  $('dRNote').textContent=race?'Race as the census recorded it at each count, starting at the first census to cover the place. Black counts include enslaved people (through 1860). American Indians living on reservations or in tribal nations weren’t counted until 1890 (and only “taxed” Indians before 1860). The Asian and Pacific Islander band starts with the first Chinese immigrants counted in 1860. “Other race” was a census answer from 1950 to 1990; from 2000 people could mark more than one race, so that band becomes “two or more races”, and the Census Bureau assigns “some other race” answers to one of the five races. Race and Hispanic origin are separate questions: the dashed line is Hispanic or Latino people of any race, counted since 1980. 2024 is an estimate.'
+    :'Hispanic or Latino people, of any race, are their own band here; every other band counts only people who are not Hispanic, so the bands add to 100%. 2000, 2010 and 2020 come from the census (Connecticut 2020: the July 2020 estimate); 2024 is an estimate. Metro areas use the Census Bureau’s 2020 definitions'+(ds.p.startsWith('m:')&&!A.h[3]?'; this one has no 2024 figure, because the Connecticut estimates now use planning regions.':'.')}
+
+/* where each group lives, county by county */
+function drawDMap(){if(!H||!H.paths)return;$('dG').value=ds.g;
+  const svg=d3.select('#dMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+  const mx=DG.cmax[ds.g];DG.col=d3.scaleSequentialSqrt(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,mx]).clamp(true);
+  svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('stroke',css('--surface')).attr('stroke-width',.25)
+    .on('mousemove',(e,p)=>{const j=ds.y,y=DG.hy[j],v=(DG.c[p.id]||[])[j];
+      showTip(e,`<b>${p.name}, ${sAb(p.id)}, ${y}${y===2024?' (estimate)':''}</b><br>`+(v&&v[0]?`${DG.hk[ds.g]}${ds.g?' (not Hispanic)':''}: ${p1(v[ds.g+1]/v[0])}<br>${fmt(v[ds.g+1])} of ${fmt(v[0])} people`:p.id.startsWith('09')&&y===2024?'No 2024 figure: Connecticut’s estimates now use planning regions':'No figure'))})
+    .on('mouseleave',hideTip).on('click',(e,p)=>{const i=SFIPS.indexOf(p.id.slice(0,2));if(i>=0)dPlace('s:'+i)});
+  ramp('dRamp',d3.range(0,1.01,.25).map(t=>DG.col(t*t*mx)),'0%',`${d3.format('.0%')(mx)}${mx<1?' or more':''}`);
+  updDMap()}
+function updDMap(){const j=ds.y,y=DG.hy[j],o=DG.cs[ds.g][j],g=ds.g;$('dYR').value=j;$('dYL').innerHTML=y===2024?`2024 <span style="font-size:13px;font-weight:400;color:var(--mute)">estimate</span>`:y;
+  d3.select('#dMap').select('g').selectAll('path').attr('fill',p=>o[p.id]==null?css('--grid'):DG.col(o[p.id]));
+  const us=DG.h.us[j],big=Object.entries(DG.c).filter(([f,v])=>v[j]&&v[j][0]>=10000).sort((a,b)=>b[1][j][g+1]/b[1][j][0]-a[1][j][g+1]/a[1][j][0])[0],
+    most=Object.entries(DG.c).filter(([f,v])=>v[j]).sort((a,b)=>b[1][j][g+1]-a[1][j][g+1])[0],cn=f=>{const p=H.paths.find(p=>p.id===f);return p?`${p.name}, ${sAb(f)}`:f};
+  $('dMSub').textContent=`${y}: ${mil(us[g+1])} ${DG.hk[g]}${g?' (not Hispanic)':''} people, ${p1(us[g+1]/us[0])} of the U.S. Highest share among counties of 10,000 or more: ${cn(big[0])} (${p1(big[1][j][g+1]/big[1][j][0])}). Most people: ${cn(most[0])} (${mil(most[1][j][g+1])}).`;
+  $('dMNote').textContent=`Each county’s share of its residents. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic, so a county’s seven groups add to 100%. One color scale for every year, so the play button shows the change. 2000, 2010 and 2020: census counts (Connecticut 2020 is the July 2020 estimate); 2024: estimates, with Connecticut left blank because they now use its planning regions. Tap a county to see its state above and below.`}
+
+/* country of birth, ancestry, Hispanic origin (ACS 2020–2024) */
+function dItems(t){const T=DG.acs.t[t],out=[];let skip=99;
+  T.forEach(([l,d],k)=>{if(d<=skip)skip=99;else return;if(!k||l.endsWith(':'))return;
+    if(!/^(Other |All other)|n\.e\.c\.|Unclassified|^Not Hispanic/.test(l))out.push(k);skip=d});return out}
+const DLAB={'China, excluding Hong Kong and Taiwan':'China','United Kingdom, excluding England and Scotland':'Wales and Northern Ireland','Czechoslovakia (includes Czech Republic and Slovakia)':'Czechia and Slovakia','Democratic Republic of Congo (Zaire)':'DR Congo','Burma (Myanmar)':'Myanmar','North Macedonia (Macedonia)':'North Macedonia','Dominican (Dominican Republic)':'Dominican','French (except Basque)':'French','Korea':'Korea'};
+const dLab=(t,k)=>{const l=DG.acs.t[t][k][0].replace(/:$/,'');return DLAB[l]||l};
+function drawDOrigin(){const t=ds.t,A=dArea().a,U=DG.acs.us,pop=a=>a.B03001[0];
+  for(const b of $('dT').children)b.setAttribute('aria-pressed',b.dataset.t===t);
+  const name=dName(),Name=name[0].toUpperCase()+name.slice(1);
+  if(!A){$('dOSub').textContent='No survey figures for this place.';d3.select('#dBars').selectAll('*').remove();return}
+  const its=dItems(t).sort((a,b)=>A[t][b]-A[t][a]),n=Math.min(15,its.length),top=its.slice(0,n),sh=(a,k)=>a[t][k]/pop(a);
+  if(ds.it[t]==null||!dItems(t).includes(ds.it[t]))ds.it[t]=its[0];
+  // headline
+  if(t==='B05006'){const fb=A.B05006[0],T=DG.acs.t.B05006,reg=[];T.forEach(([l,d],k)=>{if(d===1&&l!=='Americas:'||d===2&&T[k-1]&&(l==='Latin America:'||l==='Northern America:'))reg.push([l.replace(':',''),A.B05006[k]])});
+    reg.sort((a,b)=>b[1]-a[1]);$('dOSub').textContent=`${mil(fb)} people living in ${name} were born in another country: ${p1(fb/pop(A))} of residents${ds.p!=='us'?` (U.S.: ${p1(U.B05006[0]/pop(U))})`:''}. By where they were born: ${reg.filter(r=>r[1]>0).slice(0,4).map(r=>`${r[0]} ${p1(r[1]/fb)}`).join(', ')}.`}
+  else if(t==='B03001')$('dOSub').textContent=`${mil(A.B03001[2])} Hispanic or Latino people live in ${name}, ${p1(A.B03001[2]/pop(A))} of residents${ds.p!=='us'?` (U.S.: ${p1(U.B03001[2]/pop(U))})`:''}. People of Hispanic origin can be of any race and born anywhere, the U.S. included.`;
+  else $('dOSub').textContent=`The ancestry or ethnic origin people in ${name} name for themselves, up to two each, so the shares add up to more than 100%. ${p1(A.B04006[A.B04006.length-1]/pop(A))} didn’t name one, and many simply say “American”.`;
+  $('dBH').textContent=t==='B05006'?`Where ${dShort()}’s immigrants were born: the top ${n}, as a share of all residents`:t==='B03001'?`Hispanic or Latino origin in ${dShort()}, as a share of all residents`:`The ${n} most common ancestries in ${dShort()}`;
+  const W=Math.max(300,$('dBars').clientWidth||600),fs=W<480?12:13,lw=Math.min(W*.45,d3.max(top,k=>dLab(t,k).length)*fs*.56+10),nc=Math.floor((lw-10)/(fs*.56)),cut=s=>s.length>nc?s.slice(0,nc-1)+'…':s,bh=22,Hh=n*bh+8,x=d3.scaleLinear().domain([0,d3.max(top,k=>Math.max(sh(A,k),sh(U,k)))||1]).range([0,W-lw-62]);
+  const svg=d3.select('#dBars').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+  top.forEach((k,r)=>{const g=svg.append('g').attr('transform',`translate(0,${r*bh+4})`).style('cursor','pointer').on('click',()=>{ds.it[t]=k;drawDOrigin()})
+      .on('mousemove',e=>showTip(e,`<b>${dLab(t,k)}</b><br>${fmt(A[t][k])} people in ${name}, ${p1(sh(A,k))} of residents${ds.p!=='us'?`<br>U.S.: ${p1(sh(U,k))}`:''}<br><span class="m">Tap to map it by state</span>`)).on('mouseleave',hideTip);
+    const sel=k===ds.it[t];
+    g.append('rect').attr('x',0).attr('y',0).attr('width',W).attr('height',bh).attr('fill',sel?css('--grid'):'transparent');
+    g.append('text').attr('x',lw-8).attr('y',bh/2+4.5).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size',fs+'px').style('font-weight',sel?700:400).text(cut(dLab(t,k)));
+    g.append('rect').attr('x',lw).attr('y',4).attr('width',Math.max(1,x(sh(A,k)))).attr('height',bh-8).attr('rx',2).attr('fill',css('--s1'));
+    if(ds.p!=='us')g.append('rect').attr('x',lw+x(sh(U,k))-1).attr('y',1).attr('width',2).attr('height',bh-2).attr('fill',css('--ink'));
+    g.append('text').attr('x',lw+Math.max(x(sh(A,k)),ds.p!=='us'?x(sh(U,k)):0)+6).attr('y',bh/2+4.5).attr('fill',css('--ink')).style('font-size','12px').style('font-variant-numeric','tabular-nums').text(p1(sh(A,k)))});
+  // the picked item, by state
+  const k=ds.it[t],S=DG.acs.s,v=S.map(a=>a[t][k]/pop(a)),mx=d3.max(v)||1,col=d3.scaleSequentialSqrt(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,mx]);
+  $('dSMH').textContent=`${t==='B05006'?'Born in ':''}${dLab(t,k)}${t==='B04006'?' ancestry':t==='B03001'?' origin':''}: share of each state’s residents`;
+  mapSvg('dSMap',i=>col(v[i]),i=>`<b>${F.states[i]}</b><br>${fmt(S[i][t][k])} people, ${p1(v[i])} of residents`,i=>dPlace('s:'+i));
+  ramp('dSRamp',d3.range(0,1.01,.25).map(q=>col(q*q*mx)),'0%',p1(mx));
+  $('dONote').textContent=`American Community Survey, ${DG.acs.y}: five years of survey answers pooled, so these are estimates with margins of error, large for small groups. ${t==='B05006'?'Immigrants here means everyone born abroad to non-U.S.-citizen parents, naturalized citizens included; people born in Puerto Rico or other U.S. territories aren’t counted as born abroad.':t==='B04006'?'Ancestry is self-described: it can mean a parent’s birthplace or a great-great-grandparent’s. Hispanic and most Asian origins are asked about separately, so they barely show here.':'Origin is self-described: heritage, nationality, lineage or country of birth of the person or their ancestors.'} The bars show the top groups; the dark tick is the U.S. share. Tap a bar to map it, or a state to see its own list.`}
 </script>
 </body>
 </html>

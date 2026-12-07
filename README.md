@@ -21,6 +21,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   (income 1929–2025, GDP 1997–2025); one state's income per person against all the others since 1929 and its economy
   by industry against the U.S.; and the 100 largest metro areas by GDP, income per person and five-year real growth,
   each chartable against its state since 1969.
+- **Demographics** (third tab, `#demographics`): race for the U.S. or any state at every census since its first
+  (1790–2020, plus 2024), with the Hispanic share since 1980, or race and Hispanic origin together for 2000–2024 (states
+  and the 100 metro areas); a county map of each group's share in 2000, 2010, 2020 and 2024, with a play button; and,
+  for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
+  groups, each mappable by state.
 
 ## Data
 
@@ -56,6 +61,15 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   industry (SAGDP, 1997–2025), state personal income and population (SAINC, 1929–2025), county GDP (CAGDP1, 2001–2025)
   and county personal income (CAINC1, 1969–2025), the county figures summed into the same 2020 metro areas. Connecticut
   metros stop at 2023, when BEA switched to the state's planning regions.
+- Demographics (`demog.json`, built by `scripts/build_demog.py <folder of downloads> history.json demog.json`; the
+  script's docstring lists every file and URL), all Census Bureau tables, public domain: race 1790–1990 and Hispanic
+  origin 1980–1990 from Working Paper 56 (Campbell Gibson and Kay Jung, *Historical Census Statistics on Population
+  Totals by Race, 1790 to 1990, and by Hispanic Origin, 1970 to 1990*, 2002); race and Hispanic origin by county for
+  2000, 2010 and 2020 (the estimates bases, from those censuses) and July 2024 from the population estimates files
+  (Connecticut 2020 from the vintage-2020 July estimate; no Connecticut counties for 2024, which come in planning
+  regions); country of birth (B05006), ancestry (B04006) and Hispanic origin (B03001) from the 2020–2024 American
+  Community Survey 5-year table-based summary files (the 1-year tables leave out about half the states), matched to the
+  2020 metro areas through the 2023 delineation file.
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
