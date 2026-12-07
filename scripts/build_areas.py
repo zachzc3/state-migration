@@ -1,0 +1,180 @@
+"""Cities, towns and neighborhoods for the dot map's area layer, one file per metro area, on the same grid as dots/.
+2020 Census counts (public domain), table P2: race and Hispanic origin, the same six groups as the dot map.
+Usage: python -I build_areas.py <folder> history.json <dots folder> <out folder>
+The folder holds:
+  pl/<st>2020.pl.zip, pl/cb_2020_us_county_500k.zip   as for build_dots.py
+  place/cb_2020_<SS>_place_500k.zip   Census 2020 cartographic boundaries for places (cities, towns and census-designated
+      places), https://www2.census.gov/geo/tiger/GENZ2020/shp/
+  nb/<city>.geojson       each city's own neighborhood map (see CITIES below for the source of each)
+Cities and towns: every census place of 10,000 people or more whose center is in the metro, with its exact 2020 count.
+Neighborhoods: the 2020 census blocks whose internal point falls inside each neighborhood are summed, so a neighborhood's
+count is an estimate built from whole blocks (a block is usually a city block). A city with neighborhoods is not also
+drawn as a city. <out>/<metro index>.json: {"src": [sources], "a": [[name, kind (0 city or town, 1 neighborhood), city,
+[people in each group], [ring, ...], label x, label y]]}, rings delta-coded on the dots/<metro index>.json grid.
+"""
+import io, json, math, os, re, struct, sys, zipfile
+
+D, HIST, DOTS, OUT = sys.argv[1:5]
+H = json.load(open(HIST, encoding='utf8'))
+CTY = {c: i for i, m in enumerate(H['metros']) for c in m['c']}
+ABBR = {'01': 'al', '04': 'az', '05': 'ar', '06': 'ca', '08': 'co', '09': 'ct', '10': 'de', '11': 'dc', '12': 'fl', '13': 'ga', '15': 'hi', '16': 'id',
+        '17': 'il', '18': 'in', '19': 'ia', '20': 'ks', '21': 'ky', '22': 'la', '24': 'md', '25': 'ma', '26': 'mi', '27': 'mn', '28': 'ms',
+        '29': 'mo', '31': 'ne', '32': 'nv', '33': 'nh', '34': 'nj', '35': 'nm', '36': 'ny', '37': 'nc', '39': 'oh', '40': 'ok', '41': 'or',
+        '42': 'pa', '44': 'ri', '45': 'sc', '47': 'tn', '48': 'tx', '49': 'ut', '51': 'va', '53': 'wa', '54': 'wv', '55': 'wi'}
+tc = lambda s: re.sub(r"\b(Mc|O')([a-z])", lambda m: m[1] + m[2].upper(), ' '.join(w if w.isupper() and len(w) <= 3 and w not in ('THE', 'OF', 'AND') else w.capitalize() for w in s.split()).replace(' Of ', ' of ').replace(' And ', ' and '))
+
+def lcc_ma(x, y):   # EPSG:2249, NAD83 / Massachusetts Mainland (US feet) -> lon, lat (Snyder, Lambert conformal conic)
+    a, f = 6378137.0, 1 / 298.257222101; e = math.sqrt(2 * f - f * f); ft = 1200 / 3937
+    p1, p2, p0, l0 = (math.radians(v) for v in (42 + 41 / 60, 41 + 43 / 60, 41, -71.5))
+    m = lambda p: math.cos(p) / math.sqrt(1 - (e * math.sin(p)) ** 2)
+    t = lambda p: math.tan(math.pi / 4 - p / 2) / ((1 - e * math.sin(p)) / (1 + e * math.sin(p))) ** (e / 2)
+    n = (math.log(m(p1)) - math.log(m(p2))) / (math.log(t(p1)) - math.log(t(p2))); F = m(p1) / (n * t(p1) ** n)
+    r0 = a * F * t(p0) ** n; X = x * ft - 200000; Y = r0 - (y * ft - 750000); r = math.copysign(math.hypot(X, Y), n)
+    tt = (r / (a * F)) ** (1 / n); th = math.atan2(X, Y); lat = math.pi / 2 - 2 * math.atan(tt)
+    for _ in range(8): lat = math.pi / 2 - 2 * math.atan(tt * ((1 - e * math.sin(lat)) / (1 + e * math.sin(lat))) ** (e / 2))
+    return math.degrees(th / n + l0), math.degrees(lat)
+
+# metro (name prefix), place GEOID the neighborhoods replace, file, name of each feature (None to skip), source
+CITIES = [
+    ('New York-Newark', '3651000', 'nyc', lambda p: p['NTAName'], 'NYC Department of City Planning, 2020 Neighborhood Tabulation Areas'),
+    ('Los Angeles-Long Beach', '0644000', 'la', lambda p: p['COMMUNITY'].strip() if p['LCITY'] == 'Los Angeles' and p['Feat_Type'] == 'Land' else None,
+     'Los Angeles County, Countywide Statistical Areas (City of Los Angeles communities)'),
+    ('Chicago-Naperville', '1714000', 'chi', lambda p: tc(p['community']), 'City of Chicago, community areas'),
+    ('Houston-The Woodlands', '4835000', 'hou', lambda p: tc(p['Name']), 'City of Houston, super neighborhoods'),
+    ('Washington-Arlington', '1150000', 'dc', lambda p: p['NBH_NAMES'], 'D.C. Office of the Chief Technology Officer, neighborhood clusters'),
+    ('Phoenix-Mesa', '0455000', 'phx', lambda p: p['NAME'] + ' Village', 'City of Phoenix, urban villages'),
+    ('Boston-Cambridge', '2507000', 'bos', lambda p: p['BlockGr202'], 'City of Boston, neighborhoods approximated by 2020 census block groups'),
+    ('San Francisco-Oakland', '0667000', 'sf', lambda p: p['nhood'], 'City and County of San Francisco, analysis neighborhoods'),
+    ('Seattle-Tacoma', '5363000', 'sea', lambda p: p['S_HOOD'], 'City of Seattle, Neighborhood Map Atlas'),
+]
+
+def shapes(zipname, key, keep=None):   # polygons from a zipped shapefile, through its .shx index
+    z = zipfile.ZipFile(zipname); nm = lambda e: next(n for n in z.namelist() if n.endswith(e))
+    dbf = z.read(nm('.dbf')); n, hl, rl = struct.unpack('<IHH', dbf[4:12]); flds = []
+    for o in range(32, hl - 1, 32): flds.append((dbf[o:o + 11].split(b'\x00')[0].decode(), dbf[o + 16]))
+    shx, shp, out = z.read(nm('.shx')), z.read(nm('.shp')), {}
+    for i in range(n):
+        r, o, d = dbf[hl + i * rl + 1:hl + (i + 1) * rl], 0, {}
+        for f, ln in flds: d[f] = r[o:o + ln].decode('latin1').strip(); o += ln
+        if keep is not None and d[key] not in keep: continue
+        off = struct.unpack('>I', shx[100 + 8 * i:104 + 8 * i])[0] * 2; ln = struct.unpack('>I', shp[off + 4:off + 8])[0] * 2
+        b = shp[off + 8:off + 8 + ln]
+        if struct.unpack('<i', b[:4])[0] != 5: continue
+        np_, npt = struct.unpack('<ii', b[36:44]); parts = list(struct.unpack(f'<{np_}i', b[44:44 + 4 * np_])) + [npt]
+        pts = list(struct.iter_unpack('<dd', b[44 + 4 * np_:44 + 4 * np_ + 16 * npt]))
+        out[d[key]] = [pts[parts[k]:parts[k + 1]] for k in range(np_)]
+    return out
+
+def simplify(pts, tol):   # Douglas-Peucker
+    if len(pts) < 4: return pts
+    keep, stack = [0, len(pts) - 1], [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop(); (x1, y1), (x2, y2) = pts[a], pts[b]; dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy)
+        best, bi = 0, -1
+        for i in range(a + 1, b):
+            d = abs(dy * (pts[i][0] - x1) - dx * (pts[i][1] - y1)) / L if L > 1e-9 else math.hypot(pts[i][0] - x1, pts[i][1] - y1)
+            if d > best: best, bi = d, i
+        if best > tol: keep.append(bi); stack += [(a, bi), (bi, b)]
+    return [pts[i] for i in sorted(keep)]
+
+def inside(x, y, rings):
+    c = False
+    for r in rings:
+        for (x1, y1), (x2, y2) in zip(r, r[1:] + r[:1]):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
+    return c
+
+# ---- counts: places of 10,000+ (exact) and, in the neighborhood cities' states, every block with its internal point
+NBST = {g[:2] for _, g, *_ in CITIES}
+PLACES, BLOCKS = {}, {}        # geoid -> [name, people, lon, lat, [6]]; state -> [[lon, lat, [6]], ...]
+def p2(f):
+    p = [int(x) for x in f[76:87]]
+    return [p[4], p[5], p[1], p[7] + p[8], p[6], p[9] + p[10]]
+for s in sorted({c[:2] for c in CTY}):
+    z = zipfile.ZipFile(os.path.join(D, 'pl', f'{ABBR[s]}2020.pl.zip'))
+    pl, bl = {}, {}
+    for l in io.TextIOWrapper(z.open(f'{ABBR[s]}geo2020.pl'), encoding='latin1'):
+        f = l.rstrip('\r\n').split('|')
+        if f[4] != '00': continue
+        if f[2] == '160' and int(f[-7] or 0) >= 10000: pl[f[7]] = (f[9], f[-11], int(f[-7]), float(f[-4]), float(f[-5]))
+        elif f[2] == '750' and s in NBST and int(f[-7] or 0) > 0: bl[f[7]] = (float(f[-4]), float(f[-5]))
+    B = BLOCKS.setdefault(s, [])
+    for l in io.TextIOWrapper(z.open(f'{ABBR[s]}000012020.pl'), encoding='latin1'):
+        f = l.rstrip('\r\n').split('|')
+        if f[4] in pl: g, n, pop, lon, lat = pl[f[4]]; PLACES[g] = [n, pop, lon, lat, p2(f)]
+        elif f[4] in bl: B.append([*bl[f[4]], p2(f)])
+    print(s, len(pl), 'places', len(B), 'blocks', file=sys.stderr)
+
+os.makedirs(OUT, exist_ok=True)
+SHP, CTS = {}, shapes(os.path.join(D, 'pl', 'cb_2020_us_county_500k.zip'), 'GEOID', set(CTY))
+CBB = {c: (min(x for r in rs for x, y in r), min(y for r in rs for x, y in r), max(x for r in rs for x, y in r), max(y for r in rs for x, y in r)) for c, rs in CTS.items()}
+PMETRO = {}   # place -> metro holding its center
+for g, (n, pop, lon, lat, c) in PLACES.items():
+    for k, b in CBB.items():
+        if b[0] <= lon <= b[2] and b[1] <= lat <= b[3] and inside(lon, lat, CTS[k]): PMETRO[g] = CTY[k]; break
+for mi, m in enumerate(H['metros']):
+    G = json.load(open(os.path.join(DOTS, f'{mi}.json'), encoding='utf8'))
+    U, (lon0, lat0), x0, y0 = G['u'], G['o'], G['x0'], G['y0']
+    kx, ky = math.cos(math.radians(lat0)) * 111320 / U, 110574 / U
+    proj = lambda p: ((p[0] - lon0) * kx - x0, (lat0 - p[1]) * ky - y0)
+    def enc(r, tol):
+        q = [(round(x), round(y)) for x, y in simplify([proj(p) for p in r], tol)]
+        q = [p for i, p in enumerate(q) if i == 0 or p != q[i - 1]]
+        if len(q) < 3: return None
+        out = [q[0][0], q[0][1]]
+        for (a, b), (c, d) in zip(q, q[1:]): out += [c - a, d - b]
+        return out
+    A, src, skip = [], [], set()
+    # neighborhoods
+    for pre, city, fn, name, source in CITIES:
+        if not m['n'].startswith(pre): continue
+        gj = json.load(open(os.path.join(D, 'nb', fn + '.geojson'), encoding='utf8')); skip.add(city); src.append(source)
+        cname = PLACES[city][0]
+        feats = {}
+        for ft in gj['features']:
+            nm = name(ft['properties'])
+            if not nm or not ft['geometry']: continue
+            g = ft['geometry']; polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
+            rings = [[tuple(p[:2]) for p in r] for poly in polys for r in poly]
+            if fn == 'bos': rings = [[lcc_ma(*p) for p in r] for r in rings]
+            feats.setdefault(nm, []).extend(rings)
+        nb = []
+        for nm, rings in feats.items():
+            gr = [simplify([proj(p) for p in r], .5) for r in rings]
+            xs = [x for r in gr for x, y in r]; ys = [y for r in gr for x, y in r]
+            nb.append({'n': nm, 'rings': rings, 'g': gr, 'bb': (min(xs), min(ys), max(xs), max(ys)), 'c': [0] * 6, 'sx': 0, 'sy': 0})
+        cell = 200; idx = {}
+        for k, a in enumerate(nb):
+            b = a['bb']
+            for i in range(int(b[0] // cell), int(b[2] // cell) + 1):
+                for j in range(int(b[1] // cell), int(b[3] // cell) + 1): idx.setdefault((i, j), []).append(k)
+        miss = 0
+        for lon, lat, c in BLOCKS[city[:2]]:
+            x, y = proj((lon, lat))
+            for k in idx.get((int(x // cell), int(y // cell)), ()):
+                a = nb[k]; b = a['bb']
+                if b[0] <= x <= b[2] and b[1] <= y <= b[3] and inside(x, y, a['g']):
+                    t = sum(c); a['c'] = [u + v for u, v in zip(a['c'], c)]; a['sx'] += x * t; a['sy'] += y * t; break
+        for a in nb:
+            t = sum(a['c'])
+            if t < 200: continue
+            lx, ly = a['sx'] / t, a['sy'] / t
+            if not inside(lx, ly, a['g']): lx, ly = (a['bb'][0] + a['bb'][2]) / 2, (a['bb'][1] + a['bb'][3]) / 2
+            A.append([a['n'], 1, cname, a['c'], [e for e in (enc(r, 1.5) for r in a['rings']) if e], round(lx), round(ly)])
+        tot = sum(sum(a[3]) for a in A if a[1] == 1)
+        print(mi, m['n'], cname, len(A), 'neighborhoods,', tot, 'people of', PLACES[city][1], file=sys.stderr)
+    # cities and towns: places of 10,000+ with their center in one of the metro's counties
+    want = [g for g in PLACES if g not in skip and PMETRO.get(g) == mi]
+    if want:
+        byst = {}
+        for g in want: byst.setdefault(g[:2], set()).add(g)
+        for s, keep in byst.items():
+            if ('p', s) not in SHP: SHP[('p', s)] = shapes(os.path.join(D, 'place', f'cb_2020_{s}_place_500k.zip'), 'GEOID')
+        for g in want:
+            rs = SHP[('p', g[:2])].get(g)
+            if not rs: continue
+            n, pop, lon, lat, c = PLACES[g]
+            A.append([n, 0, '', c, [e for e in (enc(r, 1.5) for r in rs) if e], *[round(v) for v in proj((lon, lat))]])
+    rec = {'src': src, 'a': A}
+    json.dump(rec, open(os.path.join(OUT, f'{mi}.json'), 'w'), separators=(',', ':'))
+print('total', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)), 'bytes')

@@ -170,12 +170,14 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub" id="xSub"></p>
   <div class="ctl"><div><label for="xM">Metro area</label><select id="xM"></select></div>
     <div><label for="xP">One dot for</label><select id="xP"></select></div>
-    <div><label for="xSt">Base map</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="xSt">Streets</label></div>
+    <div><label>Show</label><div style="display:flex;gap:14px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="xSt">Streets</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="xAr">Neighborhoods and cities</label></div></div>
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="xIn" aria-label="Zoom in">+</button><button class="play" id="xOut" aria-label="Zoom out">−</button><button class="play" id="xReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
+  <div style="display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="play" id="xView" style="width:auto;padding:0 10px" aria-pressed="false">Count what’s on screen</button><button class="play" id="xAll" style="width:auto;padding:0 10px" hidden>Whole metro area</button><span id="xScope" style="font-size:14px"></span></div>
   <div class="legend" id="xLeg"></div>
   <div id="xWrap" style="position:relative;border:1px solid var(--grid);border-radius:8px;overflow:hidden"><canvas id="xTiles" style="position:absolute;inset:0;width:100%"></canvas><canvas id="xCan" style="position:absolute;inset:0;width:100%;touch-action:none;cursor:grab"></canvas>
     <div id="xAttr" style="position:absolute;right:0;bottom:0;font-size:11px;padding:1px 6px;background:var(--surface);opacity:.85;color:var(--mute)">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div></div>
-  <p class="note">Each dot stands for people of one group, placed at random inside their census block group (a neighborhood of roughly 600 to 3,000 people), so the dots show where groups live, not individual homes. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic. Streets show through where nobody lives: water, parks, industry, rail yards, or block groups with few people. 2020 Census redistricting data by block group (the Census Bureau adds a little noise to small-area counts to protect privacy); metro areas are the 2020 definitions, with county lines in gray. Street map: OpenStreetMap’s standard tiles, loaded from openstreetmap.org and shown in gray.</p>
+  <div id="xTabW" hidden style="max-height:420px;overflow:auto;margin-top:12px"><table id="xTab"></table></div>
+  <p class="note">Each dot stands for people of one group, placed at random inside their census block group (a neighborhood of roughly 600 to 3,000 people), so the dots show where groups live, not individual homes. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic. Streets show through where nobody lives: water, parks, industry, rail yards, or block groups with few people. 2020 Census redistricting data by block group (the Census Bureau adds a little noise to small-area counts to protect privacy); metro areas are the 2020 definitions, with county lines in gray. Street map: OpenStreetMap’s standard tiles, loaded from openstreetmap.org and shown in gray. <span id="xANote"></span></p>
 </section>
 <section class="card" id="dOCard">
   <h2>Born abroad, ancestry and Hispanic origin</h2>
@@ -799,7 +801,8 @@ function drawDOrigin(){const t=ds.t,A=dArea().a,U=DG.acs.us,pop=a=>a.B03001[0];
 /* ---------- dot map: one dot per N people of each group, scattered at random inside each 2020 block group, drawn in
    Web Mercator over OpenStreetMap's standard tiles, grayed and faded ---------- */
 let XD=null,xT=d3.zoomIdentity,xZoom=null,xRAF=0;const XTILE={};
-const xs={m:localStorage.wacXM!=null?+localStorage.wacXM:null,ppd:localStorage.wacXP||'auto',st:localStorage.wacXS!=='0'};
+const xs={m:localStorage.wacXM!=null?+localStorage.wacXM:null,ppd:localStorage.wacXP||'auto',st:localStorage.wacXS!=='0',ar:localStorage.wacXA==='1',so:'t',sd:-1};
+let XA=null;const XAC={};
 const XC=['--s1','--s2','--s4','--s7','--s3','--other'];
 const mercX=lon=>(lon+180)/360*256,mercY=lat=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256},
   lonOf=X=>X/256*360-180,latOf=Y=>Math.atan(Math.sinh(Math.PI*(1-2*Y/256)))*180/Math.PI;
@@ -809,15 +812,23 @@ function setupDots(){if($('xM').options.length)return;
   $('xP').innerHTML=['auto',1,2,5,10,25,50,100].map(v=>`<option value="${v}">${v==='auto'?'Automatic':v===1?'1 person':v+' people'}</option>`).join('');
   $('xP').onchange=e=>{xs.ppd=e.target.value;localStorage.wacXP=xs.ppd;if(XD){makeDots();drawDots()}};
   $('xSt').checked=xs.st;$('xSt').onchange=e=>{xs.st=e.target.checked;localStorage.wacXS=xs.st?'1':'0';drawTiles()};
+  $('xAr').checked=xs.ar;$('xAr').onchange=e=>{xs.ar=e.target.checked;localStorage.wacXA=xs.ar?'1':'0';if(!xs.ar&&XD&&XD.scope.t==='area')XD.scope={t:'metro'};loadAreas()};
+  $('xView').onclick=()=>{if(!XD)return;XD.scope=XD.scope.t==='view'?{t:'metro'}:{t:'view'};xShow();drawDots()};
+  $('xAll').onclick=()=>{if(!XD)return;XD.scope={t:'metro'};xShow();drawDots()};
   const can=d3.select('#xCan');
   xZoom=d3.zoom().scaleExtent([1,200]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:!e.button).on('zoom',e=>{xT=e.transform;hideTip();if(!xRAF)xRAF=requestAnimationFrame(()=>{xRAF=0;drawDots()})});
   can.call(xZoom).on('dblclick.zoom',null);
+  can.on('click.sel',e=>{if(!XD||!xs.ar||!XA)return;const [px,py]=d3.pointer(e),i=xArea(...xMerc(px,py));
+    XD.scope=i<0||(XD.scope.t==='area'&&XD.scope.i===i)?{t:'metro'}:{t:'area',i};xShow();drawDots()});
   $('xIn').onclick=()=>can.transition().duration(300).call(xZoom.scaleBy,2);
   $('xOut').onclick=()=>can.transition().duration(300).call(xZoom.scaleBy,.5);
   $('xReset').onclick=()=>can.transition().duration(300).call(xZoom.transform,d3.zoomIdentity);
-  can.on('mousemove.tip',e=>{if(!XD)return;const [px,py]=d3.pointer(e),[x,y]=xLocal(px,py),i=xFind(x,y);if(i<0){hideTip();return}
+  can.on('mousemove.tip',e=>{if(!XD)return;const [px,py]=d3.pointer(e);
+    if(xs.ar&&XA){const j=xArea(...xMerc(px,py));if(j>=0){const a=XA.a[j];showTip(e,`<b>${a.n}</b>${a.k?`<br><span class="m">Neighborhood of ${a.city}: about ${fmt(a.t)} people</span>`:`<br><span class="m">${fmt(a.t)} people</span>`}`+xMix(a.c)+'<br><span class="m">Click to show its numbers above the map</span>');return}}
+    const [x,y]=xLocal(px,py),i=xFind(x,y);if(i<0){hideTip();return}
     const b=XD.b[i],t=d3.sum(b);showTip(e,`<b>A block group of ${fmt(t)} people</b>`+b.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,c)=>c.v-a.v).map(o=>`<br><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}`).join(''))}).on('mouseleave.tip',hideTip);
-  addEventListener('resize',()=>{if(XD&&!$('tabDemo').hidden){xFit();drawDots()}});
+  addEventListener('resize',()=>{if(!XD||!XD.X||$('tabDemo').hidden)return;const [cx,cy]=xMerc(XD.cw/2,XD.ch/2),k=xT.k;xFit();  // keep the same spot in the middle
+    d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity.translate(XD.cw/2-k*(XD.ox+cx*XD.s0),XD.ch/2-k*(XD.oy+cy*XD.s0)).scale(k));drawDots()});
   if(xs.m==null)xs.m=ds.p.startsWith('m:')?+ds.p.slice(2):0;loadDots()}
 function loadDots(){$('xM').value=xs.m;$('xSub').textContent='Loading…';const m=xs.m;
   d3.json(`dots/${m}.json?v=2`).then(d=>{if(m!==xs.m)return;XD=d;
@@ -831,9 +842,10 @@ function loadDots(){$('xM').value=xs.m;$('xSub').textContent='Loading…';const 
     XD.C=d.cty.map(rs=>rs.map(r=>{const a=dec(r),o=new Float64Array(a.length);for(let i=0;i<a.length;i+=2){const [mx,my]=XD.toM(a[i],a[i+1]);o[i]=mx;o[i+1]=my}return o}));
     XD.P=d.pl.map(([n,p,x,y])=>[n,p,...XD.toM(x,y)]);
     XD.bb=XD.R.map(rs=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of rs)for(let i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1]}return[x0,y0,x1,y1]});
-    XD.tot=d3.range(6).map(k=>d3.sum(d.b,b=>b[k]));XD.pop=d3.sum(XD.tot);
+    XD.tot=d3.range(6).map(k=>d3.sum(d.b,b=>b[k]));XD.pop=d3.sum(XD.tot);XD.scope={t:'metro'};
+    XD.cen=XD.bb.map(([x0,y0,x1,y1])=>XD.toM((x0+x1)/2,(y0+y1)/2));  // block group centers, for counting what's on screen
     for(const o of $('xP').options)o.disabled=o.value!=='auto'&&XD.pop/+o.value>4e6;if($('xP').selectedOptions[0].disabled){xs.ppd='auto';$('xP').value='auto'}
-    xT=d3.zoomIdentity;d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity);makeDots();drawDots()})
+    xT=d3.zoomIdentity;d3.select('#xCan').call(xZoom.transform,d3.zoomIdentity);makeDots();XA=null;loadAreas()})
    .catch(()=>{$('xSub').textContent='The dot map couldn’t be loaded.'})}
 function xPip(x,y,rs){let c=false;for(const a of rs){const n=a.length;for(let i=0,j=n-2;i<n;j=i,i+=2){const yi=a[i+1],yj=a[j+1];if((yi>y)!==(yj>y)&&x<(a[j]-a[i])*(y-yi)/(yj-yi)+a[i])c=!c}}return c}
 function xFind(x,y){for(let i=0;i<XD.bb.length;i++){const b=XD.bb[i];if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&xPip(x,y,XD.R[i]))return i}return -1}
@@ -846,8 +858,8 @@ function makeDots(){const ppd=xs.ppd==='auto'?[1,2,5,10,25,50,100].find(v=>XD.po
         const [mx,my]=XD.toM(x,y);X[n]=mx;Y[n]=my;G[n]=k;n++}}});
   for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));let t=X[i];X[i]=X[j];X[j]=t;t=Y[i];Y[i]=Y[j];Y[j]=t;const g=G[i];G[i]=G[j];G[j]=g}  // no group always on top
   XD.X=X.subarray(0,n);XD.Y=Y.subarray(0,n);XD.G=G.subarray(0,n);
-  $('xSub').textContent=`${XD.n}, 2020 census: ${fmt(XD.pop)} people, one dot for every ${ppd===1?'person':fmt(ppd)+' people'} (${fmt(n)} dots). Zoom with the buttons, a pinch or Ctrl + scroll (⌘ + scroll on a Mac); drag to move; hover for a neighborhood’s mix.`;
-  XD.col=XC.map(css);$('xLeg').innerHTML=XD.k.map((k,i)=>`<span><span class="sw" style="background:${XD.col[i]}"></span>${k} ${p1(XD.tot[i]/XD.pop)}</span>`).join('');xFit()}
+  $('xSub').textContent=`${XD.n}, 2020 census: ${fmt(XD.pop)} people, one dot for every ${ppd===1?'person':fmt(ppd)+' people'} (${fmt(n)} dots). Zoom with the buttons, a pinch or Ctrl + scroll (⌘ + scroll on a Mac); drag to move; hover for a neighborhood’s mix.${xs.ar?' Click a neighborhood or city for its numbers.':''}`;
+  XD.col=XC.map(css);xShow();xFit()}
 function xFit(){const W=$('xWrap').clientWidth||800,asp=XD.mh/XD.mw,Hh=Math.round(Math.min(Math.max(W*asp,340),Math.min(780,innerHeight*.85))),dpr=window.devicePixelRatio||1;
   for(const id of ['xCan','xTiles']){const c=$(id);c.style.height=Hh+'px';c.width=Math.round(W*dpr);c.height=Math.round(Hh*dpr)}$('xWrap').style.height=Hh+'px';
   XD.cw=W;XD.ch=Hh;XD.dpr=dpr;XD.s0=Math.min(W/XD.mw,Hh/XD.mh)*.96;XD.ox=(W-XD.mw*XD.s0)/2;XD.oy=(Hh-XD.mh*XD.s0)/2;
@@ -875,12 +887,56 @@ function drawDots(){if(!XD||!XD.X)return;drawTiles();const c=$('xCan'),ctx=c.get
     for(let dy=0;dy<sz;dy++){let o=((y+dy)*W+x)*4;for(let dx=0;dx<sz;dx++,o+=4){px[o]=cl.r;px[o+1]=cl.g;px[o+2]=cl.b;px[o+3]=255}}}
   ctx.putImageData(img,0,0);ctx.setTransform(sc,0,0,sc,tx,ty);
   ctx.beginPath();for(const rs of XD.C)for(const a of rs){ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.closePath()}
-  ctx.lineWidth=1.2*dpr/sc;ctx.strokeStyle=css('--mute');ctx.globalAlpha=.6;ctx.stroke();ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);
+  ctx.lineWidth=1.2*dpr/sc;ctx.strokeStyle=css('--mute');ctx.globalAlpha=.6;ctx.stroke();ctx.globalAlpha=1;
+  const AR=xs.ar&&XA?XA:null,sel=XD.scope.t==='area'?XD.scope.i:-1;
+  if(AR){const path=a=>{for(const r of a.R){ctx.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)ctx.lineTo(r[i],r[i+1]);ctx.closePath()}};
+    ctx.beginPath();AR.a.forEach(path);ctx.lineWidth=1.3*dpr/sc;ctx.strokeStyle=css('--ink');ctx.globalAlpha=Math.min(.6,.25+.08*k);ctx.stroke();ctx.globalAlpha=1;
+    if(sel>=0){ctx.beginPath();path(AR.a[sel]);ctx.lineWidth=3*dpr/sc;ctx.strokeStyle=css('--ink');ctx.stroke()}}
+  if(XD.scope.t==='view')xCountView();
+  ctx.setTransform(1,0,0,1,0,0);
   // place names: biggest first, skipping any that would overlap one already drawn
-  ctx.font=`600 ${Math.round(12.5*dpr)}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[],lim=Math.min(XD.P.length,6+Math.round(k*4));
-  for(const [n,p,x,y] of XD.P.slice(0,lim)){const sx=x*sc+tx,sy=y*sc+ty,w=ctx.measureText(n).width+8*dpr,h=18*dpr;if(sx<0||sy<0||sx>W||sy>Hc)continue;
+  const LB=AR?AR.lab:XD.P,lim=Math.min(LB.length,AR?10+Math.round(k*10):6+Math.round(k*4));
+  ctx.font=`600 ${Math.round((AR?11.5:12.5)*dpr)}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[];
+  for(const [n,p,x,y] of LB.slice(0,lim)){if(p>=1e9&&k>3)continue;const sx=x*sc+tx,sy=y*sc+ty,w=ctx.measureText(n).width+8*dpr,h=18*dpr;if(sx<0||sy<0||sx>W||sy>Hc)continue;
     if(boxes.some(b=>Math.abs(b[0]-sx)<(b[2]+w)/2&&Math.abs(b[1]-sy)<h))continue;boxes.push([sx,sy,w]);
     ctx.lineWidth=3.5*dpr;ctx.strokeStyle=css('--surface');ctx.strokeText(n,sx,sy);ctx.fillStyle=css('--ink');ctx.fillText(n,sx,sy)}}
+// ---- what the numbers above the map describe: the whole metro, what's on screen, or one neighborhood or city
+const xMix=c=>{const t=d3.sum(c);return c.map((v,k)=>({v,k})).filter(o=>o.v).sort((a,b)=>b.v-a.v).map(o=>`<br><span class="sw" style="background:${XD.col[o.k]}"></span>${XD.k[o.k]}: ${p1(o.v/t)}`).join('')};
+function xMerc(px,py){const k=xT.k;return[((px-xT.x)/k-XD.ox)/XD.s0,((py-xT.y)/k-XD.oy)/XD.s0]}
+function xCountView(){const k=xT.k,x0=((0-xT.x)/k-XD.ox)/XD.s0,y0=((0-xT.y)/k-XD.oy)/XD.s0,x1=((XD.cw-xT.x)/k-XD.ox)/XD.s0,y1=((XD.ch-xT.y)/k-XD.oy)/XD.s0;
+  const c=[0,0,0,0,0,0];let n=0;XD.cen.forEach(([x,y],i)=>{if(x>=x0&&x<=x1&&y>=y0&&y<=y1){n++;const b=XD.b[i];for(let g=0;g<6;g++)c[g]+=b[g]}});
+  XD.scope.c=c;XD.scope.n=n;xLeg(c,n?`<b>On screen:</b> ${fmt(d3.sum(c))} people in ${fmt(n)} block groups`:'<b>On screen:</b> no one; zoom out or move the map')}
+function xLeg(c,txt){const t=d3.sum(c)||1;$('xScope').innerHTML=txt;
+  $('xLeg').innerHTML=XD.k.map((k,i)=>`<span><span class="sw" style="background:${XD.col[i]}"></span>${k} ${p1(c[i]/t)}</span>`).join('')}
+function xShow(){const s=XD.scope;$('xView').setAttribute('aria-pressed',s.t==='view');$('xView').textContent=s.t==='view'?'Counting what’s on screen ✓':'Count what’s on screen';$('xAll').hidden=s.t==='metro';
+  if(s.t==='view')xCountView();
+  else if(s.t==='area'&&XA){const a=XA.a[s.i];xLeg(a.c,`<b>${a.n}</b>${a.k?`, ${a.city}`:''}: ${a.k?'about ':''}${fmt(a.t)} people${a.k?' (summed from 2020 census blocks)':' (2020 census, within city limits)'}`)}
+  else xLeg(XD.tot,`<b>${XD.n}:</b> ${fmt(XD.pop)} people`);
+  xTable()}
+function xArea(x,y){if(!XA)return -1;for(let i=0;i<XA.a.length;i++){const b=XA.a[i].bb;if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&xPip(x,y,XA.a[i].R))return i}return -1}
+function loadAreas(){if(!XD)return;const m=xs.m;$('xTabW').hidden=!xs.ar;
+  if(!xs.ar){$('xANote').textContent='';xShow();drawDots();return}
+  const go=d=>{if(m!==xs.m||!XD)return;
+    XA={src:d.src,a:d.a.map(([n,k,city,c,rs,lx,ly])=>{const R=rs.map(r=>{let x=r[0],y=r[1];const o=new Float64Array(r.length);for(let i=0;i<r.length;i+=2){if(i){x+=r[i];y+=r[i+1]}const [mx,my]=XD.toM(x,y);o[i]=mx;o[i+1]=my}return o});
+      let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of R)for(let i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1]}
+      return{n,k,city,c,t:d3.sum(c),R,bb:[x0,y0,x1,y1],L:XD.toM(lx,ly)}})};
+    XA.lab=XA.a.map(a=>[a.k?a.n.split(/, | \/ /)[0]:a.n,a.t,...a.L]);
+    for(const c of new Set(XA.a.filter(a=>a.k).map(a=>a.city))){const p=XD.P.find(q=>q[0]===c);if(p)XA.lab.push([c,1e9,p[2],p[3]])}  // the city's own name first
+    XA.lab.sort((a,b)=>b[1]-a[1]);
+    const nb=XA.a.filter(a=>a.k).length;
+    $('xANote').textContent=(nb?`Neighborhoods of ${XA.a.find(a=>a.k).city} (${nb}) are estimates: each is the sum of the 2020 census blocks whose center falls inside it, from ${XA.src.join('; ')}. `:'')+
+      'Cities and towns are every census place of 10,000 people or more whose center is in the metro, with its exact 2020 count; in states where townships aren’t census places (such as New Jersey and New England) some suburbs aren’t outlined.';
+    xShow();drawDots()};
+  if(XAC[m])go(XAC[m]);else d3.json(`areas/${m}.json?v=1`).then(d=>{XAC[m]=d;go(d)}).catch(()=>{$('xANote').textContent='The neighborhood outlines couldn’t be loaded.'})}
+function xTable(){const W=$('xTabW');if(!xs.ar||!XA){W.hidden=true;return}W.hidden=false;
+  const key=xs.so,val=a=>key==='n'?a.n:key==='t'?a.t:a.c[key]/(a.t||1),rows=XA.a.map((a,i)=>({a,i})).sort((p,q)=>{const u=val(p.a),v=val(q.a);return(u<v?-1:u>v?1:0)*(key==='n'?-xs.sd:xs.sd)});
+  const sel=XD.scope.t==='area'?XD.scope.i:-1,ar=c=>xs.so===c?(xs.sd<0?' ▼':' ▲'):'';
+  $('xTab').innerHTML=`<thead><tr><th data-k="n" style="cursor:pointer">Neighborhood or city${ar('n')}</th><th class="n" data-k="t" style="cursor:pointer">People${ar('t')}</th>${XD.k.map((k,i)=>`<th class="n" data-k="${i}" style="cursor:pointer" title="${k}"><span class="sw" style="background:${XD.col[i]};margin-right:3px"></span>${['White','Black','Hispanic','Asian/PI','AIAN','Other'][i]}${ar(i)}</th>`).join('')}</tr></thead><tbody>`+
+    rows.map(({a,i})=>`<tr data-s="${i}"${i===sel?' style="background:var(--grid)"':''}><td>${a.n}${a.k?` <span style="color:var(--mute);font-size:12.5px">${a.city}</span>`:''}</td><td class="n">${a.k?'~':''}${fmt(a.t)}</td>${a.c.map(v=>`<td class="n">${a.t?Math.round(v/a.t*100)+'%':'–'}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('xTab').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k,kk=k==='n'||k==='t'?k:+k;if(xs.so===kk)xs.sd=-xs.sd;else{xs.so=kk;xs.sd=-1}xTable()});
+  $('xTab').querySelectorAll('tr[data-s]').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.s,a=XA.a[i];XD.scope={t:'area',i};xShow();
+    const [x0,y0,x1,y1]=a.bb,k=Math.max(1,Math.min(200,.8/Math.max((x1-x0)*XD.s0/XD.cw,(y1-y0)*XD.s0/XD.ch))),cx=XD.ox+(x0+x1)/2*XD.s0,cy=XD.oy+(y0+y1)/2*XD.s0;
+    d3.select('#xCan').transition().duration(500).call(xZoom.transform,d3.zoomIdentity.translate(XD.cw/2-k*cx,XD.ch/2-k*cy).scale(k));$('xWrap').scrollIntoView({block:'nearest',behavior:'smooth'})})}
 </script>
 </body>
 </html>

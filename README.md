@@ -28,7 +28,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   (country of birth, picked from a world map or a list; Asian and Pacific Islander groups such as Hmong; American Indian
   and Alaska Native tribes; Hispanic origins; ancestries), with the counties where it is the largest share; a zoomable
   dot map of any of the 100 metro areas, one dot per 1 to 100 people of each group, scattered at random inside each 2020
-  census block group, over a gray street map; and,
+  census block group, over a gray street map, with a button that recounts the mix for whatever is on screen and an
+  optional layer of cities, towns and neighborhoods (click one, or a row of its table, for its numbers); and,
   for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
   groups, each mappable by state.
 
@@ -87,6 +88,16 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   the same way on every visit, and draws them in Web Mercator over the street map. Place names are the 40 largest
   census places in each metro. Street map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
   (ODbL), standard tiles loaded from tile.openstreetmap.org in the visitor's browser and shown in gray.
+- Neighborhoods and cities (`areas/`, one file per metro, built by `scripts/build_areas.py <folder of downloads>
+  history.json dots areas`; the script's docstring lists every file): cities and towns are every 2020 census place of
+  10,000 people or more whose center is in the metro, with its exact 2020 count (P.L. 94-171 table P2), outlined from
+  the Census 2020 place cartographic boundary files (`cb_2020_<state>_place_500k`). Neighborhoods are estimates: the
+  2020 census blocks whose internal point falls inside each one are summed. Neighborhood maps, each from the city's (or
+  county's) open data: New York (NYC Department of City Planning, 2020 Neighborhood Tabulation Areas), Los Angeles (Los
+  Angeles County Countywide Statistical Areas, the City of Los Angeles communities), Chicago (community areas), Houston
+  (super neighborhoods), Washington (D.C. neighborhood clusters, CC BY 4.0), Phoenix (urban villages), Boston
+  (neighborhoods approximated by 2020 block groups), San Francisco (analysis neighborhoods) and Seattle (Neighborhood
+  Map Atlas, PDDL).
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
