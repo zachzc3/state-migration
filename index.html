@@ -94,9 +94,10 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <section class="card" id="nCard">
   <h2>Who’s gaining and losing people to other states</h2>
   <p class="sub" id="nSub"></p>
-  <div class="ctl"><div><label>View</label><div class="seg" id="nView"><button data-v="map">Map</button><button data-v="time">Year by year</button></div></div></div>
+  <div class="ctl"><div><label>View</label><div class="seg" id="nView"><button data-v="map">Map</button><button data-v="time">Year by year</button></div></div>
+    <div><label>Play the years</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="nPlay" aria-label="Play the years">▶</button><b id="nYL" style="font-size:20px;font-variant-numeric:tabular-nums"></b></div></div></div>
   <div class="two" id="nMapW"><div><svg id="nMap"></svg><div class="ramp" id="nRamp"></div></div><div style="max-height:520px;overflow:auto"><table id="nTbl"></table></div></div>
-  <div id="nTime" hidden><div style="display:flex;gap:10px;align-items:center;margin:0 0 8px"><button class="play" id="nPlay" aria-label="Play the years">▶</button><span class="note" style="margin:0">Play the years: rows re-sort by each year’s net moves.</span></div><svg id="nTSvg"></svg><div class="ramp" id="nTRamp"></div><p class="note" id="nTNote"></p></div>
+  <div id="nTime" hidden><svg id="nTSvg"></svg><div class="ramp" id="nTRamp"></div><p class="note" id="nTNote"></p></div>
 </section>
 </main>
 <footer id="foot"></footer>
@@ -187,16 +188,16 @@ function drawTrend(){const s=st.s,name=F.states[s];$('mTH').textContent=`${name}
      showTip(e,`<b>${d.y}</b><br>In from other states: ${fmt(d.a)}<br>Out to other states: ${fmt(d.b)}<br>Net: ${d.n>=0?'+':'−'}${fmt(Math.abs(d.n))}<br>From abroad: ${fmt(d.ab)}`)})
    .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()})}
 
-function drawNation(){for(const x of $('nView').children)x.setAttribute('aria-pressed',x.dataset.v===st.nv);$('nMapW').hidden=st.nv!=='map';$('nTime').hidden=st.nv==='map';
+function drawNation(){$('nYL').textContent=span();for(const x of $('nView').children)x.setAttribute('aria-pressed',x.dataset.v===st.nv);$('nMapW').hidden=st.nv!=='map';$('nTime').hidden=st.nv==='map';
   if(st.nv!=='map'){$('nSub').textContent=`Net moves to and from other states, per 1,000 residents, each year ${F.yl[0]}–${F.yl[F.yl.length-1]}. Moves from abroad aren’t counted.`;drawNTime();return}
   const ys=yrs(),n=ys.length;const inn=new Array(51).fill(0),out=new Array(51).fill(0);
   for(const y of ys)for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
-  const R=d3.range(51).map(i=>{const p=popAvg(i,ys);return{i,net:(inn[i]-out[i])/n,rate:(inn[i]-out[i])/n/p*1000,inn:inn[i]/n,out:out[i]/n}});
-  const mx=d3.max(R,r=>Math.abs(r.rate));
-  const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(v/mx)):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(-v/mx));
+  const R=d3.range(51).map(i=>{const p=n===1?popNear(i,ys[0]):popAvg(i,ys);return{i,net:(inn[i]-out[i])/n,rate:(inn[i]-out[i])/n/p*1000,inn:inn[i]/n,out:out[i]/n}});
+  const mx=n===1?yearRates().mx:d3.max(R,r=>Math.abs(r.rate));   // one year: the same scale for every year, so they compare while playing
+  const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
   $('nSub').textContent=`Net moves to and from other states, per 1,000 residents a year, ${span()}. Moves from abroad aren’t counted. Tap a state to see its moves above.`;
   mapSvg('nMap',i=>col(R[i].rate),i=>{const r=R[i];return `<b>${F.states[i]}</b><br>Net: ${r.net>=0?'+':'−'}${fmt(Math.round(Math.abs(r.net)))} a year (${r.rate>=0?'+':'−'}${Math.abs(r.rate).toFixed(1)} per 1,000)<br>In: ${fmt(Math.round(r.inn))} · Out: ${fmt(Math.round(r.out))}`},i=>{st.s=i;save();all();$('mCard').scrollIntoView({behavior:'smooth'})});
-  ramp('nRamp',[css('--red'),css('--mid'),css('--blue')],`−${mx.toFixed(0)} per 1,000`,`+${mx.toFixed(0)}`);
+  ramp('nRamp',[css('--red'),css('--mid'),css('--blue')],`−${mx.toFixed(0)} per 1,000${n===1?' or below':''}`,`+${mx.toFixed(0)}${n===1?' or above':''}`);
   $('nTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Net a year</th><th class="n">Per 1,000</th></tr></thead><tbody>`+R.slice().sort((a,b)=>b.rate-a.rate).map((r,k)=>`<tr data-s="${r.i}"${r.i===st.s?' style="font-weight:700"':''}><td>${k+1}</td><td>${F.states[r.i]}</td><td class="n">${r.net>=0?'+':'−'}${fmt(Math.round(Math.abs(r.net)))}</td><td class="n">${r.rate>=0?'+':'−'}${Math.abs(r.rate).toFixed(1)}</td></tr>`).join('')+'</tbody>';
   $('nTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();all();$('mCard').scrollIntoView({behavior:'smooth'})}}}
 
@@ -207,12 +208,14 @@ function nPlay(){if(nTimer){stopNPlay();return}const yl=F.yl;let k=st.a===st.b?y
   $('nPlay').textContent='❚❚';$('nPlay').setAttribute('aria-label','Pause');
   const step=()=>{k++;st.a=st.b=yl[k];localStorage.wacA=st.a;localStorage.wacB=st.b;all();if(k>=yl.length-1)stopNPlay()};step();nTimer=setInterval(step,1200)}
 const popNear=(i,y)=>{let best=null,dy=1e9;for(const z of F.yl){const v=F.years[z].pop[i];if(v&&Math.abs(z-y)<dy){best=v;dy=Math.abs(z-y)}}return best};   // a few years lack population: use the nearest
-function drawNTime(){const yl=F.yl,ys=yrs();
-  const Y=yl.map(y=>{const inn=new Array(51).fill(0),out=new Array(51).fill(0);for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
+function yearRates(){if(NT.YR)return NT.YR;   // every state's in, out and net for each year (the data never changes: worked out once)
+  const Y=F.yl.map(y=>{const inn=new Array(51).fill(0),out=new Array(51).fill(0);for(const [c,o,e] of F.years[y].f){if(o<51){inn[c]+=e;out[o]+=e}}
     return d3.range(51).map(i=>{const p=popNear(i,y);return{inn:inn[i],out:out[i],net:inn[i]-out[i],rate:p?(inn[i]-out[i])/p*1000:null}})});
+  const mx=d3.quantile(Y.flat().map(d=>Math.abs(d.rate)).filter(v=>v!=null).sort(d3.ascending),.97)||1;   // a few extreme cells (mostly DC) are clamped
+  return NT.YR={Y,mx}}
+function drawNTime(){const yl=F.yl,ys=yrs(),{Y,mx}=yearRates();
   const avg=i=>{const p=ys.length===1?popNear(i,ys[0]):popAvg(i,ys);return d3.sum(ys,y=>Y[yl.indexOf(y)][i].net)/ys.length/p*1000};
   const rows=d3.range(51).sort((a,b)=>avg(b)-avg(a));
-  const mx=d3.quantile(Y.flat().map(d=>Math.abs(d.rate)).filter(v=>v!=null).sort(d3.ascending),.97)||1;   // a few extreme cells (mostly DC) are clamped
   const col=v=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
   const W=Math.max(320,$('nTSvg').clientWidth||900),narrow=W<640,lw=narrow?34:128,rw=narrow?40:62,top=24,ch=narrow?13:15,gap=8;
   const cw=(W-lw-rw-gap)/yl.length,xOf=j=>lw+j*cw+(+yl[j]>2020?gap:0),H=top+rows.length*ch+4;
