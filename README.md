@@ -16,9 +16,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 - **Who's gaining and losing:** net domestic moves per 1,000 residents for every state, as a map for the years picked
   or year by year (2005–2024), one row per state. A play button steps through the years in either view: the map
   keeps one color scale for every year, and the rows re-sort.
-- **Economy** (second tab, `#economy`): a map and ranked table of every state by income per person (as dollars or
-  compared with the U.S.), GDP, GDP per person, real growth or share of U.S. GDP, with a play button through the years
-  (income 1929–2025, GDP 1997–2025); one state's income per person against all the others since 1929 and its economy
+- **Follow the money (IRS income migration):** state-to-state Adjusted Gross Income (AGI) migration from IRS Statistics of Income (SOI) files, tax years 2011–12 through 2023–24: net AGI gained or lost by state, average AGI per tax return for newcomers, leavers and stayers, pairwise state income corridors (2019–2024), and each state's 13-year annual net AGI bar chart.
+- **Economy** (second tab, `#economy`): a map and ranked table of every state by income per person (as dollars,
+  compared with the U.S., or **adjusted for cost of living** using BEA Regional Price Parities 2008–2024), the cost of living index (RPP) itself with a 2024 breakdown across goods, housing, utilities and services, GDP, GDP per person, real growth or share of U.S. GDP, with a play button through the years
+  (income 1929–2025, GDP 1997–2025, RPP 2008–2024); one state's income per person against all the others since 1929 and its economy
   by industry against the U.S.; and the 100 largest metro areas by GDP, income per person and five-year real growth,
   each chartable against its state since 1969.
 - **Demographics** (third tab, `#demographics`): race for the U.S. or any state at every census since its first
@@ -49,17 +50,22 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   for comparison and a level-by-level table (neighborhood, city, state, U.S.), plus marriage by sex, births by
   mother's age, a state map of same-sex couples, a county map of nine measures, and national survey figures on
   last names at marriage.
-- **Home & language** (sixth tab, `#home`), same place picker:
+- **Home & commute** (sixth tab, `#home`), same place picker:
   - **Language:** language spoken at home (12 groups) and how well people speak English, the top single languages
     for the state, and a state map of any of 41 languages.
   - **Housing costs:** owning vs. renting, home values, rents, and rent as a share of income.
   - **The homes:** year built, type of building, bedrooms and cars.
-  - Each comes with the U.S. for comparison, a level-by-level table and a county map of eleven measures.
-- **Vices & safety** (seventh tab, `#vices`), state by state: pick a state for tiles with its figure, rank and the U.S.
+  - **Remote work and commuting:** work-from-home, driving alone, carpooling, public transit, walking/biking, one-way commute length, 60+ minute super-commuters, annual post-pandemic remote work trend (2021–2024), and a county-by-county commuting map.
+  - Each comes with the U.S. for comparison, a level-by-level table and county maps.
+- **Vices & safety** (seventh tab, `#vices`), state by state: pick a state for 20 balanced tiles with its figure, rank and the U.S.
   figure on crime, homelessness, overdose deaths, obesity, drinking, alcohol sold, smoking, vaping, fast-food places,
-  bars, gambling jobs and DUI, drug and prostitution arrests; click a tile, or pick any of 41 measures or the two law maps, for a state map (grey where there is no figure)
-  and ranked table. Two maps show where marijuana and sports betting are legal. Arrest rates are flagged as reflecting
-  enforcement as much as behavior.
+  bars, gambling jobs, DUI/drug/prostitution arrests, life expectancy, and marijuana/sports-betting legality; click a tile, or pick any of 41 measures or the two law maps, for a state map (grey where there is no figure)
+  and ranked table. Arrest rates are flagged as reflecting enforcement as much as behavior.
+- **Health** (eighth tab, `#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a 1900–2021 U.S. historical life expectancy chart, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
+- **Compare & find** (ninth tab, `#compare`):
+  - **Head-to-head state comparison:** compare any two states side by side across migration, IRS income flow, economy, cost of living, demographics, education, family, housing, commuting, health, and safety (with quick rivalry presets).
+  - **Find your state or county:** interactive range sliders across key traits that highlight matching states (51) or counties (3,142) on the U.S. map in real time.
+- **Universal quick search & shareable URLs:** jump directly to any state, county, or metro area from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
 
 ## Data
 
@@ -169,6 +175,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   adults, for the U.S., every state and the 34 metro areas Pew reports. The published percentages are taken from each
   state and metro page. Counties, cities and neighborhoods show their metro's figures, or else their state's. The Census
   Bureau doesn't ask about religion.
+- IRS income migration (`irs.json`, built by `scripts/build_irs.py <folder of stateinflow/stateoutflow CSVs> irs.json`): IRS Statistics of Income (SOI) state-to-state migration files, tax years 2011–12 through 2023–24, public domain.
+- Cost of living / Regional Price Parities (`rpp.json`, built by `scripts/build_rpp.py SARPP.zip rpp.json`): U.S. Bureau of Economic Analysis Regional Price Parities (`SARPP.zip`, 2008–2024), public domain.
+- Commuting & remote work (`commute.json`, `commute_cty.json`, built by `scripts/build_commute.py <folder> history.json .`): Census Bureau American Community Survey 2020–2024 5-year tables B08301, B08013 and B08303 (U.S., states, metros and counties, with Connecticut towns summed into its eight old counties), plus 2021–2024 1-year table B08301 for annual state remote-work trends.
+- Health & life expectancy (`health.json`, built by `scripts/build_health.py <folder> econ.json health.json`): CDC NCHS U.S. State Life Expectancy by Sex (2018–2021), NCHS historical U.S. life tables (1900–2018), and NCHS Leading Causes of Death by State (age-adjusted death rates per 100,000, 1999–2017).
 - Map: [us-atlas](https://github.com/topojson/us-atlas) state outlines (`states.json`), from Census cartographic boundaries.
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014

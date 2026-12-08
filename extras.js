@@ -1,0 +1,688 @@
+/* Companion visualizations & interactive tools for Where Americans Come From:
+   1. IRS SOI Income Migration ("Follow the money")
+   2. ACS Remote Work & Commuting (state, metro, county)
+   3. CDC Health & Life Expectancy (state 2018-2021, US 1900-2021, leading causes)
+   4. Compare & Find (Head-to-head state comparison + State/County matcher)
+   5. Universal Quick Search (states, counties, metros) & shareable link button
+*/
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const fmtB=v=>{if(v==null)return'–';const a=Math.abs(v),s=v>=0?'+':'−';if(a>=1e6)return`${s}$${(a/1e6).toFixed(2)}B`;if(a>=1e3)return`${s}$${(a/1e3).toFixed(0)}M`;return`${s}$${fmt(Math.round(a))}k`};
+  const fmtK=v=>v==null?'–':'$'+fmt(Math.round(v))+'k';
+  const fmtD=v=>v==null?'–':'$'+fmt(Math.round(v));
+  const p0=d3.format('.0%'), p1x=d3.format('.1%');
+
+  /* ==================== 1. IRS SOI INCOME MIGRATION ==================== */
+  let IRS=null;
+  const irsSt={y:'2023-24',mode:'nat'};
+  function loadIRS(){
+    if(IRS){drawIRS();return}
+    $('irsSub').innerHTML='<div class="skel" style="width:72%;height:16px"></div>';
+    d3.json('irs.json').then(d=>{
+      IRS=d;
+      setupIRS();
+      drawIRS();
+    }).catch(()=>{$('irsSub').textContent='The IRS income migration data couldn’t be loaded.'});
+  }
+  function setupIRS(){
+    $('irsSt').innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+    $('irsSt').onchange=e=>{st.s=+e.target.value;save();all()};
+    const yopts=[['5yr','2019–24 (5-yr avg)'],...IRS.py.slice().reverse().map(y=>[y,y])];
+    $('irsY').innerHTML=yopts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+    irsSt.y=IRS.py[IRS.py.length-1];
+    $('irsY').value=irsSt.y;
+    $('irsY').onchange=e=>{irsSt.y=e.target.value;drawIRS()};
+    $('irsMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;irsSt.mode=b.dataset.v;drawIRS()};
+  }
+  function irsSpanIdx(){
+    if(irsSt.y==='5yr')return IRS.py.map(y=>IRS.y.indexOf(y));
+    return [IRS.y.indexOf(irsSt.y)];
+  }
+  function irsAgg(i,idxs){
+    const s=IRS.s[i], n=idxs.length;
+    const sum=arr=>d3.sum(idxs,k=>arr[k]||0);
+    const inN1=sum(s.in_n1), inA=sum(s.in_agi), outN1=sum(s.out_n1), outA=sum(s.out_agi), stN1=sum(s.st_n1), stA=sum(s.st_agi);
+    return {
+      i, netA:(inA-outA)/n, inA:inA/n, outA:outA/n, inN1:inN1/n, outN1:outN1/n,
+      avgIn:inN1?inA/inN1:null, avgOut:outN1?outA/outN1:null, avgStay:stN1?stA/stN1:null,
+      gap:inN1&&outN1?(inA/inN1 - outA/outN1):null
+    };
+  }
+  function drawIRS(){
+    if(!IRS||!F||!paths)return;
+    const s=st.s, name=F.states[s], idxs=irsSpanIdx(), n=idxs.length, lbl=irsSt.y==='5yr'?'2019–24 (annual average)':irsSt.y;
+    $('irsSt').value=s;
+    for(const b of $('irsMode').children)b.setAttribute('aria-pressed',b.dataset.v===irsSt.mode);
+    const allA=d3.range(51).map(i=>irsAgg(i,idxs)), me=allA[s];
+    const rkNet=allA.slice().sort((a,b)=>b.netA-a.netA);
+    const myRank=1+rkNet.findIndex(x=>x.i===s);
+
+    $('irsH').textContent=`Follow the money: ${name}’s income migration (${lbl})`;
+    $('irsSub').textContent=`${name} ${me.netA>=0?'gained':'lost'} ${fmtB(me.netA).replace(/^[+−]/,'')} in Adjusted Gross Income${n>1?' a year':''} from domestic moves (#${myRank} of 51). People moving in averaged ${fmtK(me.avgIn)} per tax return vs. ${fmtK(me.avgOut)} for those leaving.`;
+    $('irsTiles').innerHTML=[
+      [fmtB(me.netA),`Net AGI ${me.netA>=0?'gained':'lost'}${n>1?' / yr':''}`,`#${myRank} of 51 states`],
+      [fmtK(me.avgIn),'Avg AGI of newcomers','per moving-in tax return'],
+      [fmtK(me.avgOut),'Avg AGI of leavers','per moving-out tax return'],
+      [fmtK(me.avgStay),'Avg AGI of stayers','non-migrant tax returns']
+    ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
+
+    const pick=i=>{st.s=i;save();all()};
+    if(irsSt.mode==='nat'){
+      const mx=d3.quantile(allA.map(x=>Math.abs(x.netA)).sort(d3.ascending),.96)||1;
+      const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
+      mapSvg('irsMap',i=>col(allA[i].netA),i=>{const x=allA[i];return`<b>${F.states[i]}</b> (${lbl})<br>Net AGI: <b>${fmtB(x.netA)}</b><br>Avg incomer: ${fmtK(x.avgIn)} · Leaver: ${fmtK(x.avgOut)}<br><span class="m">Click to inspect</span>`},pick);
+      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`${fmtB(-mx)} or less`,`${fmtB(mx)} or more`);
+      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Net AGI</th><th class="n">In avg</th><th class="n">Out avg</th></tr></thead><tbody>`+
+        rkNet.map((x,k)=>`<tr data-s="${x.i}"${x.i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[x.i]}</td><td class="n">${fmtB(x.netA)}</td><td class="n">${fmtK(x.avgIn)}</td><td class="n">${fmtK(x.avgOut)}</td></tr>`).join('')+'</tbody>';
+    } else if(irsSt.mode==='gap'){
+      const mx=d3.quantile(allA.map(x=>Math.abs(x.gap||0)).sort(d3.ascending),.95)||1;
+      const col=v=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
+      mapSvg('irsMap',i=>col(allA[i].gap),i=>{const x=allA[i];return`<b>${F.states[i]}</b> (${lbl})<br>Incomers vs. leavers: <b>${x.gap>=0?'+':'−'}${fmtK(Math.abs(x.gap)).slice(1)}</b> per return<br>In: ${fmtK(x.avgIn)} · Out: ${fmtK(x.avgOut)}`},pick);
+      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`Leavers richer (−$${Math.round(mx)}k)`,`Incomers richer (+$${Math.round(mx)}k)`);
+      const rkG=allA.slice().sort((a,b)=>(b.gap??-1e9)-(a.gap??-1e9));
+      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">In − Out</th><th class="n">In avg</th><th class="n">Out avg</th></tr></thead><tbody>`+
+        rkG.map((x,k)=>`<tr data-s="${x.i}"${x.i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[x.i]}</td><td class="n">${x.gap>=0?'+':'−'}$${Math.round(Math.abs(x.gap))}k</td><td class="n">${fmtK(x.avgIn)}</td><td class="n">${fmtK(x.avgOut)}</td></tr>`).join('')+'</tbody>';
+    } else {
+      // Selected state's pairwise net AGI corridors
+      const ys=irsSt.y==='5yr'?IRS.py:[irsSt.y];
+      const inA=new Float64Array(51), inN=new Float64Array(51), outA=new Float64Array(51), outN=new Float64Array(51);
+      for(const y of ys)for(const [d,o,n1,n2,agi] of (IRS.p[y]||[])){
+        if(d===s){inA[o]+=agi;inN[o]+=n1}
+        if(o===s){outA[d]+=agi;outN[d]+=n1}
+      }
+      const rows=d3.range(51).filter(i=>i!==s).map(i=>({i,net:(inA[i]-outA[i])/ys.length,inA:inA[i]/ys.length,outA:outA[i]/ys.length,avgIn:inN[i]?inA[i]/inN[i]:null,avgOut:outN[i]?outA[i]/outN[i]:null}));
+      const mx=d3.max(rows,r=>Math.abs(r.net))||1;
+      const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
+      const byI=Object.fromEntries(rows.map(r=>[r.i,r]));
+      mapSvg('irsMap',i=>i===s?css('--ink'):col(byI[i].net),i=>{if(i===s)return`<b>${name}</b>`;const r=byI[i];return`<b>${F.states[i]} ↔ ${name}</b><br>Net AGI for ${ABBR[s]}: <b>${fmtB(r.net)}</b><br>From ${ABBR[i]}: ${fmtB(r.inA).replace(/^\+/,'')} (${fmtK(r.avgIn)}/ret)<br>To ${ABBR[i]}: ${fmtB(r.outA).replace(/^\+/,'')} (${fmtK(r.avgOut)}/ret)`},pick);
+      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`${ABBR[s]} loses AGI`,`${ABBR[s]} gains AGI`);
+      rows.sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
+      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>Partner state</th><th class="n">Net for ${ABBR[s]}</th><th class="n">From avg</th><th class="n">To avg</th></tr></thead><tbody>`+
+        rows.slice(0,20).map((r,k)=>`<tr data-s="${r.i}"><td>${k+1}</td><td>${F.states[r.i]}</td><td class="n">${fmtB(r.net)}</td><td class="n">${fmtK(r.avgIn)}</td><td class="n">${fmtK(r.avgOut)}</td></tr>`).join('')+'</tbody>';
+    }
+    $('irsTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
+
+    // Annual net AGI bar chart (2011-12 through 2023-24)
+    const S=IRS.s[s], D=IRS.y.map((y,k)=>({y,net:(S.in_agi[k]-S.out_agi[k])/1e6,inAvg:S.in_n1[k]?S.in_agi[k]/S.in_n1[k]:null,outAvg:S.out_n1[k]?S.out_agi[k]/S.out_n1[k]:null}));
+    $('irsTH').textContent=`${name}’s annual net AGI from state-to-state moves, ${IRS.y[0]} to ${IRS.y[IRS.y.length-1]}`;
+    const W=Math.max(320,$('irsTrend').clientWidth||900), Hh=210, mg={l:62,r:16,t:12,b:28};
+    const x=d3.scaleBand().domain(D.map(d=>d.y)).range([mg.l,W-mg.r]).padding(.22);
+    const lim=d3.max(D,d=>Math.abs(d.net))||1;
+    const y=d3.scaleLinear().domain([-lim*1.12,lim*1.12]).nice().range([Hh-mg.b,mg.t]);
+    const svg=d3.select('#irsTrend').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+    svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+    svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v=>(v>0?'+':v<0?'−':'')+'$'+Math.abs(v).toFixed(lim<2?1:0)+'B').tickSize(0)).call(g=>g.select('path').remove());
+    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).tickFormat(v=>W<580?v.slice(2,4)+'–'+v.slice(5):v));
+    svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',css('--ink')).attr('stroke-width',1);
+    svg.selectAll('rect.bar').data(D).join('rect').attr('class','bar')
+      .attr('x',d=>x(d.y)).attr('width',x.bandwidth())
+      .attr('y',d=>d.net>=0?y(d.net):y(0)).attr('height',d=>Math.max(1.5,Math.abs(y(d.net)-y(0))))
+      .attr('rx',2).attr('fill',d=>d.net>=0?css('--blue'):css('--red')).attr('opacity',d=>d.y===irsSt.y||irsSt.y==='5yr'&&IRS.py.includes(d.y)?1:.65)
+      .on('mousemove',(e,d)=>showTip(e,`<b>${name}, ${d.y}</b><br>Net AGI: <b>${fmtB(d.net*1e6)}</b><br>Avg incomer: ${fmtK(d.inAvg)} · Leaver: ${fmtK(d.outAvg)}`))
+      .on('mouseleave',hideTip);
+  }
+
+  /* ==================== 2. REMOTE WORK & COMMUTING ==================== */
+  let CO=null, COC=null;
+  const coSt={m:localStorage.wacCoM||'wfh'};
+  const COM={
+    wfh:{l:'Worked from home (%)',v:c=>c[0]?c[3]/c[0]:null,f:p1x},
+    min:{l:'Mean commute time (minutes)',v:c=>c[4]!=null?c[4]/10:null,f:v=>v==null?'–':v.toFixed(1)+' min'},
+    tr:{l:'Public transit (%)',v:c=>c[0]?c[2]/c[0]:null,f:p1x},
+    da:{l:'Drove alone (%)',v:c=>c[0]?c[1]/c[0]:null,f:p1x},
+    s60:{l:'Super-commuters (60+ min, %)',v:c=>c[5]!=null?c[5]/1000:null,f:p1x}
+  };
+  function loadCommute(){
+    if(CO){drawCommute();return}
+    $('coSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
+    Promise.all([d3.json('commute.json'),d3.json('commute_cty.json')]).then(([a,b])=>{
+      CO=a;COC=b;COC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));
+      $('coM').innerHTML=Object.entries(COM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
+      $('coM').value=coSt.m;
+      $('coM').onchange=e=>{coSt.m=e.target.value;localStorage.wacCoM=coSt.m;drawCoMap()};
+      drawCommute();
+    }).catch(()=>{$('coSub').textContent='The commuting data couldn’t be loaded.'});
+  }
+  function coVec(){
+    if(!CO||!SO||typeof soPlace!=='function')return{v:CO?CO.us:null,nm:'the United States',sf:null,us:true};
+    const P=soPlace();
+    if(so.p==='us')return{v:CO.us,nm:'the United States',sf:null,us:true};
+    if(so.p.startsWith('s:'))return{v:CO.st[P.st],nm:P.name,sf:P.st,us:false};
+    if(so.p.startsWith('c:')){
+      const cf=so.p.slice(2), ci=COC.ix[cf], c=ci!=null?COC.s[ci]:null;
+      if(c){
+        const tot=c[0], da=c[1], tr=c[2], wfh=c[3], mean=c[4]!=null?c[4]/10:null, s60=c[5]!=null?c[5]/1000:null;
+        return{cty:true,v:[tot,da,0,tr,0,0,Math.max(0,tot-da-tr-wfh),wfh,mean?mean*(tot-wfh):0,0,0,0,0,s60?s60*(tot-wfh):0],mean,s60,nm:P.name,sf:P.st,us:false};
+      }
+    }
+    if(so.p.startsWith('m:')){
+      const mi=+so.p.slice(2);
+      return{v:CO.mt[mi]||CO.st[P.st],nm:H.metros[mi].n+(so.a?' (metro area)':''),sf:P.st,us:false};
+    }
+    return{v:CO.st[P.st]||CO.us,nm:P.name,sf:P.st,us:false};
+  }
+  function drawCommute(){
+    if(!CO){loadCommute();return}
+    if($('tabHome').hidden)return;
+    const {v,nm,sf,us,cty,mean,s60}=coVec(), u=CO.us;
+    if(!v||!v[0]){$('coSub').textContent='No commuting figures for this place.';return}
+    const stat=(a,cm,cs)=>{const tot=a[0]||1, cmtr=Math.max(1,tot-a[7]), tt=d3.sum(a.slice(9,14))||1;
+      return{wfh:a[7]/tot,da:a[1]/tot,cp:a[2]/tot,tr:a[3]/tot,wk:a[5]/tot,bk:(a[4]+a[6])/tot,
+        min:cm!=null?cm:(a[8]?a[8]/cmtr:null), s60:cs!=null?cs:(a[13]/tt),
+        tb:[a[9]/tt,a[10]/tt,a[11]/tt,a[12]/tt,a[13]/tt]}};
+    const T=stat(v,mean,s60), U=stat(u);
+    $('coH').textContent=`Remote work and commuting: ${nm}`;
+    $('coSub').textContent=`${p1x(T.wfh)} of workers 16+ worked from home in 2020–2024${us?'':` (U.S. ${p1x(U.wfh)})`}; average one-way commute ${T.min!=null?T.min.toFixed(1)+' minutes':'–'}${us?'':` (U.S. ${U.min.toFixed(1)} min)`}.`;
+    $('coTiles').innerHTML=[
+      [p1x(T.wfh),'Worked from home',p1x(U.wfh)],
+      [p1x(T.da),'Drove alone',p1x(U.da)],
+      [p1x(T.tr),'Public transit',p1x(U.tr)],
+      [T.min!=null?T.min.toFixed(1)+' min':'–','Mean commute time',U.min.toFixed(1)+' min'],
+      [p1x(T.s60),'Commute 60+ min',p1x(U.s60)]
+    ].map(([val,l,uv])=>`<div class="tile"><b>${val}</b><span>${l}</span>${us?'':`<span class="m">U.S. ${uv}</span>`}</div>`).join('');
+
+    if(cty){
+      bars('coMode',['Drove alone','Worked from home','Public transit','Carpool / walk / other'],[T.da,T.wfh,T.tr,Math.max(0,1-T.da-T.wfh-T.tr)],
+        [U.da,U.wfh,U.tr,Math.max(0,1-U.da-U.wfh-U.tr)],p1x);
+      bars('coTime',['Under 60 min','60+ min (super-commute)'],[1-T.s60,T.s60],[1-U.s60,U.s60],p1x);
+    } else {
+      bars('coMode',['Drove alone','Worked from home','Carpooled','Public transit','Walked','Bike / other'],[T.da,T.wfh,T.cp,T.tr,T.wk,T.bk],us?null:[U.da,U.wfh,U.cp,U.tr,U.wk,U.bk],p1x);
+      bars('coTime',['Under 15 min','15–29 min','30–44 min','45–59 min','60+ min'],T.tb,us?null:U.tb,p0);
+    }
+
+    // Annual WFH trend 2021-2024 (state vs US)
+    const yrs=CO.yr, uW=CO.wfh.us, sW=sf?CO.wfh.st[sf]:null, sNm=sf?F.states[SFIPS.indexOf(sf)]:'United States';
+    $('coTrH').textContent=`Post-pandemic remote work shift, ${yrs[0]}–${yrs[yrs.length-1]}: ${sNm}${sf&&!so.p.startsWith('s:')?' (statewide)':''}`;
+    $('coTrLeg').innerHTML=(sW?`<span><span class="sw" style="background:${css('--s1')}"></span>${sNm}</span>`:'')+`<span><span class="sw" style="background:${css('--ink')}"></span>United States (${p1x(uW[0])} → ${p1x(uW[uW.length-1])})</span>`;
+    const W=Math.max(300,$('coTrend').clientWidth||800), Hh=185, mg={l:46,r:24,t:12,b:26};
+    const allV=[...uW,...(sW||[])].filter(x=>x!=null);
+    const x=d3.scaleLinear().domain(d3.extent(yrs)).range([mg.l,W-mg.r]), y=d3.scaleLinear().domain([0,Math.max(.22,d3.max(allV)*1.15)]).nice().range([Hh-mg.b,mg.t]);
+    const svg=d3.select('#coTrend').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+    svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+    svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(p0).tickSize(0)).call(g=>g.select('path').remove());
+    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).tickValues(yrs).tickFormat(d3.format('d')));
+    const ln=d3.line().x((d,i)=>x(yrs[i])).y(d=>y(d));
+    svg.append('path').datum(uW).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',2).attr('stroke-dasharray',sW?'5 3':null).attr('d',ln);
+    svg.selectAll('circle.u').data(uW).join('circle').attr('cx',(d,i)=>x(yrs[i])).attr('cy',d=>y(d)).attr('r',3.5).attr('fill',css('--ink'));
+    if(sW){
+      svg.append('path').datum(sW).attr('fill','none').attr('stroke',css('--s1')).attr('stroke-width',2.6).attr('d',ln);
+      svg.selectAll('circle.s').data(sW).join('circle').attr('cx',(d,i)=>x(yrs[i])).attr('cy',d=>y(d)).attr('r',4).attr('fill',css('--s1'));
+      svg.selectAll('text.sl').data(sW).join('text').attr('x',(d,i)=>x(yrs[i])).attr('y',(d,i)=>d<uW[i]?y(d)+15:y(d)-8).attr('text-anchor','middle').attr('font-size',11.5).attr('font-weight',600).attr('fill',css('--s1')).text(p1x);
+    }
+    svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+      .on('mousemove',e=>{const [px]=d3.pointer(e),yr=yrs.reduce((a,b)=>Math.abs(x(b)-px)<Math.abs(x(a)-px)?b:a),j=yrs.indexOf(yr);
+        showTip(e,`<b>${yr} (ACS 1-year)</b><br>`+(sW?`<span class="sw" style="background:${css('--s1')}"></span>${sNm}: <b>${p1x(sW[j])}</b><br>`:'')+`<span class="sw" style="background:${css('--ink')}"></span>U.S.: ${p1x(uW[j])}`)}).on('mouseleave',hideTip);
+    drawCoMap();
+  }
+  function drawCoMap(){
+    if(!COC||!H||!H.paths)return;
+    const M=COM[coSt.m]||COM.wfh, vals=COC.s.map(c=>c?M.v(c):null), ok=vals.filter(v=>v!=null).sort(d3.ascending);
+    const lo=d3.quantile(ok,.03), hi=d3.quantile(ok,.97);
+    const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]).clamp(true);
+    ramp('coRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),M.f(lo)+' or less',M.f(hi)+' or more');
+    const svg=d3.select('#coMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+    const sel=new Set((typeof soPlace==='function'?soPlace().cty:null)||[]);
+    svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('fill',p=>{const i=COC.ix[p.id],v=i==null?null:vals[i];return v==null?css('--mid'):col(v)})
+      .attr('stroke',css('--surface')).attr('stroke-width',.25).style('cursor','pointer')
+      .on('mousemove',(e,p)=>{const i=COC.ix[p.id],c=i==null?null:COC.s[i];
+        showTip(e,`<b>${p.name}, ${sAb(p.id)}</b><br>${c?`${M.l}: <b>${M.f(vals[i])}</b><br>WFH: ${p1x(c[3]/c[0])} · Commute: ${c[4]!=null?(c[4]/10).toFixed(1)+' min':'–'}<br><span class="m">Click to pick this county</span>`:'No figure'}`);
+        d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+      .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.25)})
+      .on('click',(e,p)=>{if(COC.ix[p.id]==null)return;soGo('st','c:'+p.id);$('hoCard').scrollIntoView({behavior:'smooth'})});
+    svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
+    if(sel.size&&so.p!=='us')svg.append('g').selectAll('path').data(H.paths.filter(p=>sel.has(p.id))).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',1.6).style('pointer-events','none');
+  }
+  window.drawCommute=drawCommute;
+
+  /* ==================== 3. HEALTH & LIFE EXPECTANCY ==================== */
+  let HL=null;
+  const hlSt={y:3,sex:'T',c:0};
+  function loadHealth(silent){
+    if(HL){window._HL=HL;if(!silent&&!$('tabHealth').hidden)drawHealth();if(VI&&!$('tabVice').hidden)drawVice();return Promise.resolve(HL)}
+    if(!silent)$('hlSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
+    return d3.json('health.json').then(d=>{
+      HL=d;window._HL=d;setupHealth();
+      if(!silent&&!$('tabHealth').hidden)drawHealth();
+      if(VI&&!$('tabVice').hidden)drawVice();
+      return d;
+    }).catch(()=>{if(!silent)$('hlSub').textContent='The health data couldn’t be loaded.'});
+  }
+  window.loadHealth=loadHealth;
+  function setupHealth(){
+    if($('hlSt').options.length)return;
+    $('hlSt').innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+    $('hlSt').onchange=e=>{st.s=+e.target.value;save();drawHealth()};
+    $('hlY').innerHTML=HL.ley.map((y,i)=>`<option value="${i}">${y}</option>`).reverse().join('');
+    $('hlY').value=hlSt.y;
+    $('hlY').onchange=e=>{hlSt.y=+e.target.value;drawHealth()};
+    $('hlSex').onclick=e=>{const b=e.target.closest('button');if(!b)return;hlSt.sex=b.dataset.v;drawHealth()};
+    $('hlCause').innerHTML=HL.ck.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
+    $('hlCause').onchange=e=>{hlSt.c=+e.target.value;drawHealthCauses()};
+  }
+  function drawHealth(){
+    if(!HL||!F||!paths)return;
+    const s=st.s, name=F.states[s], yi=hlSt.y, yr=HL.ley[yi], sx=hlSt.sex;
+    $('hlSt').value=s;$('hlY').value=yi;
+    for(const b of $('hlSex').children)b.setAttribute('aria-pressed',b.dataset.v===sx);
+    const vals=d3.range(51).map(i=>HL.le.st[i][sx][yi]);
+    const usv=HL.le.us[sx][yi], myv=vals[s], diff19=HL.le.st[s][sx][3]-HL.le.st[s][sx][1];
+    const rk=d3.range(51).sort((a,b)=>vals[b]-vals[a]);
+    const myRk=1+rk.indexOf(s);
+    const sxL=sx==='T'?'all residents':sx==='F'?'women':'men';
+
+    $('hlH').textContent=`Life expectancy at birth: ${name} (${yr})`;
+    $('hlSub').textContent=`In ${yr}, life expectancy for ${sxL} in ${name} was ${myv.toFixed(1)} years (#${myRk} of 51, U.S. ${usv.toFixed(1)}). Highest: ${F.states[rk[0]]} (${vals[rk[0]].toFixed(1)}); lowest: ${F.states[rk[50]]} (${vals[rk[50]].toFixed(1)}).`;
+    $('hlTiles').innerHTML=[
+      [`${myv.toFixed(1)} yrs`,`${name} (${yr}, ${sxL})`,`#${myRk} of 51 · U.S. ${usv.toFixed(1)}`],
+      [`${diff19>=0?'+':'−'}${Math.abs(diff19).toFixed(1)} yrs`,'2019 → 2021 change',`U.S. ${(HL.le.us[sx][3]-HL.le.us[sx][1]).toFixed(1)} yrs`],
+      [`${HL.le.st[s].F[yi].toFixed(1)} yrs`,`Women (${yr})`,`U.S. ${HL.le.us.F[yi].toFixed(1)} yrs`],
+      [`${HL.le.st[s].M[yi].toFixed(1)} yrs`,`Men (${yr})`,`U.S. ${HL.le.us.M[yi].toFixed(1)} yrs`]
+    ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
+
+    const lo=d3.min(vals), hi=d3.max(vals);
+    const col=d3.scaleSequential(d3.interpolateRgb(css('--red'),css('--blue'))).domain([lo,hi]);
+    const pick=i=>{st.s=i;save();drawHealth()};
+    mapSvg('hlMap',i=>col(vals[i]),i=>`<b>${F.states[i]} (${yr})</b><br>Life expectancy (${sxL}): <b>${vals[i].toFixed(1)} yrs</b> (#${1+rk.indexOf(i)})<br>2019: ${HL.le.st[i][sx][1].toFixed(1)} → 2021: ${HL.le.st[i][sx][3].toFixed(1)}`,pick);
+    ramp('hlRamp',[css('--red'),d3.interpolateRgb(css('--red'),css('--blue'))(.5),css('--blue')],`${lo.toFixed(1)} yrs`,`${hi.toFixed(1)} yrs`);
+    $('hlTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">${yr}</th><th class="n">19→21</th></tr></thead><tbody>`+
+      rk.map((i,k)=>{const ch=HL.le.st[i][sx][3]-HL.le.st[i][sx][1];return`<tr data-s="${i}"${i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[i]}</td><td class="n">${vals[i].toFixed(1)}</td><td class="n">${ch>=0?'+':'−'}${Math.abs(ch).toFixed(1)}</td></tr>`}).join('')+'</tbody>';
+    $('hlTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
+    drawHealthHist();
+    drawHealthCauses();
+  }
+  function drawHealthHist(){
+    const D=HL.us_hist;
+    const S=[['Women',3,'--s5'],['All Americans',1,'--ink'],['Men',2,'--s3']];
+    $('hlHistLeg').innerHTML=S.map(([l,,c])=>`<span><span class="sw" style="background:${css(c)}"></span>${l}</span>`).join('');
+    const W=Math.max(320,$('hlHist').clientWidth||900), Hh=240, mg={l:44,r:18,t:10,b:26};
+    const x=d3.scaleLinear().domain([D[0][0],D[D.length-1][0]]).range([mg.l,W-mg.r]);
+    const y=d3.scaleLinear().domain([35,84]).range([Hh-mg.b,mg.t]);
+    const svg=d3.select('#hlHist').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+    svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+    svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d=>d+' yrs').tickSize(0)).call(g=>g.select('path').remove());
+    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(12,W/70)).tickFormat(d3.format('d')));
+    for(const [,idx,c] of S){
+      svg.append('path').datum(D.filter(d=>d[idx]!=null)).attr('fill','none').attr('stroke',css(c)).attr('stroke-width',idx===1?2.6:1.8)
+        .attr('d',d3.line().x(d=>x(d[0])).y(d=>y(d[idx])));
+    }
+    // Annotate 1918 flu & 2020-21 COVID
+    svg.append('text').attr('x',x(1918)+5).attr('y',y(39)+4).attr('font-size',11).attr('fill',css('--mute')).text('1918 flu (39.1)');
+    const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--axis')).attr('opacity',0);
+    svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+      .on('mousemove',e=>{const [px]=d3.pointer(e),yv=x.invert(px),d=D.reduce((a,b)=>Math.abs(b[0]-yv)<Math.abs(a[0]-yv)?b:a);
+        cross.attr('x1',x(d[0])).attr('x2',x(d[0])).attr('opacity',1);
+        showTip(e,`<b>${d[0]} (U.S.)</b><br>All: <b>${d[1].toFixed(1)} yrs</b><br>Women: ${d[3]!=null?d[3].toFixed(1):'–'} · Men: ${d[2]!=null?d[2].toFixed(1):'–'}`)})
+      .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
+  }
+  function drawHealthCauses(){
+    if(!HL)return;
+    const s=st.s, name=F.states[s], ci=hlSt.c;
+    $('hlCause').value=ci;
+    const a17=HL.aadr17.st[s], u17=HL.aadr17.us, a99=HL.aadr99.st[s];
+    $('hlLCH').textContent=`Leading causes of death: ${name}`;
+    $('hlLCS').textContent=`Age-adjusted death rate from all causes in ${name}: ${a17} per 100,000 (U.S. ${u17}; down from ${a99} in 1999). Tap any cause bar or pick from the menu to map it.`;
+    $('hlBarH').textContent=`Top 10 causes in ${name} vs. U.S. (per 100,000)`;
+    const vals=HL.lc.map(x=>x.st[s]||0), uvals=HL.lc.map(x=>x.us||0);
+    // Custom clickable bars
+    const W=Math.max(260,$('hlBars').clientWidth||440), n=HL.ck.length, rh=26, Hh=n*rh+6, lw=Math.min(W*.48,175);
+    const mx=d3.max([...vals,...uvals])*1.08||1, x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-48]);
+    const svg=d3.select('#hlBars').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+    HL.ck.forEach((l,i)=>{const y=3+i*rh, g=svg.append('g').style('cursor','pointer').on('click',()=>{hlSt.c=i;drawHealthCauses()});
+      if(i===ci)g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill',css('--grid')).attr('rx',4);
+      g.append('text').attr('x',lw-8).attr('y',y+15).attr('text-anchor','end').attr('font-size',12.5).attr('font-weight',i===ci?700:400).attr('fill',css('--ink')).text(l);
+      g.append('rect').attr('x',lw).attr('y',y+3).attr('width',x(vals[i])).attr('height',rh-8).attr('fill',css(i===ci?'--s2':'--s1')).attr('opacity',.85);
+      g.append('line').attr('x1',lw+x(uvals[i])).attr('x2',lw+x(uvals[i])).attr('y1',y).attr('y2',y+rh-2).attr('stroke',css('--ink')).attr('stroke-width',1.8);
+      g.append('text').attr('x',lw+Math.max(x(vals[i]),x(uvals[i]))+6).attr('y',y+15).attr('font-size',12).attr('fill',css('--mute')).text(vals[i].toFixed(1));
+      g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill','transparent')
+        .on('mousemove',e=>showTip(e,`<b>${l}</b><br>${name}: ${vals[i].toFixed(1)} per 100k<br>U.S.: ${uvals[i].toFixed(1)} per 100k<br><span class="m">Click to map across states</span>`)).on('mouseleave',hideTip);
+    });
+    const C=HL.lc[ci], ok=C.st.filter(v=>v!=null).sort(d3.ascending), lo=ok[0], hi=ok[ok.length-1];
+    const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]);
+    $('hlCMapH').textContent=`${HL.ck[ci]}: age-adjusted rate per 100,000`;
+    mapSvg('hlCMap',i=>C.st[i]==null?css('--mid'):col(C.st[i]),i=>`<b>${F.states[i]}</b><br>${HL.ck[ci]}: <b>${C.st[i]}</b> per 100k<br><span class="m">U.S.: ${C.us}</span>`,i=>{st.s=i;save();drawHealth()});
+    ramp('hlCRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),lo.toFixed(1),hi.toFixed(1));
+  }
+
+  /* ==================== 4. COMPARE & FIND TAB ==================== */
+  let CMP_READY=false, CMP_DATA=null;
+  const cmpSt={a:null,b:null,lv:'st'};
+  function ensureAllDatasets(){
+    if(CMP_READY)return Promise.resolve(CMP_DATA);
+    $('cmpBody').innerHTML='<div class="skel" style="height:260px"></div>';
+    $('matCount').textContent='Loading datasets…';
+    const reqs=[
+      E?Promise.resolve(E):d3.json('econ.json').then(d=>(E=d)),
+      RPP?Promise.resolve(RPP):d3.json('rpp.json').then(d=>(RPP=d)),
+      IRS?Promise.resolve(IRS):d3.json('irs.json').then(d=>(IRS=d)),
+      SO?Promise.resolve(SO):d3.json('social.json').then(d=>(SO=d)),
+      SOC?Promise.resolve(SOC):d3.json('social_cty.json').then(d=>{SOC=d;SOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      FA?Promise.resolve(FA):d3.json('family.json').then(d=>(FA=d)),
+      HO?Promise.resolve(HO):d3.json('home.json').then(d=>(HO=d)),
+      HOC?Promise.resolve(HOC):d3.json('home_cty.json').then(d=>{HOC=d;HOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      CO?Promise.resolve(CO):d3.json('commute.json').then(d=>(CO=d)),
+      COC?Promise.resolve(COC):d3.json('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      VI?Promise.resolve(VI):d3.json('vices.json').then(d=>(VI=d)),
+      loadHealth(true)
+    ];
+    return Promise.all(reqs).then(()=>{
+      CMP_READY=true;
+      CMP_DATA=buildMatcherIndex();
+      setupCmp();
+      drawCmp();
+      drawMatcher();
+      return CMP_DATA;
+    }).catch(err=>{
+      console.error(err);
+      $('cmpBody').innerHTML='<div class="empty">Some datasets couldn’t be loaded.</div>';
+    });
+  }
+
+  function stateMetrics(i){
+    const f=SFIPS[i];
+    // Migration (5yr avg)
+    const ys=F.yl.slice(-5), n=ys.length;
+    let inn=0,out=0;
+    for(const y of ys)for(const [c,o,e] of F.years[y].f){if(o<51){if(c===i)inn+=e;if(o===i)out+=e}}
+    const pop=popAvg(i,ys), net=(inn-out)/n, rate=pop?net/pop*1000:null;
+    // IRS (latest 2023-24)
+    const ir=IRS.s[i], ik=IRS.y.length-1;
+    const netAgi=ir.in_agi[ik]-ir.out_agi[ik], inAvg=ir.in_n1[ik]?ir.in_agi[ik]/ir.in_n1[ik]:null;
+    // Econ & RPP (2024)
+    const ey=2024, ei=E.iy.indexOf(ey), gi=E.gy.indexOf(ey), ri=RPP.y.indexOf(ey);
+    const pci=E.s[i].pi[ei]*1e6/E.s[i].pop[ei], rpp=RPP.s[i].all[ri], pcirpp=pci/(rpp/100);
+    const gdppc=E.s[i].gdp[gi]*1e6/E.s[i].pop[ei];
+    // Social
+    const S=SO.st[f], ed=S.slice(39,45), ba=(ed[4]+ed[5])/d3.sum(ed), medInc=S[61], medAge=S[38], pop24=S[0]+S[1];
+    // Family
+    const Fm=FA.st[f], ad=d3.sum(Fm.slice(0,10)), mar=(Fm[1]+Fm[6])/ad;
+    // Home
+    const Hm=HO.st[f], ten=Hm[16]+Hm[17], own=Hm[16]/ten, val=Hm[28], rent=Hm[37], rb=d3.sum(Hm.slice(38,42)), burd=(Hm[40]+Hm[41])/rb;
+    // Commute
+    const Cv=CO.st[f], wfh=Cv[7]/Cv[0], tr=Cv[3]/Cv[0], cmin=Cv[8]/(Cv[0]-Cv[7]);
+    // Health & Safety
+    const le=HL.le.st[i].T[3], vio=VI.m.c_vio.st[i], od=VI.m.od.st[i], ob=VI.m.b_ob.st[i];
+    const mj=VI.law.mj.k[VI.law.mj.st[i]], sb=VI.law.sb.k[VI.law.sb.st[i]];
+    return{i,f,name:F.states[i],pop:pop24,net,rate,netAgi,inAvg,pci,rpp,pcirpp,gdppc,medAge,ba,medInc,mar,own,val,rent,burd,wfh,tr,cmin,le,vio,od,ob,mj,sb};
+  }
+
+  function buildMatcherIndex(){
+    const states=d3.range(51).map(stateMetrics);
+    const counties=[];
+    if(H&&H.paths&&SOC&&HOC&&COC){
+      for(const p of H.paths){
+        const f=p.id, si=SOC.ix[f], hi=HOC.ix[f], ci=COC.ix[f];
+        if(si==null||hi==null||ci==null)continue;
+        const S=SOC.s[si], Hm=HOC.s[hi], C=COC.s[ci];
+        if(!S||!Hm||!C||!C[0])continue;
+        const pop=S[0]+S[1], ed=S.slice(39,45), et=d3.sum(ed)||1, ba=(ed[4]+ed[5])/et;
+        const medInc=S[61], val=Hm[28], rent=Hm[37], wfh=C[3]/C[0], cmin=C[4]!=null?C[4]/10:null;
+        if(medInc==null||val==null||rent==null||cmin==null)continue;
+        counties.push({id:f,name:`${p.name}, ${sAb(f)}`,pop,medInc,ba,val,rent,wfh,cmin});
+      }
+    }
+    return{states,counties};
+  }
+
+  function setupCmp(){
+    if($('cmpA').options.length)return;
+    const opts=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+    $('cmpA').innerHTML=opts;$('cmpB').innerHTML=opts;
+    cmpSt.a=st.s; cmpSt.b=st.s===43?4:43; // TX vs CA default
+    $('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;
+    $('cmpA').onchange=e=>{cmpSt.a=+e.target.value;drawCmp()};
+    $('cmpB').onchange=e=>{cmpSt.b=+e.target.value;drawCmp()};
+    $('cmpSwap').onclick=()=>{const t=cmpSt.a;cmpSt.a=cmpSt.b;cmpSt.b=t;$('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;drawCmp()};
+    $('cmpPresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.a=ABBR.indexOf(b.dataset.a);cmpSt.b=ABBR.indexOf(b.dataset.b);$('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;drawCmp()};
+    $('matLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.lv=b.dataset.v;resetMatcherFilters();drawMatcher()};
+    $('matReset').onclick=()=>{resetMatcherFilters();drawMatcher()};
+    const cBtn=$('matLv').querySelector('[data-v="cty"]');if(cBtn&&CMP_DATA)cBtn.textContent=`Counties (${fmt(CMP_DATA.counties.length)})`;
+    buildMatcherSliders();
+  }
+
+  function drawCmp(){
+    if(!CMP_READY)return;
+    const A=CMP_DATA.states[cmpSt.a], B=CMP_DATA.states[cmpSt.b];
+    const dUsd=d=>(d>0?'+':'−')+'$'+fmt(Math.round(Math.abs(d)));
+    const dK=d=>(d>0?'+':'−')+'$'+fmt(Math.round(Math.abs(d)/1000))+'k';
+    const dK0=d=>(d>0?'+':'−')+'$'+Math.round(Math.abs(d))+'k';
+    const dPts=d=>(d>0?'+':'−')+(Math.abs(d)*100).toFixed(1)+' pts';
+    const d1=d=>(d>0?'+':'−')+Math.abs(d).toFixed(1);
+    const dInt=d=>(d>0?'+':'−')+fmt(Math.round(Math.abs(d)));
+    // [label, valA, valB, fmtVal, dir(1=higher bold,-1=lower bold,0=neutral), fmtDiff]
+    const rows=[
+      ['Migration & income flow'],
+      ['Net domestic moves / yr (2019–24)',A.net,B.net,v=>(v>=0?'+':'−')+fmt(Math.round(Math.abs(v))),1,dInt],
+      ['Net domestic moves per 1,000 residents',A.rate,B.rate,v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1),1,d1],
+      ['IRS net AGI moved (2023–24)',A.netAgi,B.netAgi,fmtB,1,fmtB],
+      ['Avg AGI of newcomers (per return)',A.inAvg,B.inAvg,fmtK,0,dK0],
+      ['Economy & cost of living (2024)'],
+      ['Personal income per person',A.pci,B.pci,fmtD,1,dUsd],
+      ['Cost of living index (BEA RPP, U.S. = 100)',A.rpp,B.rpp,v=>v.toFixed(1),-1,d1],
+      ['Income adjusted for cost of living',A.pcirpp,B.pcirpp,fmtD,1,dUsd],
+      ['GDP per person',A.gdppc,B.gdppc,fmtD,1,dUsd],
+      ['People, education & family (ACS 2020–24)'],
+      ['Population',A.pop,B.pop,fmt,0,dInt],
+      ['Median age',A.medAge,B.medAge,v=>v.toFixed(1)+' yrs',0,d1],
+      ['Bachelor’s degree or higher (25+)',A.ba,B.ba,p1x,1,dPts],
+      ['Median household income',A.medInc,B.medInc,fmtD,1,dUsd],
+      ['Adults 15+ married',A.mar,B.mar,p1x,0,dPts],
+      ['Housing & commuting (ACS 2020–24)'],
+      ['Homeownership rate',A.own,B.own,p1x,0,dPts],
+      ['Median home value',A.val,B.val,v=>'$'+fmt(Math.round(v/1000))+'k',-1,dK],
+      ['Median monthly rent (with utilities)',A.rent,B.rent,fmtD,-1,dUsd],
+      ['Renters paying 30%+ of income',A.burd,B.burd,p1x,-1,dPts],
+      ['Worked from home',A.wfh,B.wfh,p1x,0,dPts],
+      ['Public transit to work',A.tr,B.tr,p1x,0,dPts],
+      ['Mean one-way commute',A.cmin,B.cmin,v=>v.toFixed(1)+' min',-1,d1],
+      ['Health & safety'],
+      ['Life expectancy at birth (2021)',A.le,B.le,v=>v.toFixed(1)+' yrs',1,d1],
+      ['Violent crime rate (per 100k, 2019)',A.vio,B.vio,v=>fmt(Math.round(v)),-1,dInt],
+      ['Overdose death rate (per 100k, 2025)',A.od,B.od,v=>v==null?'–':v.toFixed(1),-1,d1],
+      ['Adult obesity rate (2024)',A.ob,B.ob,v=>v==null?'–':p1x(v),-1,dPts],
+      ['Marijuana law (mid-2026)',A.mj,B.mj,v=>v,0,null],
+      ['Sports betting law (mid-2026)',A.sb,B.sb,v=>v,0,null]
+    ];
+    $('cmpBody').innerHTML=`<table><thead><tr><th>Measure</th><th class="n" style="color:var(--s1)">${A.name}</th><th class="n" style="color:var(--s2)">${B.name}</th><th class="n">Difference</th></tr></thead><tbody>`+
+      rows.map(r=>{
+        if(r.length===1)return`<tr><td colspan="4" class="cmp-sec">${r[0]}</td></tr>`;
+        const [lab,va,vb,f,dir,df]=r;
+        const isNum=typeof va==='number'&&typeof vb==='number';
+        const aWin=isNum&&dir!==0&&((dir>0&&va>vb)||(dir<0&&va<vb));
+        const bWin=isNum&&dir!==0&&((dir>0&&vb>va)||(dir<0&&vb<va));
+        const diff=isNum&&df?(Math.abs(va-vb)<1e-6?'Tie':df(va-vb)):'';
+        return`<tr><td>${lab}</td><td class="n${aWin?' cmp-win':''}">${f(va)}</td><td class="n${bWin?' cmp-win':''}">${f(vb)}</td><td class="n" style="color:var(--mute)">${diff}</td></tr>`;
+      }).join('')+'</tbody></table>';
+  }
+
+  /* ---- Find Your State or County Matcher ---- */
+  const ST_FILTERS=[
+    {k:'rpp',l:'Max cost of living (RPP)',min:85,max:116,step:1,def:116,cmp:'le',f:v=>v>=116?'Any':v.toFixed(0)},
+    {k:'pcirpp',l:'Min cost-adjusted income',min:55000,max:90000,step:1000,def:55000,cmp:'ge',f:v=>v<=55000?'Any':fmtD(v)},
+    {k:'rent',l:'Max median rent',min:900,max:2300,step:50,def:2300,cmp:'le',f:v=>v>=2300?'Any':fmtD(v)},
+    {k:'ba',l:'Min bachelor’s degree %',min:20,max:55,step:1,def:20,cmp:'ge',f:v=>v<=20?'Any':v+'%',scale:100},
+    {k:'le',l:'Min life expectancy (yrs)',min:70,max:80,step:.5,def:70,cmp:'ge',f:v=>v<=70?'Any':v.toFixed(1)+' yrs'},
+    {k:'vio',l:'Max violent crime / 100k',min:150,max:1000,step:25,def:1000,cmp:'le',f:v=>v>=1000?'Any':'≤'+v},
+    {k:'wfh',l:'Min remote work %',min:5,max:25,step:1,def:5,cmp:'ge',f:v=>v<=5?'Any':v+'%',scale:100},
+    {k:'rate',l:'Min net migration / 1k',min:-12,max:12,step:1,def:-12,cmp:'ge',f:v=>v<=-12?'Any':(v>=0?'+':'')+v}
+  ];
+  const CTY_FILTERS=[
+    {k:'val',l:'Max median home value',min:150000,max:1200000,step:25000,def:1200000,cmp:'le',f:v=>v>=1200000?'Any':'$'+(v/1000)+'k'},
+    {k:'rent',l:'Max median rent',min:700,max:2800,step:50,def:2800,cmp:'le',f:v=>v>=2800?'Any':fmtD(v)},
+    {k:'medInc',l:'Min median household income',min:35000,max:130000,step:2500,def:35000,cmp:'ge',f:v=>v<=35000?'Any':'$'+(v/1000)+'k'},
+    {k:'ba',l:'Min bachelor’s degree %',min:10,max:65,step:2,def:10,cmp:'ge',f:v=>v<=10?'Any':v+'%',scale:100},
+    {k:'wfh',l:'Min remote work %',min:0,max:30,step:1,def:0,cmp:'ge',f:v=>v<=0?'Any':v+'%',scale:100},
+    {k:'cmin',l:'Max mean commute (min)',min:15,max:45,step:1,def:45,cmp:'le',f:v=>v>=45?'Any':v+' min'},
+    {k:'pop',l:'Min county population',min:0,max:500000,step:10000,def:0,cmp:'ge',f:v=>v<=0?'Any':fmt(v)+'+'}
+  ];
+  let matVals={};
+  function curFilters(){return cmpSt.lv==='st'?ST_FILTERS:CTY_FILTERS}
+  function resetMatcherFilters(){
+    matVals={};
+    for(const fl of curFilters())matVals[fl.k]=fl.def;
+    buildMatcherSliders();
+  }
+  function buildMatcherSliders(){
+    for(const b of $('matLv').children)b.setAttribute('aria-pressed',b.dataset.v===cmpSt.lv);
+    const fs=curFilters();
+    for(const fl of fs)if(matVals[fl.k]==null)matVals[fl.k]=fl.def;
+    $('matSliders').innerHTML=fs.map(fl=>`<div class="mctl"><div class="mh"><span>${fl.l}</span><b id="mv_${fl.k}">${fl.f(matVals[fl.k])}</b></div><input type="range" id="mr_${fl.k}" min="${fl.min}" max="${fl.max}" step="${fl.step}" value="${matVals[fl.k]}"></div>`).join('');
+    for(const fl of fs){
+      $('mr_'+fl.k).oninput=e=>{matVals[fl.k]=+e.target.value;$('mv_'+fl.k).textContent=fl.f(matVals[fl.k]);drawMatcher()};
+    }
+  }
+  function drawMatcher(){
+    if(!CMP_READY)return;
+    const fs=curFilters(), isSt=cmpSt.lv==='st', list=isSt?CMP_DATA.states:CMP_DATA.counties;
+    const pass=x=>fs.every(fl=>{
+      const t=matVals[fl.k];
+      if((fl.cmp==='le'&&t>=fl.max)||(fl.cmp==='ge'&&t<=fl.min))return true;
+      const v=x[fl.k];
+      if(v==null)return false;
+      const val=fl.scale?v*fl.scale:v;
+      return fl.cmp==='le'?val<=t:val>=t;
+    });
+    const matched=list.filter(pass), set=new Set(matched.map(x=>isSt?x.i:x.id));
+    $('matCount').textContent=`${fmt(matched.length)} of ${fmt(list.length)} ${isSt?'states':'counties'} match`;
+    $('matRamp').innerHTML=`<span><span class="sw" style="background:${css('--s1')}"></span>Matches all filters (${fmt(matched.length)})</span><span><span class="sw" style="background:${css('--grid')};outline:1px solid var(--axis)"></span>Outside filters</span>`;
+
+    if(isSt){
+      mapSvg('matMap',i=>set.has(i)?css('--s1'):css('--grid'),i=>{const x=CMP_DATA.states[i];return`<b>${x.name}</b> ${set.has(i)?'✓':'·'}<br>Cost idx: ${x.rpp.toFixed(1)} · Adj. inc: ${fmtD(x.pcirpp)}<br>Rent: ${fmtD(x.rent)} · BA+: ${p1x(x.ba)} · LE: ${x.le.toFixed(1)} yrs<br><span class="m">Click to open in People &amp; moves</span>`},
+        i=>{st.s=i;save();showTab('people')});
+      const sorted=matched.slice().sort((a,b)=>b.pcirpp-a.pcirpp);
+      $('matTbl').innerHTML=`<thead><tr><th>State</th><th class="n">RPP</th><th class="n">Adj. inc</th><th class="n">Rent</th><th class="n">LE</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(x=>`<tr data-s="${x.i}"><td>${x.name}</td><td class="n">${x.rpp.toFixed(1)}</td><td class="n">${fmtD(x.pcirpp)}</td><td class="n">${fmtD(x.rent)}</td><td class="n">${x.le.toFixed(1)}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No states match — try loosening a slider.</td></tr>')+'</tbody>';
+      $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();showTab('people')}};
+    } else {
+      const svg=d3.select('#matMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+      const byId=Object.fromEntries(CMP_DATA.counties.map(c=>[c.id,c]));
+      svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d)
+        .attr('fill',p=>set.has(p.id)?css('--s1'):css('--grid')).attr('stroke',css('--surface')).attr('stroke-width',.2).style('cursor','pointer')
+        .on('mousemove',(e,p)=>{const c=byId[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b> ${set.has(p.id)?'✓':''}<br>`+(c?`Pop: ${fmt(c.pop)} · Med. inc: ${fmtD(c.medInc)}<br>Home: $${fmt(Math.round(c.val/1000))}k · Rent: ${fmtD(c.rent)}<br>BA+: ${p1x(c.ba)} · WFH: ${p1x(c.wfh)} · Commute: ${c.cmin.toFixed(1)} min<br><span class="m">Click to inspect county</span>`:'No figure'))})
+        .on('mouseleave',hideTip)
+        .on('click',(e,p)=>{if(!byId[p.id])return;showTab('soc');setTimeout(()=>soGo('st','c:'+p.id),250)});
+      svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
+      const sorted=matched.slice().sort((a,b)=>b.pop-a.pop).slice(0,100);
+      $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100 by pop)':''}</th><th class="n">Pop</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(c=>`<tr data-c="${c.id}" style="cursor:pointer"><td>${c.name}</td><td class="n">${fmt(c.pop)}</td><td class="n">$${fmt(Math.round(c.val/1000))}k</td><td class="n">${fmtD(c.rent)}</td><td class="n">$${Math.round(c.medInc/1000)}k</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No counties match — try loosening a slider.</td></tr>')+'</tbody>';
+      $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){showTab('soc');setTimeout(()=>soGo('st','c:'+tr.dataset.c),250)}};
+    }
+  }
+
+  /* ==================== 5. UNIVERSAL QUICK SEARCH & SHAREABLE URL ==================== */
+  let qIdx=[], qAct=-1;
+  function buildSearchIndex(){
+    if(!F)return;
+    const out=F.states.map((n,i)=>({t:'st',i,l:n,sub:ABBR[i],k:(n+' '+ABBR[i]).toLowerCase()}));
+    if(H&&H.metros){
+      H.metros.forEach((m,i)=>out.push({t:'mt',i,l:m.n,sub:'Metro area',k:m.n.toLowerCase()}));
+    }
+    if(H&&H.paths){
+      H.paths.forEach(p=>{const ab=sAb(p.id), lbl=`${p.name} County, ${ab}`;out.push({t:'cty',id:p.id,l:lbl,sub:'County',k:(lbl+' '+p.name+' '+ab).toLowerCase()})});
+    }
+    qIdx=out;
+  }
+  function setupSearch(){
+    const inp=$('qSearch'), drop=$('qDrop');
+    if(!inp||inp._wired)return;
+    inp._wired=true;
+    let cur=[];
+    const render=()=>{
+      const q=inp.value.trim().toLowerCase();
+      if(!q){drop.hidden=true;cur=[];return}
+      if(qIdx.length<=51&&H&&H.paths)buildSearchIndex();
+      // Rank: exact/prefix state match first, then prefix metro/county, then substring
+      const res=[];
+      for(const it of qIdx){
+        const pos=it.k.indexOf(q);
+        if(pos<0)continue;
+        const score=(it.t==='st'?0:it.t==='mt'?10:20)+(pos===0?0:50)+it.l.length*.01;
+        res.push({it,score});
+      }
+      res.sort((a,b)=>a.score-b.score);
+      cur=res.slice(0,12).map(x=>x.it);
+      qAct=cur.length?0:-1;
+      if(!cur.length){drop.innerHTML='<div class="qitem" style="cursor:default;color:var(--mute)">No matching state, county, or metro</div>';drop.hidden=false;return}
+      drop.innerHTML=cur.map((it,idx)=>`<div class="qitem${idx===qAct?' act':''}" data-i="${idx}"><span>${it.l}</span><span class="qt">${it.sub}</span></div>`).join('');
+      drop.hidden=false;
+    };
+    const choose=it=>{
+      if(!it)return;
+      inp.value='';drop.hidden=true;
+      if(it.t==='st'){
+        st.s=it.i;save();
+        if(curTab==='soc'||curTab==='fam'||curTab==='home'){soGo('st','s:'+it.i)}
+        else if(curTab==='health'){drawHealth()}
+        else if(curTab==='cmp'){cmpSt.a=it.i;if($('cmpA'))$('cmpA').value=it.i;drawCmp()}
+        else all();
+      } else if(it.t==='cty'){
+        const target=(curTab==='fam'||curTab==='home')?curTab:'soc';
+        showTab(target);
+        const go=()=>{if(SO&&SOC)soGo('st','c:'+it.id);else setTimeout(go,150)};
+        go();
+      } else if(it.t==='mt'){
+        const target=(curTab==='fam'||curTab==='home')?curTab:'soc';
+        showTab(target);
+        const go=()=>{if(SO)soGo('city','m:'+it.i,'');else setTimeout(go,150)};
+        go();
+      }
+    };
+    inp.oninput=render;
+    inp.onkeydown=e=>{
+      if(drop.hidden||!cur.length)return;
+      if(e.key==='ArrowDown'){e.preventDefault();qAct=(qAct+1)%cur.length;drop.querySelectorAll('.qitem').forEach((el,i)=>el.classList.toggle('act',i===qAct))}
+      else if(e.key==='ArrowUp'){e.preventDefault();qAct=(qAct-1+cur.length)%cur.length;drop.querySelectorAll('.qitem').forEach((el,i)=>el.classList.toggle('act',i===qAct))}
+      else if(e.key==='Enter'){e.preventDefault();choose(cur[Math.max(0,qAct)])}
+      else if(e.key==='Escape'){drop.hidden=true}
+    };
+    drop.onclick=e=>{const el=e.target.closest('.qitem[data-i]');if(el)choose(cur[+el.dataset.i])};
+    document.addEventListener('click',e=>{if(!e.target.closest('.qsearch'))drop.hidden=true});
+
+    $('qShare').onclick=()=>{
+      syncUrl(curTab);
+      const url=location.href;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).then(()=>{$('qShare').textContent='Link copied ✓';setTimeout(()=>{$('qShare').textContent='Copy shareable link'},1800)}).catch(()=>prompt('Shareable link:',url));
+      } else prompt('Shareable link:',url);
+    };
+  }
+
+  /* ==================== HOOKS INTO INDEX.HTML ==================== */
+  window.onInitReady=function(){
+    buildSearchIndex();
+    setupSearch();
+    loadIRS();
+    const waitH=setInterval(()=>{if(H&&H.paths){clearInterval(waitH);buildSearchIndex()}},400);
+  };
+  window.onAllDraw=function(){
+    if(IRS&&!$('tabPeople').hidden)drawIRS();
+    if(HL&&!$('tabHealth').hidden)drawHealth();
+  };
+  window.onStateChange=function(s){
+    if(IRS&&!$('tabPeople').hidden)drawIRS();
+    if(HL&&!$('tabHealth').hidden)drawHealth();
+  };
+  window.onTabChange=function(t){
+    if(t==='people')loadIRS();
+    if(t==='home')loadCommute();
+    if(t==='health')loadHealth(false);
+    if(t==='cmp')ensureAllDatasets();
+  };
+  addEventListener('resize',()=>{
+    clearTimeout(window._rext);
+    window._rext=setTimeout(()=>{
+      if(IRS&&!$('tabPeople').hidden)drawIRS();
+      if(CO&&!$('tabHome').hidden)drawCommute();
+      if(HL&&!$('tabHealth').hidden)drawHealth();
+    },180);
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+    if(IRS&&!$('tabPeople').hidden)drawIRS();
+    if(CO&&!$('tabHome').hidden)drawCommute();
+    if(HL&&!$('tabHealth').hidden)drawHealth();
+    if(CMP_READY&&!$('tabCmp').hidden)drawMatcher();
+  });
+
+  // In case F was already initialized before extras.js loaded
+  if(typeof F!=='undefined'&&F)window.onInitReady();
+})();
