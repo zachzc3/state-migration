@@ -104,7 +104,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p>An interactive atlas of the United States: where each state’s residents were born since 1850, how people and income move between states, and how states, counties, metros and neighborhoods compare on economy, cost of living, demographics, family, housing, commuting, health and safety.</p>
 </header>
 <div class="qbar">
-  <div class="qsearch"><span class="qic" aria-hidden="true">⌕</span><input type="search" id="qSearch" placeholder="Jump to any state, county, or metro area…" autocomplete="off" aria-label="Search states, counties, or metro areas"><div class="qdrop" id="qDrop" hidden></div></div>
+  <div class="qsearch"><span class="qic" aria-hidden="true">⌕</span><input type="search" id="qSearch" placeholder="Jump to any state, county, metro, city, or neighborhood…" autocomplete="off" aria-label="Search states, counties, metros, cities, or neighborhoods"><div class="qdrop" id="qDrop" hidden></div></div>
   <button class="qshare" id="qShare" title="Copy a link to this exact tab and state">Copy shareable link</button>
 </div>
 <nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education &amp; income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home &amp; commute</button><button data-t="vice" role="tab">Vices &amp; safety</button><button data-t="health" role="tab">Health</button><button data-t="cmp" role="tab">Compare &amp; find</button></nav>
@@ -472,33 +472,33 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 </div>
 <div class="pane" id="tabCmp" hidden>
 <section class="card" id="cmpCard">
-  <h2>Head-to-head state comparison</h2>
-  <p class="sub" id="cmpSub">Compare any two states side by side across migration, income, cost of living, demographics, housing, commuting, health, and safety.</p>
+  <h2>Head-to-head comparison</h2>
+  <p class="sub" id="cmpSub">Compare any two states, metro areas, cities, or neighborhoods side by side.</p>
   <div class="ctl">
-    <div><label for="cmpA">State A</label><select id="cmpA"></select></div>
-    <div><label>&nbsp;</label><button class="play" id="cmpSwap" title="Swap states" aria-label="Swap states">⇄</button></div>
-    <div><label for="cmpB">State B</label><select id="cmpB"></select></div>
+    <div><label>Compare</label><div class="seg" id="cmpLv"><button data-v="st">States</button><button data-v="mt">Metro areas</button><button data-v="city">Cities</button><button data-v="nb">Neighborhoods</button></div></div>
   </div>
-  <div class="mchips" id="cmpPresets">
-    <button class="mchip" data-a="CA" data-b="TX">California vs. Texas</button>
-    <button class="mchip" data-a="NY" data-b="FL">New York vs. Florida</button>
-    <button class="mchip" data-a="WA" data-b="CO">Washington vs. Colorado</button>
-    <button class="mchip" data-a="IL" data-b="TN">Illinois vs. Tennessee</button>
-    <button class="mchip" data-a="MA" data-b="NC">Massachusetts vs. North Carolina</button>
+  <div class="ctl">
+    <div id="cmpFAW" hidden><label id="cmpFAL" for="cmpFA">Filter A</label><select id="cmpFA"></select></div>
+    <div><label id="cmpAL" for="cmpA">State A</label><select id="cmpA" style="max-width:min(280px,78vw)"></select></div>
+    <div><label>&nbsp;</label><button class="play" id="cmpSwap" title="Swap places" aria-label="Swap places">⇄</button></div>
+    <div id="cmpFBW" hidden><label id="cmpFBL" for="cmpFB">Filter B</label><select id="cmpFB"></select></div>
+    <div><label id="cmpBL" for="cmpB">State B</label><select id="cmpB" style="max-width:min(280px,78vw)"></select></div>
   </div>
+  <div class="mchips" id="cmpPresets"></div>
   <div id="cmpBody" style="overflow:auto"></div>
 </section>
 <section class="card" id="matCard">
-  <h2>Find your state or county</h2>
+  <h2>Find your state, county, city, or neighborhood</h2>
   <p class="sub" id="matSub">Slide the filters to highlight matching places across the United States in real time.</p>
   <div class="ctl">
-    <div><label>Search level</label><div class="seg" id="matLv"><button data-v="st">States (51)</button><button data-v="cty">Counties (3,142)</button></div></div>
+    <div><label>Search level</label><div class="seg" id="matLv" style="flex-wrap:wrap"><button data-v="st">States (51)</button><button data-v="cty">Counties (3,140)</button><button data-v="city">Cities (2,840)</button><button data-v="nb">Neighborhoods (2,044)</button></div></div>
+    <div id="matCityW" hidden><label for="matCity">City</label><select id="matCity"></select></div>
     <div><label>&nbsp;</label><button class="qshare" id="matReset">Reset filters</button></div>
     <div style="margin-left:auto"><span class="mbadge" id="matCount">Loading…</span></div>
   </div>
   <div class="mgrid" id="matSliders"></div>
   <div class="two"><div><svg id="matMap"></svg><div class="ramp" id="matRamp"></div></div><div style="max-height:480px;overflow:auto"><table id="matTbl"></table></div></div>
-  <p class="note" id="matNote">Uses the site’s Census ACS 2020–2024, BEA 2024, IRS 2023–24, CDC 2021, and FBI 2019 datasets. Click any matching state or county on the map or table to inspect it.</p>
+  <p class="note" id="matNote">Uses the site’s Census ACS 2020–2024, BEA 2024, IRS 2023–24, CDC 2021, and FBI 2019 datasets. Click any matching place on the chart or table to inspect it.</p>
 </section>
 </div>
 </main>
@@ -521,7 +521,7 @@ const hideTip=()=>tip.style.opacity=0;
 Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json').catch(()=>null)]).then(([f,g,b])=>{
   F=f;B=b;G=g;
   const feats=topojson.feature(g,g.objects.states).features.filter(x=>F.states.includes(x.properties.name));
-  const proj=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats});
+  const proj=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats});window._usaProj=proj;
   paths=feats.map(x=>({i:F.states.indexOf(x.properties.name),d:d3.geoPath(proj)(x)}));
   F.yl=Object.keys(F.years).sort();
   st.a=localStorage.wacA&&F.yl.includes(localStorage.wacA)?localStorage.wacA:F.yl[F.yl.length-5];st.b=localStorage.wacB&&F.yl.includes(localStorage.wacB)?localStorage.wacB:F.yl[F.yl.length-1];
@@ -858,7 +858,7 @@ function showTab(t){const was=$('tabPeople').hidden;curTab=t;for(const b of $('t
   syncUrl(t);
   if(t!=='people'&&nTimer)stopNPlay();
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
-  if(t==='people'&&was)all();if(t==='econ'){if(!E){$('eSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';Promise.all([d3.json('econ.json'),d3.json('rpp.json').catch(()=>null)]).then(([d,r])=>{E=d;RPP=r;setupEcon();drawEcon()}).catch(()=>{$('eSub').textContent='';$('eBody').innerHTML='<div class="empty">The economic data couldn’t be loaded.</div>'})}else drawEcon()}else stopEPlay();
+  if(t==='people'&&was)all();if(t==='econ'){if(!E){$('eSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';Promise.all([d3.json('econ.json'),d3.json('rpp.json').catch(()=>null)]).then(([d,r])=>{E=d;RPP=r;setupEcon();drawEcon()}).catch(()=>{$('eSub').textContent='';$('eBody').innerHTML='<div class="empty">The economic data couldn’t be loaded.</div>'})}else{if(!$('eM').options.length)setupEcon();drawEcon()}}else stopEPlay();
   if(window.onTabChange)window.onTabChange(t)}
 function setupEcon(){buildEconRegs();$('eM').innerHTML=Object.entries(EM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
   $('eM').onchange=e=>{es.m=e.target.value;localStorage.wacEM=es.m;stopEPlay();drawEcon()};
@@ -1380,7 +1380,7 @@ const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=6`).
 const metroSt=i=>H.metros[i].c[0].slice(0,2);
 if(!so.lv)so.lv=so.p==='us'?'us':so.p[0]==='m'?'city':'st';
 
-function loadSoc(){if(SO){drawSoc();return}$('soSub').textContent='Loading…';
+function loadSoc(){if(SO){if(!$('soNc').options.length)setupSoc();drawSoc();return}$('soSub').textContent='Loading…';
   const go=()=>Promise.all([d3.json('social.json'),d3.json('social_cty.json')]).then(([a,b])=>{SO=a;SOC=b;SOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupSoc();drawSoc()})
     .catch(()=>{$('soSub').textContent='The data couldn’t be loaded.'});
   if(H&&H.paths)go();else{const t=setInterval(()=>{if(H&&H.paths){clearInterval(t);go()}},200)}}
@@ -1632,7 +1632,7 @@ function drawSoRel(){if(!SO)return;$('soR').value=so.r;const k=so.r,vals=SFIPS.m
 let FA=null,FAC=null;const fa={m:localStorage.wacFM||'mar'};
 const B_AGE=['15–19','20–24','25–29','30–34','35–39','40–44','45–50'],MAR_L=['Never married','Married','Separated','Widowed','Divorced'],MAR_C=['--s2','--s1','--s4','--s6','--s5'];
 function loadFam(){if(!FA)$('faSub').textContent='Loading…';
-  (FA?Promise.resolve():Promise.all([d3.json('family.json'),d3.json('family_cty.json')]).then(([a,b])=>{FA=a;FAC=b;FAC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupFam()}))
+  (FA?Promise.resolve().then(()=>{if(!$('faM').options.length)setupFam()}):Promise.all([d3.json('family.json'),d3.json('family_cty.json')]).then(([a,b])=>{FA=a;FAC=b;FAC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupFam()}))
     .then(()=>loadSoc()).catch(()=>{$('faSub').textContent='The family data couldn’t be loaded.'})}
 function setupFam(){$('faM').innerHTML=Object.entries(FM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('faM').onchange=e=>{fa.m=e.target.value;localStorage.wacFM=fa.m;drawFaMap()}}
 function famOf(p=so.p,a=so.a){
@@ -1725,7 +1725,7 @@ const LANG_D=['English only','Spanish','French (incl. Cajun)','Haitian','Italian
 const VAL_L=['Under $100k','$100–200k','$200–300k','$300–400k','$400–500k','$500–750k','$750k–1M','$1–1.5M','$1.5–2M','$2M or more'],RENT_L=['Under $500','$500–999','$1,000–1,499','$1,500–1,999','$2,000–2,499','$2,500–2,999','$3,000 or more','No cash rent'];
 const BURD_L=['Under 20%','20–29%','30–49%','50% or more'],YR_L=['2020 or later','2010s','2000s','1990s','1980s','1970s','1960s','1950s','1940s','1939 or earlier'],UNIT_L=['Detached house','Row house or townhouse','2–4 units','5–19 units','20–49 units','50 or more units','Mobile home, RV or boat'],BED_L=['Studio or 1 bedroom','2 bedrooms','3 bedrooms','4 bedrooms','5 or more'],CAR_L=['No vehicle','1','2','3 or more'];
 function loadHome(){if(!HO)$('hoSub').textContent='Loading…';
-  (HO?Promise.resolve():Promise.all([d3.json('home.json'),d3.json('home_cty.json')]).then(([a,b])=>{HO=a;HOC=b;HOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupHome()}))
+  (HO?Promise.resolve().then(()=>{if(!$('hoM').options.length)setupHome()}):Promise.all([d3.json('home.json'),d3.json('home_cty.json')]).then(([a,b])=>{HO=a;HOC=b;HOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupHome()}))
     .then(()=>loadSoc()).catch(()=>{$('hoSub').textContent='The housing and language data couldn’t be loaded.'})}
 function setupHome(){$('hoM').innerHTML=Object.entries(HM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');$('hoM').onchange=e=>{ho.m=e.target.value;localStorage.wacHM=ho.m;drawHoMap()};
   $('hoLSel').innerHTML=LANG_D.map((l,i)=>[l,i]).slice(1).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,i])=>`<option value="${i}">${l}</option>`).join('');$('hoLSel').onchange=e=>{ho.l=e.target.value;localStorage.wacHL=ho.l;drawHoLMap()}}
@@ -1808,7 +1808,7 @@ function vSrc(k){return k.startsWith('c_')?'FBI Uniform Crime Reporting, 2019, e
   k.startsWith('h_')?'HUD Point-in-Time count, January 2025.':k==='od'?'CDC NCHS provisional counts, 12 months ending December 2025.':k.startsWith('b_')?'CDC Behavioral Risk Factor Surveillance System 2024, adults 18+, self-reported. Tennessee: no 2024 survey.':
   k.startsWith('alc')?'NIAAA Surveillance Report #124: alcohol sold in 2024, per person 14 and older. Sales, not drinking: visitors and cross-border shoppers count where they buy.':'Census Bureau County Business Patterns 2023.'+(k==='p_gamb'?' Employees of gambling businesses and casino hotels.':'')}
 function vRank(k,i){const v=VI.m[k].st,x=v[i];if(x==null)return null;return{r:1+v.filter(y=>y!=null&&y>x).length,n:v.filter(y=>y!=null).length}}
-function loadVice(){if(VI){drawVice();return}$('viSub').textContent='Loading…';
+function loadVice(){if(VI){if(!$('viSt').options.length)setupVice();drawVice();return}$('viSub').textContent='Loading…';
   d3.json('vices.json').then(d=>{VI=d;setupVice();drawVice()}).catch(()=>{$('viSub').textContent='The vices and safety data couldn’t be loaded.'})}
 function setupVice(){$('viSt').innerHTML=F.states.map((s,i)=>[s,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,i])=>`<option value="${i}">${s}</option>`).join('');
   $('viSt').onchange=e=>{vi.s=+e.target.value;st.s=vi.s;save();drawVice()};
@@ -1851,6 +1851,6 @@ function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.
   mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{viPick(i)});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
   $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 </script>
-<script src="extras.js?v=4"></script>
+<script src="extras.js?v=6"></script>
 </body>
 </html>

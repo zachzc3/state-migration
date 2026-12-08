@@ -62,9 +62,9 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   and ranked table. Arrest rates are flagged as reflecting enforcement as much as behavior.
 - **Health** (eighth tab, `#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a **1900–2024** U.S. historical life expectancy chart highlighting both the 1918 flu and 2020–21 COVID-19 pandemics with toggles for **by sex**, **by race (1900–2024)**, and **all race & Hispanic origin groups (2019–2024)**, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
 - **Compare & find** (ninth tab, `#compare`):
-  - **Head-to-head state comparison:** compare any two states side by side across migration, IRS income flow, economy, cost of living, demographics, education, family, housing, commuting, health, and safety (with quick rivalry presets).
-  - **Find your state or county:** interactive range sliders across key traits that highlight matching states (51) or counties (3,142) on the U.S. map in real time.
-- **Universal quick search & shareable URLs:** jump directly to any state, county, or metro area from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
+  - **Head-to-head comparison:** compare any two **states**, **metro areas (100)**, **cities/towns (2,840)**, or **neighborhoods (2,044 across 19 major cities)** side by side (with tailored rivalry presets and deep links into the Typical Person view).
+  - **Find your state, county, city, or neighborhood:** interactive range sliders across key traits that highlight matching states (51), counties (3,140), cities (2,840 on the U.S. map), or neighborhoods (2,044 across 19 cities, with a per-city Rent vs. Income scatter plot) in real time.
+- **Universal quick search & shareable URLs:** jump directly to any state, county, metro area, city, or neighborhood from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
 
 ## Data
 

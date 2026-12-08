@@ -528,9 +528,33 @@
     $('eBubNote').textContent=`Press ▶ to watch ${name}’s 14 industries grow and shrink from 1997 to ${E.gy[E.gy.length-1]}. Bubble size shows ${bubSt.sz==='sh'?'each industry’s share of GDP':'dollar GDP (nominal)'}; color shows whether its share of GDP has grown (blue) or shrunk (red) since 1997. Hover any bubble for full details.`;
   }
 
-  /* ==================== 4. COMPARE & FIND TAB ==================== */
-  let CMP_READY=false, CMP_DATA=null;
-  const cmpSt={a:null,b:null,lv:'st'};
+  /* ==================== 4. COMPARE & FIND TAB (STATES, METROS, CITIES, NEIGHBORHOODS) ==================== */
+  let CMP_READY=false, CMP_DATA=null, PL=null, PL_PROM=null;
+  const cmpSt={clv:'st',a:null,b:null,fa:'top',fb:'top',lv:'st',mcity:'all'};
+  function loadPlaces(){
+    if(PL)return Promise.resolve(PL);
+    if(!PL_PROM)PL_PROM=d3.json('places.json').then(d=>{PL=d;buildSearchIndex();return d});
+    return PL_PROM;
+  }
+  function unpackPlace(v,isNb){
+    const cityLbl=isNb?PL.nc[v[1]]:null;
+    const stAb=isNb?cityLbl.split(', ')[1]:v[1];
+    return{
+      name:v[0],full:isNb?`${v[0]} (${cityLbl})`:`${v[0]}, ${stAb}`,short:isNb?`${v[0]}, ${cityLbl.split(', ')[0]}`:`${v[0]}, ${stAb}`,
+      st:stAb,city:cityLbl,ci:isNb?v[1]:null,mi:v[2],akey:v[3],lon:v[4],lat:v[5],
+      pop:v[6],medAge:v[7],ba:v[8]!=null?v[8]/1000:null,grad:v[9]!=null?v[9]/1000:null,medInc:v[10],
+      wh:v[11]!=null?v[11]/1000:null,bl:v[12]!=null?v[12]/1000:null,hi:v[13]!=null?v[13]/1000:null,as:v[14]!=null?v[14]/1000:null,
+      mar:v[15]!=null?v[15]/1000:null,kids:v[16]!=null?v[16]/1000:null,own:v[17]!=null?v[17]/1000:null,
+      val:v[18],rent:v[19],burd:v[20]!=null?v[20]/1000:null,yr:v[21],sfd:v[22]!=null?v[22]/1000:null,nocar:v[23]!=null?v[23]/1000:null,
+      eng:v[24]!=null?v[24]/1000:null,spa:v[25]!=null?v[25]/1000:null
+    };
+  }
+  function openPlaceInSoc(lv,mi,akey){
+    const target=(curTab==='fam'||curTab==='home')?curTab:'soc';
+    showTab(target);
+    const go=()=>{if(SO)soGo(lv,'m:'+mi,akey);else setTimeout(go,150)};
+    go();
+  }
   function ensureAllDatasets(){
     if(CMP_READY)return Promise.resolve(CMP_DATA);
     $('cmpBody').innerHTML='<div class="skel" style="height:260px"></div>';
@@ -547,7 +571,8 @@
       CO?Promise.resolve(CO):d3.json('commute.json').then(d=>(CO=d)),
       COC?Promise.resolve(COC):d3.json('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
       VI?Promise.resolve(VI):d3.json('vices.json').then(d=>(VI=d)),
-      loadHealth(true)
+      loadHealth(true),
+      loadPlaces()
     ];
     return Promise.all(reqs).then(()=>{
       CMP_READY=true;
@@ -564,34 +589,47 @@
 
   function stateMetrics(i){
     const f=SFIPS[i];
-    // Migration (5yr avg)
     const ys=F.yl.slice(-5), n=ys.length;
     let inn=0,out=0;
     for(const y of ys)for(const [c,o,e] of F.years[y].f){if(o<51){if(c===i)inn+=e;if(o===i)out+=e}}
     const pop=popAvg(i,ys), net=(inn-out)/n, rate=pop?net/pop*1000:null;
-    // IRS (latest 2023-24)
     const ir=IRS.s[i], ik=IRS.y.length-1;
     const netAgi=ir.in_agi[ik]-ir.out_agi[ik], inAvg=ir.in_n1[ik]?ir.in_agi[ik]/ir.in_n1[ik]:null;
-    // Econ & RPP (2024)
     const ey=2024, ei=E.iy.indexOf(ey), gi=E.gy.indexOf(ey), ri=RPP.y.indexOf(ey);
     const pci=E.s[i].pi[ei]*1e6/E.s[i].pop[ei], rpp=RPP.s[i].all[ri], pcirpp=pci/(rpp/100);
     const gdppc=E.s[i].gdp[gi]*1e6/E.s[i].pop[ei];
-    // Social
     const S=SO.st[f], ed=S.slice(39,45), ba=(ed[4]+ed[5])/d3.sum(ed), medInc=S[61], medAge=S[38], pop24=S[0]+S[1];
-    // Family
     const Fm=FA.st[f], ad=d3.sum(Fm.slice(0,10)), mar=(Fm[1]+Fm[6])/ad;
-    // Home
     const Hm=HO.st[f], ten=Hm[16]+Hm[17], own=Hm[16]/ten, val=Hm[28], rent=Hm[37], rb=d3.sum(Hm.slice(38,42)), burd=(Hm[40]+Hm[41])/rb;
-    // Commute
     const Cv=CO.st[f], wfh=Cv[7]/Cv[0], tr=Cv[3]/Cv[0], cmin=Cv[8]/(Cv[0]-Cv[7]);
-    // Health & Safety
     const le=HL.le.st[i].T[3], vio=VI.m.c_vio.st[i], od=VI.m.od.st[i], ob=VI.m.b_ob.st[i];
     const mj=VI.law.mj.k[VI.law.mj.st[i]], sb=VI.law.sb.k[VI.law.sb.st[i]];
     return{i,f,name:F.states[i],pop:pop24,net,rate,netAgi,inAvg,pci,rpp,pcirpp,gdppc,medAge,ba,medInc,mar,own,val,rent,burd,wfh,tr,cmin,le,vio,od,ob,mj,sb};
   }
 
+  function metroMetrics(mi){
+    const m=E.m[mi], k=E.miy.length-1, g=E.mgy.length-1;
+    const kUse=m.pi[k]!=null?k:k-1, gUse=m.gdp[g]!=null?g:g-1;
+    const epop=m.pop[kUse], pci=m.pi[kUse]!=null&&epop?m.pi[kUse]*1e6/epop:null;
+    const gdp=m.gdp[gUse]!=null?m.gdp[gUse]*1e6:null, gdppc=gdp&&epop?gdp/epop:null;
+    const g5=gUse>=5&&m.rgdp[gUse]!=null&&m.rgdp[gUse-5]!=null?(Math.pow(m.rgdp[gUse]/m.rgdp[gUse-5],1/5)-1)*100:null;
+    const S=SO.mt[mi], ed=S.slice(39,45), et=d3.sum(ed)||1, rc=S.slice(62,68), rt=d3.sum(rc)||1;
+    const Fm=FA.mt[mi], ad=d3.sum(Fm.slice(0,10))||1;
+    const Hm=HO.mt[mi], ten=(Hm[16]+Hm[17])||1, rb=d3.sum(Hm.slice(38,42))||1, sp=d3.sum(Hm.slice(0,13))||1, hh=d3.sum(Hm.slice(66,70))||1;
+    const Cv=CO.mt[mi];
+    return{
+      mi,name:m.n,pop:S[0]+S[1],gdp,gdppc,pci,g5,
+      medAge:S[38],ba:(ed[4]+ed[5])/et,grad:ed[5]/et,medInc:S[61],
+      wh:rc[0]/rt,bl:rc[1]/rt,hi:rc[2]/rt,as:rc[3]/rt,
+      mar:(Fm[1]+Fm[6])/ad,kids:Fm[10]?Fm[11]/Fm[10]:null,
+      own:Hm[16]/ten,val:Hm[28],rent:Hm[37],burd:(Hm[40]+Hm[41])/rb,nocar:Hm[66]/hh,eng:Hm[0]/sp,spa:Hm[1]/sp,
+      wfh:Cv&&Cv[0]?Cv[7]/Cv[0]:null,tr:Cv&&Cv[0]?Cv[3]/Cv[0]:null,cmin:Cv&&Cv[0]>Cv[7]?Cv[8]/(Cv[0]-Cv[7]):null
+    };
+  }
+
   function buildMatcherIndex(){
     const states=d3.range(51).map(stateMetrics);
+    const metros=E.m.map((_,i)=>metroMetrics(i));
     const counties=[];
     if(H&&H.paths&&SOC&&HOC&&COC){
       for(const p of H.paths){
@@ -605,69 +643,123 @@
         counties.push({id:f,name:`${p.name}, ${sAb(f)}`,pop,medInc,ba,val,rent,wfh,cmin});
       }
     }
-    return{states,counties};
+    const cities=PL?PL.c.map((v,idx)=>({...unpackPlace(v,false),idx})):[];
+    const nbs=PL?PL.n.map((v,idx)=>({...unpackPlace(v,true),idx})):[];
+    return{states,metros,counties,cities,nbs};
+  }
+
+  function cmpPopulatePickers(keepSelection){
+    const lv=cmpSt.clv;
+    for(const b of $('cmpLv').children)b.setAttribute('aria-pressed',b.dataset.v===lv);
+    $('cmpFAW').hidden=lv==='st'||lv==='mt';
+    $('cmpFBW').hidden=lv==='st'||lv==='mt';
+
+    if(lv==='st'){
+      $('cmpAL').textContent='State A';$('cmpBL').textContent='State B';
+      const opts=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+      $('cmpA').innerHTML=opts;$('cmpB').innerHTML=opts;
+      if(!keepSelection||cmpSt.a==null||cmpSt.a>=51){cmpSt.a=st.s;cmpSt.b=st.s===43?4:43}
+      $('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;
+      $('cmpPresets').innerHTML=[['CA','TX','California vs. Texas'],['NY','FL','New York vs. Florida'],['WA','CO','Washington vs. Colorado'],['IL','TN','Illinois vs. Tennessee'],['MA','NC','Massachusetts vs. North Carolina']]
+        .map(([a,b,l])=>`<button class="mchip" data-a="${ABBR.indexOf(a)}" data-b="${ABBR.indexOf(b)}">${l}</button>`).join('');
+    } else if(lv==='mt'){
+      $('cmpAL').textContent='Metro A';$('cmpBL').textContent='Metro B';
+      const sorted=CMP_DATA.metros.map((m,i)=>[m.name,i]).sort((a,b)=>a[0].localeCompare(b[0]));
+      const opts=sorted.map(([n,i])=>`<option value="${i}">${n}</option>`).join('');
+      $('cmpA').innerHTML=opts;$('cmpB').innerHTML=opts;
+      const findM=p=>CMP_DATA.metros.findIndex(m=>m.name.startsWith(p));
+      if(!keepSelection||cmpSt.a==null||cmpSt.a>=CMP_DATA.metros.length){cmpSt.a=findM('New York');cmpSt.b=findM('Los Angeles')}
+      $('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;
+      $('cmpPresets').innerHTML=[['New York','Los Angeles','New York vs. Los Angeles'],['San Francisco','Austin','San Francisco vs. Austin'],['Seattle','Denver','Seattle vs. Denver'],['Miami','Chicago','Miami vs. Chicago'],['Boston','Dallas','Boston vs. Dallas']]
+        .map(([a,b,l])=>`<button class="mchip" data-a="${findM(a)}" data-b="${findM(b)}">${l}</button>`).join('');
+    } else if(lv==='city'){
+      $('cmpFAL').textContent='State filter A';$('cmpFBL').textContent='State filter B';
+      $('cmpAL').textContent='City A';$('cmpBL').textContent='City B';
+      const stOpts='<option value="top">Top 200 U.S. cities</option>'+F.states.map((n,i)=>`<option value="${ABBR[i]}">${n}</option>`).join('');
+      $('cmpFA').innerHTML=stOpts;$('cmpFB').innerHTML=stOpts;
+      if(!keepSelection){cmpSt.fa='top';cmpSt.fb='top'}
+      $('cmpFA').value=cmpSt.fa;$('cmpFB').value=cmpSt.fb;
+      const fillC=(selId,filt,curIdx)=>{
+        const list=filt==='top'?CMP_DATA.cities.slice(0,200):CMP_DATA.cities.filter(c=>c.st===filt).sort((a,b)=>a.name.localeCompare(b.name));
+        $(selId).innerHTML=list.map(c=>`<option value="${c.idx}">${c.name}, ${c.st} (${fmt(c.pop)})</option>`).join('');
+        const chosen=list.some(c=>c.idx===curIdx)?curIdx:(list[0]?list[0].idx:0);
+        $(selId).value=chosen;return chosen;
+      };
+      const findC=(nm,stA)=>CMP_DATA.cities.findIndex(c=>c.name===nm&&c.st===stA);
+      if(!keepSelection){cmpSt.a=findC('San Francisco','CA');cmpSt.b=findC('Austin','TX')}
+      cmpSt.a=fillC('cmpA',cmpSt.fa,cmpSt.a);
+      cmpSt.b=fillC('cmpB',cmpSt.fb,cmpSt.b);
+      $('cmpPresets').innerHTML=[['New York','NY','Los Angeles','CA','New York vs. Los Angeles'],['San Francisco','CA','Austin','TX','San Francisco vs. Austin'],['Chicago','IL','Houston','TX','Chicago vs. Houston'],['Seattle','WA','Denver','CO','Seattle vs. Denver'],['Miami','FL','Boston','MA','Miami vs. Boston']]
+        .map(([na,sa,nb,sb,l])=>`<button class="mchip" data-a="${findC(na,sa)}" data-b="${findC(nb,sb)}" data-fa="top" data-fb="top">${l}</button>`).join('');
+    } else {
+      $('cmpFAL').textContent='City A';$('cmpFBL').textContent='City B';
+      $('cmpAL').textContent='Neighborhood A';$('cmpBL').textContent='Neighborhood B';
+      const cOpts=PL.nc.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+      $('cmpFA').innerHTML=cOpts;$('cmpFB').innerHTML=cOpts;
+      const findNb=(nm,cityPrefix)=>CMP_DATA.nbs.findIndex(x=>x.name===nm&&x.city.startsWith(cityPrefix));
+      const fillN=(selId,ci,curIdx)=>{
+        const list=CMP_DATA.nbs.filter(x=>x.ci===+ci);
+        $(selId).innerHTML=list.map(x=>`<option value="${x.idx}">${x.name} (${fmt(x.pop)})</option>`).join('');
+        const chosen=list.some(x=>x.idx===curIdx)?curIdx:(list[0]?list[0].idx:0);
+        $(selId).value=chosen;return chosen;
+      };
+      if(!keepSelection){
+        const ia=findNb('Park Slope','New York'), ib=findNb('Lincoln Park','Chicago');
+        cmpSt.a=ia>=0?ia:0; cmpSt.b=ib>=0?ib:1;
+        cmpSt.fa=String(CMP_DATA.nbs[cmpSt.a].ci); cmpSt.fb=String(CMP_DATA.nbs[cmpSt.b].ci);
+      }
+      $('cmpFA').value=cmpSt.fa;$('cmpFB').value=cmpSt.fb;
+      cmpSt.a=fillN('cmpA',cmpSt.fa,cmpSt.a);
+      cmpSt.b=fillN('cmpB',cmpSt.fb,cmpSt.b);
+      const presets=[['Park Slope','New York','Lincoln Park','Chicago','Park Slope (NYC) vs. Lincoln Park (Chicago)'],
+        ['Greenpoint','New York','Mission','San Francisco','Greenpoint (NYC) vs. Mission (SF)'],
+        ['Upper East Side-Carnegie Hill','New York','Pacific Heights','San Francisco','Upper East Side (NYC) vs. Pacific Heights (SF)'],
+        ['Venice','Los Angeles','Ballard','Seattle','Venice (LA) vs. Ballard (Seattle)'],
+        ['Back Bay','Boston','South Boston','Boston','Back Bay vs. South Boston']];
+      $('cmpPresets').innerHTML=presets.map(([na,ca,nb,cb,l])=>{
+        const ia=findNb(na,ca), ib=findNb(nb,cb);
+        if(ia<0||ib<0)return'';
+        return`<button class="mchip" data-a="${ia}" data-b="${ib}" data-fa="${CMP_DATA.nbs[ia].ci}" data-fb="${CMP_DATA.nbs[ib].ci}">${l}</button>`;
+      }).join('');
+    }
   }
 
   function setupCmp(){
-    if($('cmpA').options.length)return;
-    const opts=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
-    $('cmpA').innerHTML=opts;$('cmpB').innerHTML=opts;
-    cmpSt.a=st.s; cmpSt.b=st.s===43?4:43; // TX vs CA default
-    $('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;
+    if($('cmpA')._wired)return;
+    $('cmpA')._wired=true;
+    $('cmpLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.clv=b.dataset.v;cmpPopulatePickers(false);drawCmp()};
+    $('cmpFA').onchange=e=>{cmpSt.fa=e.target.value;cmpPopulatePickers(true);drawCmp()};
+    $('cmpFB').onchange=e=>{cmpSt.fb=e.target.value;cmpPopulatePickers(true);drawCmp()};
     $('cmpA').onchange=e=>{cmpSt.a=+e.target.value;drawCmp()};
     $('cmpB').onchange=e=>{cmpSt.b=+e.target.value;drawCmp()};
-    $('cmpSwap').onclick=()=>{const t=cmpSt.a;cmpSt.a=cmpSt.b;cmpSt.b=t;$('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;drawCmp()};
-    $('cmpPresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.a=ABBR.indexOf(b.dataset.a);cmpSt.b=ABBR.indexOf(b.dataset.b);$('cmpA').value=cmpSt.a;$('cmpB').value=cmpSt.b;drawCmp()};
+    $('cmpSwap').onclick=()=>{
+      const t=cmpSt.a;cmpSt.a=cmpSt.b;cmpSt.b=t;
+      const tf=cmpSt.fa;cmpSt.fa=cmpSt.fb;cmpSt.fb=tf;
+      cmpPopulatePickers(true);drawCmp();
+    };
+    $('cmpPresets').onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.fa!=null)cmpSt.fa=b.dataset.fa;
+      if(b.dataset.fb!=null)cmpSt.fb=b.dataset.fb;
+      cmpSt.a=+b.dataset.a;cmpSt.b=+b.dataset.b;
+      cmpPopulatePickers(true);drawCmp();
+    };
+    cmpPopulatePickers(false);
+
+    // Matcher controls
     $('matLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.lv=b.dataset.v;resetMatcherFilters();drawMatcher()};
     $('matReset').onclick=()=>{resetMatcherFilters();drawMatcher()};
-    const cBtn=$('matLv').querySelector('[data-v="cty"]');if(cBtn&&CMP_DATA)cBtn.textContent=`Counties (${fmt(CMP_DATA.counties.length)})`;
+    $('matCity').innerHTML='<option value="all">All 19 cities</option>'+PL.nc.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+    $('matCity').onchange=e=>{cmpSt.mcity=e.target.value;drawMatcher()};
+    const setCnt=(v,l)=>{const b=$('matLv').querySelector(`[data-v="${v}"]`);if(b)b.textContent=l};
+    setCnt('cty',`Counties (${fmt(CMP_DATA.counties.length)})`);
+    setCnt('city',`Cities (${fmt(CMP_DATA.cities.length)})`);
+    setCnt('nb',`Neighborhoods (${fmt(CMP_DATA.nbs.length)})`);
     buildMatcherSliders();
   }
 
-  function drawCmp(){
-    if(!CMP_READY)return;
-    const A=CMP_DATA.states[cmpSt.a], B=CMP_DATA.states[cmpSt.b];
-    const dUsd=d=>(d>0?'+':'−')+'$'+fmt(Math.round(Math.abs(d)));
-    const dK=d=>(d>0?'+':'−')+'$'+fmt(Math.round(Math.abs(d)/1000))+'k';
-    const dK0=d=>(d>0?'+':'−')+'$'+Math.round(Math.abs(d))+'k';
-    const dPts=d=>(d>0?'+':'−')+(Math.abs(d)*100).toFixed(1)+' pts';
-    const d1=d=>(d>0?'+':'−')+Math.abs(d).toFixed(1);
-    const dInt=d=>(d>0?'+':'−')+fmt(Math.round(Math.abs(d)));
-    // [label, valA, valB, fmtVal, dir(1=higher bold,-1=lower bold,0=neutral), fmtDiff]
-    const rows=[
-      ['Migration & income flow'],
-      ['Net domestic moves / yr (2019–24)',A.net,B.net,v=>(v>=0?'+':'−')+fmt(Math.round(Math.abs(v))),1,dInt],
-      ['Net domestic moves per 1,000 residents',A.rate,B.rate,v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1),1,d1],
-      ['IRS net AGI moved (2023–24)',A.netAgi,B.netAgi,fmtB,1,fmtB],
-      ['Avg AGI of newcomers (per return)',A.inAvg,B.inAvg,fmtK,0,dK0],
-      ['Economy & cost of living (2024)'],
-      ['Personal income per person',A.pci,B.pci,fmtD,1,dUsd],
-      ['Cost of living index (BEA RPP, U.S. = 100)',A.rpp,B.rpp,v=>v.toFixed(1),-1,d1],
-      ['Income adjusted for cost of living',A.pcirpp,B.pcirpp,fmtD,1,dUsd],
-      ['GDP per person',A.gdppc,B.gdppc,fmtD,1,dUsd],
-      ['People, education & family (ACS 2020–24)'],
-      ['Population',A.pop,B.pop,fmt,0,dInt],
-      ['Median age',A.medAge,B.medAge,v=>v.toFixed(1)+' yrs',0,d1],
-      ['Bachelor’s degree or higher (25+)',A.ba,B.ba,p1x,1,dPts],
-      ['Median household income',A.medInc,B.medInc,fmtD,1,dUsd],
-      ['Adults 15+ married',A.mar,B.mar,p1x,0,dPts],
-      ['Housing & commuting (ACS 2020–24)'],
-      ['Homeownership rate',A.own,B.own,p1x,0,dPts],
-      ['Median home value',A.val,B.val,v=>'$'+fmt(Math.round(v/1000))+'k',-1,dK],
-      ['Median monthly rent (with utilities)',A.rent,B.rent,fmtD,-1,dUsd],
-      ['Renters paying 30%+ of income',A.burd,B.burd,p1x,-1,dPts],
-      ['Worked from home',A.wfh,B.wfh,p1x,0,dPts],
-      ['Public transit to work',A.tr,B.tr,p1x,0,dPts],
-      ['Mean one-way commute',A.cmin,B.cmin,v=>v.toFixed(1)+' min',-1,d1],
-      ['Health & safety'],
-      ['Life expectancy at birth (2021)',A.le,B.le,v=>v.toFixed(1)+' yrs',1,d1],
-      ['Violent crime rate (per 100k, 2019)',A.vio,B.vio,v=>fmt(Math.round(v)),-1,dInt],
-      ['Overdose death rate (per 100k, 2025)',A.od,B.od,v=>v==null?'–':v.toFixed(1),-1,d1],
-      ['Adult obesity rate (2024)',A.ob,B.ob,v=>v==null?'–':p1x(v),-1,dPts],
-      ['Marijuana law (mid-2026)',A.mj,B.mj,v=>v,0,null],
-      ['Sports betting law (mid-2026)',A.sb,B.sb,v=>v,0,null]
-    ];
-    $('cmpBody').innerHTML=`<table><thead><tr><th>Measure</th><th class="n" style="color:var(--s1)">${A.name}</th><th class="n" style="color:var(--s2)">${B.name}</th><th class="n">Difference</th></tr></thead><tbody>`+
+  function renderCmpTable(nameA,nameB,rows,linkA,linkB){
+    $('cmpBody').innerHTML=`<table><thead><tr><th>Measure</th><th class="n" style="color:var(--s1)">${nameA}${linkA?` <a href="#social" data-open="a" style="font-weight:400;font-size:12px">↗</a>`:''}</th><th class="n" style="color:var(--s2)">${nameB}${linkB?` <a href="#social" data-open="b" style="font-weight:400;font-size:12px">↗</a>`:''}</th><th class="n">Difference</th></tr></thead><tbody>`+
       rows.map(r=>{
         if(r.length===1)return`<tr><td colspan="4" class="cmp-sec">${r[0]}</td></tr>`;
         const [lab,va,vb,f,dir,df]=r;
@@ -675,11 +767,122 @@
         const aWin=isNum&&dir!==0&&((dir>0&&va>vb)||(dir<0&&va<vb));
         const bWin=isNum&&dir!==0&&((dir>0&&vb>va)||(dir<0&&vb<va));
         const diff=isNum&&df?(Math.abs(va-vb)<1e-6?'Tie':df(va-vb)):'';
-        return`<tr><td>${lab}</td><td class="n${aWin?' cmp-win':''}">${f(va)}</td><td class="n${bWin?' cmp-win':''}">${f(vb)}</td><td class="n" style="color:var(--mute)">${diff}</td></tr>`;
+        return`<tr><td>${lab}</td><td class="n${aWin?' cmp-win':''}">${va==null?'–':f(va)}</td><td class="n${bWin?' cmp-win':''}">${vb==null?'–':f(vb)}</td><td class="n" style="color:var(--mute)">${diff}</td></tr>`;
       }).join('')+'</tbody></table>';
+    for(const a of $('cmpBody').querySelectorAll('a[data-open]'))a.onclick=e=>{e.preventDefault();(a.dataset.open==='a'?linkA:linkB)()};
   }
 
-  /* ---- Find Your State or County Matcher ---- */
+  function drawCmp(){
+    if(!CMP_READY)return;
+    const dUsd=d=>(d>0?'+':'−')+'$'+fmt(Math.round(Math.abs(d)));
+    const dK=d=>(d>0?'+':'−')+'$'+fmt(Math.round(Math.abs(d)/1000))+'k';
+    const dK0=d=>(d>0?'+':'−')+'$'+Math.round(Math.abs(d))+'k';
+    const dPts=d=>(d>0?'+':'−')+(Math.abs(d)*100).toFixed(1)+' pts';
+    const d1=d=>(d>0?'+':'−')+Math.abs(d).toFixed(1);
+    const dInt=d=>(d>0?'+':'−')+fmt(Math.round(Math.abs(d)));
+    const fVal=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+fmt(Math.round(v/1000))+'k';
+
+    if(cmpSt.clv==='st'){
+      const A=CMP_DATA.states[cmpSt.a], B=CMP_DATA.states[cmpSt.b];
+      renderCmpTable(A.name,B.name,[
+        ['Migration & income flow'],
+        ['Net domestic moves / yr (2019–24)',A.net,B.net,v=>(v>=0?'+':'−')+fmt(Math.round(Math.abs(v))),1,dInt],
+        ['Net domestic moves per 1,000 residents',A.rate,B.rate,v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1),1,d1],
+        ['IRS net AGI moved (2023–24)',A.netAgi,B.netAgi,fmtB,1,fmtB],
+        ['Avg AGI of newcomers (per return)',A.inAvg,B.inAvg,fmtK,0,dK0],
+        ['Economy & cost of living (2024)'],
+        ['Personal income per person',A.pci,B.pci,fmtD,1,dUsd],
+        ['Cost of living index (BEA RPP, U.S. = 100)',A.rpp,B.rpp,v=>v.toFixed(1),-1,d1],
+        ['Income adjusted for cost of living',A.pcirpp,B.pcirpp,fmtD,1,dUsd],
+        ['GDP per person',A.gdppc,B.gdppc,fmtD,1,dUsd],
+        ['People, education & family (ACS 2020–24)'],
+        ['Population',A.pop,B.pop,fmt,0,dInt],
+        ['Median age',A.medAge,B.medAge,v=>v.toFixed(1)+' yrs',0,d1],
+        ['Bachelor’s degree or higher (25+)',A.ba,B.ba,p1x,1,dPts],
+        ['Median household income',A.medInc,B.medInc,fmtD,1,dUsd],
+        ['Adults 15+ married',A.mar,B.mar,p1x,0,dPts],
+        ['Housing & commuting (ACS 2020–24)'],
+        ['Homeownership rate',A.own,B.own,p1x,0,dPts],
+        ['Median home value',A.val,B.val,fVal,-1,dK],
+        ['Median monthly rent (with utilities)',A.rent,B.rent,fmtD,-1,dUsd],
+        ['Renters paying 30%+ of income',A.burd,B.burd,p1x,-1,dPts],
+        ['Worked from home',A.wfh,B.wfh,p1x,0,dPts],
+        ['Public transit to work',A.tr,B.tr,p1x,0,dPts],
+        ['Mean one-way commute',A.cmin,B.cmin,v=>v.toFixed(1)+' min',-1,d1],
+        ['Health & safety'],
+        ['Life expectancy at birth (2021)',A.le,B.le,v=>v.toFixed(1)+' yrs',1,d1],
+        ['Violent crime rate (per 100k, 2019)',A.vio,B.vio,v=>fmt(Math.round(v)),-1,dInt],
+        ['Overdose death rate (per 100k, 2025)',A.od,B.od,v=>v.toFixed(1),-1,d1],
+        ['Adult obesity rate (2024)',A.ob,B.ob,p1x,-1,dPts],
+        ['Marijuana law (mid-2026)',A.mj,B.mj,v=>v,0,null],
+        ['Sports betting law (mid-2026)',A.sb,B.sb,v=>v,0,null]
+      ]);
+    } else if(cmpSt.clv==='mt'){
+      const A=CMP_DATA.metros[cmpSt.a], B=CMP_DATA.metros[cmpSt.b];
+      renderCmpTable(A.name,B.name,[
+        ['Economy (BEA, latest year)'],
+        ['Metro GDP',A.gdp,B.gdp,big,1,d=>big(Math.abs(d)).replace(/^\$/,(d>0?'+':'−')+'$')],
+        ['GDP per person',A.gdppc,B.gdppc,fmtD,1,dUsd],
+        ['Personal income per person',A.pci,B.pci,fmtD,1,dUsd],
+        ['Real GDP growth (5-yr annual avg)',A.g5,B.g5,v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%',1,d1],
+        ['People, education & demographics (ACS 2020–24)'],
+        ['Population',A.pop,B.pop,fmt,0,dInt],
+        ['Median age',A.medAge,B.medAge,v=>v.toFixed(1)+' yrs',0,d1],
+        ['Bachelor’s degree or higher (25+)',A.ba,B.ba,p1x,1,dPts],
+        ['Graduate degree (25+)',A.grad,B.grad,p1x,1,dPts],
+        ['Median household income',A.medInc,B.medInc,fmtD,1,dUsd],
+        ['White (non-Hispanic)',A.wh,B.wh,p1x,0,dPts],
+        ['Hispanic or Latino',A.hi,B.hi,p1x,0,dPts],
+        ['Black (non-Hispanic)',A.bl,B.bl,p1x,0,dPts],
+        ['Asian or Pacific Islander',A.as,B.as,p1x,0,dPts],
+        ['Family, housing & commuting (ACS 2020–24)'],
+        ['Adults 15+ married',A.mar,B.mar,p1x,0,dPts],
+        ['Households with children under 18',A.kids,B.kids,p1x,0,dPts],
+        ['Homeownership rate',A.own,B.own,p1x,0,dPts],
+        ['Median home value',A.val,B.val,fVal,-1,dK],
+        ['Median monthly rent (with utilities)',A.rent,B.rent,fmtD,-1,dUsd],
+        ['Renters paying 30%+ of income',A.burd,B.burd,p1x,-1,dPts],
+        ['Households with no car',A.nocar,B.nocar,p1x,0,dPts],
+        ['Worked from home',A.wfh,B.wfh,p1x,0,dPts],
+        ['Public transit to work',A.tr,B.tr,p1x,0,dPts],
+        ['Mean one-way commute',A.cmin,B.cmin,v=>v.toFixed(1)+' min',-1,d1]
+      ],()=>openPlaceInSoc('city',A.mi,''),()=>openPlaceInSoc('city',B.mi,''));
+    } else {
+      const isNb=cmpSt.clv==='nb';
+      const list=isNb?CMP_DATA.nbs:CMP_DATA.cities;
+      const A=list[cmpSt.a], B=list[cmpSt.b];
+      if(!A||!B)return;
+      const lv=isNb?'nb':'city';
+      renderCmpTable(A.short,B.short,[
+        ['People & education (ACS 2020–24)'],
+        ['Population',A.pop,B.pop,fmt,0,dInt],
+        ['Median age',A.medAge,B.medAge,v=>v.toFixed(1)+' yrs',0,d1],
+        ['Bachelor’s degree or higher (25+)',A.ba,B.ba,p1x,1,dPts],
+        ['Graduate degree (25+)',A.grad,B.grad,p1x,1,dPts],
+        ['Median household income',A.medInc,B.medInc,fmtD,1,dUsd],
+        ['Race & Hispanic origin'],
+        ['White (non-Hispanic)',A.wh,B.wh,p1x,0,dPts],
+        ['Hispanic or Latino',A.hi,B.hi,p1x,0,dPts],
+        ['Black (non-Hispanic)',A.bl,B.bl,p1x,0,dPts],
+        ['Asian or Pacific Islander',A.as,B.as,p1x,0,dPts],
+        ['Family & language'],
+        ['Adults 15+ married',A.mar,B.mar,p1x,0,dPts],
+        ['Households with children under 18',A.kids,B.kids,p1x,0,dPts],
+        ['Speak only English at home',A.eng,B.eng,p1x,0,dPts],
+        ['Speak Spanish at home',A.spa,B.spa,p1x,0,dPts],
+        ['Housing & cars'],
+        ['Homeownership rate',A.own,B.own,p1x,0,dPts],
+        ['Median home value',A.val,B.val,fVal,-1,dK],
+        ['Median monthly rent (with utilities)',A.rent,B.rent,fmtD,-1,dUsd],
+        ['Renters paying 30%+ of income',A.burd,B.burd,p1x,-1,dPts],
+        ['Median year built',A.yr,B.yr,v=>String(v),0,dInt],
+        ['Detached single-family houses',A.sfd,B.sfd,p1x,0,dPts],
+        ['Households with no car',A.nocar,B.nocar,p1x,0,dPts]
+      ],()=>openPlaceInSoc(lv,A.mi,A.akey),()=>openPlaceInSoc(lv,B.mi,B.akey));
+    }
+  }
+
+  /* ---- Find Your State, County, City, or Neighborhood Matcher ---- */
   const ST_FILTERS=[
     {k:'rpp',l:'Max cost of living (RPP)',min:85,max:116,step:1,def:116,cmp:'le',f:v=>v>=116?'Any':v.toFixed(0)},
     {k:'pcirpp',l:'Min cost-adjusted income',min:55000,max:90000,step:1000,def:55000,cmp:'ge',f:v=>v<=55000?'Any':fmtD(v)},
@@ -699,8 +902,26 @@
     {k:'cmin',l:'Max mean commute (min)',min:15,max:45,step:1,def:45,cmp:'le',f:v=>v>=45?'Any':v+' min'},
     {k:'pop',l:'Min county population',min:0,max:500000,step:10000,def:0,cmp:'ge',f:v=>v<=0?'Any':fmt(v)+'+'}
   ];
+  const CITY_FILTERS=[
+    {k:'val',l:'Max median home value',min:150000,max:1500000,step:25000,def:1500000,cmp:'le',f:v=>v>=1500000?'Any':'$'+(v/1000)+'k'},
+    {k:'rent',l:'Max median rent',min:800,max:3200,step:50,def:3200,cmp:'le',f:v=>v>=3200?'Any':fmtD(v)},
+    {k:'medInc',l:'Min median household income',min:35000,max:160000,step:5000,def:35000,cmp:'ge',f:v=>v<=35000?'Any':'$'+(v/1000)+'k'},
+    {k:'ba',l:'Min bachelor’s degree %',min:10,max:75,step:2,def:10,cmp:'ge',f:v=>v<=10?'Any':v+'%',scale:100},
+    {k:'medAge',l:'Max median age',min:25,max:55,step:1,def:55,cmp:'le',f:v=>v>=55?'Any':'≤'+v+' yrs'},
+    {k:'nocar',l:'Min no-car households %',min:0,max:45,step:2,def:0,cmp:'ge',f:v=>v<=0?'Any':v+'%',scale:100},
+    {k:'pop',l:'Min city population',min:10000,max:500000,step:10000,def:10000,cmp:'ge',f:v=>v<=10000?'Any':fmt(v)+'+'}
+  ];
+  const NB_FILTERS=[
+    {k:'val',l:'Max median home value',min:150000,max:1800000,step:25000,def:1800000,cmp:'le',f:v=>v>=1800000?'Any':'$'+(v/1000)+'k'},
+    {k:'rent',l:'Max median rent',min:800,max:3500,step:50,def:3500,cmp:'le',f:v=>v>=3500?'Any':fmtD(v)},
+    {k:'medInc',l:'Min median household income',min:30000,max:180000,step:5000,def:30000,cmp:'ge',f:v=>v<=30000?'Any':'$'+(v/1000)+'k'},
+    {k:'ba',l:'Min bachelor’s degree %',min:10,max:80,step:2,def:10,cmp:'ge',f:v=>v<=10?'Any':v+'%',scale:100},
+    {k:'medAge',l:'Max median age',min:25,max:55,step:1,def:55,cmp:'le',f:v=>v>=55?'Any':'≤'+v+' yrs'},
+    {k:'own',l:'Min homeowners %',min:0,max:80,step:5,def:0,cmp:'ge',f:v=>v<=0?'Any':v+'%',scale:100},
+    {k:'nocar',l:'Min no-car households %',min:0,max:70,step:5,def:0,cmp:'ge',f:v=>v<=0?'Any':v+'%',scale:100}
+  ];
   let matVals={};
-  function curFilters(){return cmpSt.lv==='st'?ST_FILTERS:CTY_FILTERS}
+  function curFilters(){return cmpSt.lv==='st'?ST_FILTERS:cmpSt.lv==='cty'?CTY_FILTERS:cmpSt.lv==='city'?CITY_FILTERS:NB_FILTERS}
   function resetMatcherFilters(){
     matVals={};
     for(const fl of curFilters())matVals[fl.k]=fl.def;
@@ -708,6 +929,7 @@
   }
   function buildMatcherSliders(){
     for(const b of $('matLv').children)b.setAttribute('aria-pressed',b.dataset.v===cmpSt.lv);
+    $('matCityW').hidden=cmpSt.lv!=='nb';
     const fs=curFilters();
     for(const fl of fs)if(matVals[fl.k]==null)matVals[fl.k]=fl.def;
     $('matSliders').innerHTML=fs.map(fl=>`<div class="mctl"><div class="mh"><span>${fl.l}</span><b id="mv_${fl.k}">${fl.f(matVals[fl.k])}</b></div><input type="range" id="mr_${fl.k}" min="${fl.min}" max="${fl.max}" step="${fl.step}" value="${matVals[fl.k]}"></div>`).join('');
@@ -717,7 +939,9 @@
   }
   function drawMatcher(){
     if(!CMP_READY)return;
-    const fs=curFilters(), isSt=cmpSt.lv==='st', list=isSt?CMP_DATA.states:CMP_DATA.counties;
+    const fs=curFilters(), lv=cmpSt.lv;
+    let list=lv==='st'?CMP_DATA.states:lv==='cty'?CMP_DATA.counties:lv==='city'?CMP_DATA.cities:CMP_DATA.nbs;
+    if(lv==='nb'&&cmpSt.mcity!=='all')list=list.filter(x=>x.ci===+cmpSt.mcity);
     const pass=x=>fs.every(fl=>{
       const t=matVals[fl.k];
       if((fl.cmp==='le'&&t>=fl.max)||(fl.cmp==='ge'&&t<=fl.min))return true;
@@ -726,18 +950,21 @@
       const val=fl.scale?v*fl.scale:v;
       return fl.cmp==='le'?val<=t:val>=t;
     });
-    const matched=list.filter(pass), set=new Set(matched.map(x=>isSt?x.i:x.id));
-    $('matCount').textContent=`${fmt(matched.length)} of ${fmt(list.length)} ${isSt?'states':'counties'} match`;
+    const matched=list.filter(pass);
+    const unit=lv==='st'?'states':lv==='cty'?'counties':lv==='city'?'cities':'neighborhoods';
+    $('matCount').textContent=`${fmt(matched.length)} of ${fmt(list.length)} ${unit} match`;
     $('matRamp').innerHTML=`<span><span class="sw" style="background:${css('--s1')}"></span>Matches all filters (${fmt(matched.length)})</span><span><span class="sw" style="background:${css('--grid')};outline:1px solid var(--axis)"></span>Outside filters</span>`;
 
-    if(isSt){
+    if(lv==='st'){
+      const set=new Set(matched.map(x=>x.i));
       mapSvg('matMap',i=>set.has(i)?css('--s1'):css('--grid'),i=>{const x=CMP_DATA.states[i];return`<b>${x.name}</b> ${set.has(i)?'✓':'·'}<br>Cost idx: ${x.rpp.toFixed(1)} · Adj. inc: ${fmtD(x.pcirpp)}<br>Rent: ${fmtD(x.rent)} · BA+: ${p1x(x.ba)} · LE: ${x.le.toFixed(1)} yrs<br><span class="m">Click to open in People &amp; moves</span>`},
         i=>{st.s=i;save();showTab('people')});
       const sorted=matched.slice().sort((a,b)=>b.pcirpp-a.pcirpp);
       $('matTbl').innerHTML=`<thead><tr><th>State</th><th class="n">RPP</th><th class="n">Adj. inc</th><th class="n">Rent</th><th class="n">LE</th></tr></thead><tbody>`+
         (sorted.length?sorted.map(x=>`<tr data-s="${x.i}"><td>${x.name}</td><td class="n">${x.rpp.toFixed(1)}</td><td class="n">${fmtD(x.pcirpp)}</td><td class="n">${fmtD(x.rent)}</td><td class="n">${x.le.toFixed(1)}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No states match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();showTab('people')}};
-    } else {
+    } else if(lv==='cty'){
+      const set=new Set(matched.map(x=>x.id));
       const svg=d3.select('#matMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
       const byId=Object.fromEntries(CMP_DATA.counties.map(c=>[c.id,c]));
       svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d)
@@ -750,6 +977,76 @@
       $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100 by pop)':''}</th><th class="n">Pop</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
         (sorted.length?sorted.map(c=>`<tr data-c="${c.id}" style="cursor:pointer"><td>${c.name}</td><td class="n">${fmt(c.pop)}</td><td class="n">$${fmt(Math.round(c.val/1000))}k</td><td class="n">${fmtD(c.rent)}</td><td class="n">$${Math.round(c.medInc/1000)}k</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No counties match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){showTab('soc');setTimeout(()=>soGo('st','c:'+tr.dataset.c),250)}};
+    } else if(lv==='city'){
+      const svg=d3.select('#matMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+      svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill',css('--page')).attr('stroke',css('--axis')).attr('stroke-width',.8);
+      const pr=window._usaProj, rSc=d3.scaleSqrt().domain([10000,4000000]).range([2.4,15]).clamp(true);
+      const pts=matched.filter(c=>c.lon!=null&&c.lat!=null&&pr([c.lon,c.lat])).sort((a,b)=>b.pop-a.pop);
+      svg.append('g').selectAll('circle').data(pts.slice(0,800)).join('circle')
+        .attr('cx',c=>pr([c.lon,c.lat])[0]).attr('cy',c=>pr([c.lon,c.lat])[1]).attr('r',c=>rSc(c.pop))
+        .attr('fill',css('--s1')).attr('fill-opacity',.7).attr('stroke',css('--surface')).attr('stroke-width',.6).style('cursor','pointer')
+        .on('mousemove',(e,c)=>{showTip(e,`<b>${c.short}</b><br>Pop: ${fmt(c.pop)} · Med. inc: ${fmtD(c.medInc)}<br>Home: ${c.val?'$'+fmt(Math.round(c.val/1000))+'k':'–'} · Rent: ${fmtD(c.rent)}<br>BA+: ${c.ba!=null?p1x(c.ba):'–'} · No car: ${c.nocar!=null?p1x(c.nocar):'–'}<br><span class="m">Click to open city</span>`);d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.6).raise()})
+        .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.6)})
+        .on('click',(e,c)=>openPlaceInSoc('city',c.mi,c.akey));
+      const sorted=matched.slice(0,100);
+      $('matTbl').innerHTML=`<thead><tr><th>City${matched.length>100?' (top 100 by pop)':''}</th><th class="n">Pop</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(c=>`<tr data-idx="${c.idx}" style="cursor:pointer"><td>${c.short}</td><td class="n">${fmt(c.pop)}</td><td class="n">${c.val?'$'+fmt(Math.round(c.val/1000))+'k':'–'}</td><td class="n">${fmtD(c.rent)}</td><td class="n">${c.medInc?'$'+Math.round(c.medInc/1000)+'k':'–'}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No cities match — try loosening a slider.</td></tr>')+'</tbody>';
+      $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-idx]');if(tr){const c=CMP_DATA.cities[+tr.dataset.idx];openPlaceInSoc('city',c.mi,c.akey)}};
+    } else {
+      // Neighborhoods mode: U.S. 19-city bubble map (when All cities) OR Rent vs Income scatter plot (when single city)
+      const svg=d3.select('#matMap');svg.selectAll('*').remove();
+      if(cmpSt.mcity==='all'){
+        svg.attr('viewBox','0 0 960 580');
+        svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill',css('--page')).attr('stroke',css('--axis')).attr('stroke-width',.8);
+        const byC=PL.nc.map((nm,ci)=>{
+          const allN=CMP_DATA.nbs.filter(x=>x.ci===ci), mN=matched.filter(x=>x.ci===ci);
+          const lon=d3.mean(allN,x=>x.lon), lat=d3.mean(allN,x=>x.lat);
+          return{ci,nm,tot:allN.length,m:mN.length,lon,lat};
+        });
+        const pr=window._usaProj, rSc=d3.scaleSqrt().domain([0,d3.max(byC,d=>d.tot)||200]).range([5,24]);
+        svg.append('g').selectAll('circle').data(byC.sort((a,b)=>b.m-a.m)).join('circle')
+          .attr('cx',d=>pr([d.lon,d.lat])[0]).attr('cy',d=>pr([d.lon,d.lat])[1]).attr('r',d=>d.m?Math.max(5,rSc(d.m)):4)
+          .attr('fill',d=>d.m?css('--s1'):css('--grid')).attr('fill-opacity',.82).attr('stroke',css('--surface')).attr('stroke-width',1.2).style('cursor','pointer')
+          .on('mousemove',(e,d)=>showTip(e,`<b>${d.nm}</b><br><b>${d.m}</b> of ${d.tot} neighborhoods match<br><span class="m">Click to filter to ${d.nm}</span>`))
+          .on('mouseleave',hideTip)
+          .on('click',(e,d)=>{cmpSt.mcity=String(d.ci);$('matCity').value=cmpSt.mcity;drawMatcher()});
+        const lg=svg.append('g'), lbox=[];
+        for(const d of byC.filter(x=>x.m>0).sort((a,b)=>b.m-a.m)){
+          const [cx,cy]=pr([d.lon,d.lat]), rr=Math.max(5,rSc(d.m));
+          const txt=lg.append('text').attr('class','band-l').attr('x',cx).attr('y',cy-rr-4).attr('text-anchor','middle').attr('font-size',11).text(`${d.nm.split(',')[0]} (${d.m})`);
+          const bb=txt.node().getBBox(), b1={x:bb.x-2,y:bb.y-1,w:bb.width+4,h:bb.height+2};
+          const hit=b=>lbox.some(o=>b.x<o.x+o.w&&o.x<b.x+b.w&&b.y<o.y+o.h&&o.y<b.y+b.h);
+          if(hit(b1)){
+            txt.attr('y',cy+rr+13);const bb2=txt.node().getBBox(), b2={x:bb2.x-2,y:bb2.y-1,w:bb2.width+4,h:bb2.height+2};
+            if(hit(b2))txt.remove();else lbox.push(b2);
+          } else lbox.push(b1);
+        }
+      } else {
+        // Rent vs Household Income scatter of all neighborhoods in selected city
+        const W=580, Hh=380, mg={t:16,r:18,b:40,l:58};
+        svg.attr('viewBox',`0 0 ${W} ${Hh}`);
+        const pts=list.filter(x=>x.medInc&&x.rent), mSet=new Set(matched.map(x=>x.idx));
+        const x=d3.scaleLinear().domain([0,d3.max(pts,d=>d.rent)*1.08||3000]).nice().range([mg.l,W-mg.r]);
+        const y=d3.scaleLinear().domain([0,d3.max(pts,d=>d.medInc)*1.08||150000]).nice().range([Hh-mg.b,mg.t]);
+        const r=d3.scaleSqrt().domain([0,d3.max(pts,d=>d.pop)||100000]).range([3,11]);
+        svg.append('g').attr('class','gl').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(Hh-mg.t-mg.b)).tickFormat(''));
+        svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+        svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(v=>'$'+fmt(v)));
+        svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v=>'$'+Math.round(v/1000)+'k'));
+        svg.append('text').attr('x',W-mg.r).attr('y',Hh-6).attr('text-anchor','end').attr('font-size',11.5).attr('fill',css('--mute')).text('Median monthly rent →');
+        svg.append('text').attr('x',mg.l+4).attr('y',mg.t+10).attr('font-size',11.5).attr('fill',css('--mute')).text('↑ Median household income');
+        svg.append('g').selectAll('circle').data(pts.slice().sort((a,b)=>mSet.has(a.idx)-mSet.has(b.idx))).join('circle')
+          .attr('cx',d=>x(d.rent)).attr('cy',d=>y(d.medInc)).attr('r',d=>r(d.pop))
+          .attr('fill',d=>mSet.has(d.idx)?css('--s1'):css('--axis')).attr('fill-opacity',d=>mSet.has(d.idx)?.82:.28)
+          .attr('stroke',d=>mSet.has(d.idx)?css('--surface'):'none').attr('stroke-width',.8).style('cursor','pointer')
+          .on('mousemove',(e,d)=>showTip(e,`<b>${d.name}</b> (${d.city}) ${mSet.has(d.idx)?'✓':''}<br>Pop: ${fmt(d.pop)} · Med. inc: ${fmtD(d.medInc)}<br>Rent: ${fmtD(d.rent)} · Home: ${d.val?'$'+fmt(Math.round(d.val/1000))+'k':'–'}<br>BA+: ${d.ba!=null?p1x(d.ba):'–'} · No car: ${d.nocar!=null?p1x(d.nocar):'–'}<br><span class="m">Click to open neighborhood</span>`))
+          .on('mouseleave',hideTip)
+          .on('click',(e,d)=>openPlaceInSoc('nb',d.mi,d.akey));
+      }
+      const sorted=matched.slice().sort((a,b)=>b.pop-a.pop).slice(0,100);
+      $('matTbl').innerHTML=`<thead><tr><th>Neighborhood${matched.length>100?' (top 100 by pop)':''}</th><th class="n">Pop</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(c=>`<tr data-idx="${c.idx}" style="cursor:pointer"><td>${c.name}${cmpSt.mcity==='all'?` <span style="color:var(--mute);font-size:12px">${c.city.split(',')[0]}</span>`:''}</td><td class="n">${fmt(c.pop)}</td><td class="n">${c.val?'$'+fmt(Math.round(c.val/1000))+'k':'–'}</td><td class="n">${fmtD(c.rent)}</td><td class="n">${c.medInc?'$'+Math.round(c.medInc/1000)+'k':'–'}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No neighborhoods match — try loosening a slider.</td></tr>')+'</tbody>';
+      $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-idx]');if(tr){const c=CMP_DATA.nbs[+tr.dataset.idx];openPlaceInSoc('nb',c.mi,c.akey)}};
     }
   }
 
@@ -760,6 +1057,10 @@
     const out=F.states.map((n,i)=>({t:'st',i,l:n,sub:ABBR[i],k:(n+' '+ABBR[i]).toLowerCase()}));
     if(H&&H.metros){
       H.metros.forEach((m,i)=>out.push({t:'mt',i,l:m.n,sub:'Metro area',k:m.n.toLowerCase()}));
+    }
+    if(PL){
+      PL.c.forEach(v=>{const l=`${v[0]}, ${v[1]}`;out.push({t:'city',mi:v[2],ak:v[3],l,sub:'City',k:l.toLowerCase()})});
+      PL.n.forEach(v=>{const c=PL.nc[v[1]], l=`${v[0]}, ${c}`;out.push({t:'nb',mi:v[2],ak:v[3],l:`${v[0]} (${c.split(',')[0]})`,sub:'Neighborhood',k:l.toLowerCase()})});
     }
     if(H&&H.paths){
       H.paths.forEach(p=>{const ab=sAb(p.id), lbl=`${p.name} County, ${ab}`;out.push({t:'cty',id:p.id,l:lbl,sub:'County',k:(lbl+' '+p.name+' '+ab).toLowerCase()})});
@@ -774,19 +1075,20 @@
     const render=()=>{
       const q=inp.value.trim().toLowerCase();
       if(!q){drop.hidden=true;cur=[];return}
+      if(!PL)loadPlaces().then(()=>{if(inp.value.trim())render()});
       if(qIdx.length<=51&&H&&H.paths)buildSearchIndex();
-      // Rank: exact/prefix state match first, then prefix metro/county, then substring
       const res=[];
       for(const it of qIdx){
         const pos=it.k.indexOf(q);
         if(pos<0)continue;
-        const score=(it.t==='st'?0:it.t==='mt'?10:20)+(pos===0?0:50)+it.l.length*.01;
+        const prio=it.t==='st'?0:it.t==='mt'?8:it.t==='city'?12:it.t==='nb'?16:22;
+        const score=prio+(pos===0?0:50)+it.l.length*.01;
         res.push({it,score});
       }
       res.sort((a,b)=>a.score-b.score);
       cur=res.slice(0,12).map(x=>x.it);
       qAct=cur.length?0:-1;
-      if(!cur.length){drop.innerHTML='<div class="qitem" style="cursor:default;color:var(--mute)">No matching state, county, or metro</div>';drop.hidden=false;return}
+      if(!cur.length){drop.innerHTML='<div class="qitem" style="cursor:default;color:var(--mute)">No matching place found</div>';drop.hidden=false;return}
       drop.innerHTML=cur.map((it,idx)=>`<div class="qitem${idx===qAct?' act':''}" data-i="${idx}"><span>${it.l}</span><span class="qt">${it.sub}</span></div>`).join('');
       drop.hidden=false;
     };
@@ -797,7 +1099,7 @@
         st.s=it.i;if(typeof es!=='undefined'){es.place='s:'+it.i;localStorage.wacEP=es.place}save();
         if(curTab==='soc'||curTab==='fam'||curTab==='home'){soGo('st','s:'+it.i)}
         else if(curTab==='health'){drawHealth()}
-        else if(curTab==='cmp'){cmpSt.a=it.i;if($('cmpA'))$('cmpA').value=it.i;drawCmp()}
+        else if(curTab==='cmp'){cmpSt.clv='st';cmpSt.a=it.i;cmpPopulatePickers(true);drawCmp()}
         else all();
       } else if(it.t==='cty'){
         const target=(curTab==='fam'||curTab==='home')?curTab:'soc';
@@ -805,12 +1107,14 @@
         const go=()=>{if(SO&&SOC)soGo('st','c:'+it.id);else setTimeout(go,150)};
         go();
       } else if(it.t==='mt'){
-        const target=(curTab==='fam'||curTab==='home')?curTab:'soc';
-        showTab(target);
-        const go=()=>{if(SO)soGo('city','m:'+it.i,'');else setTimeout(go,150)};
-        go();
+        openPlaceInSoc('city',it.i,'');
+      } else if(it.t==='city'){
+        openPlaceInSoc('city',it.mi,it.ak);
+      } else if(it.t==='nb'){
+        openPlaceInSoc('nb',it.mi,it.ak);
       }
     };
+    inp.onfocus=()=>{if(!PL)loadPlaces()};
     inp.oninput=render;
     inp.onkeydown=e=>{
       if(drop.hidden||!cur.length)return;
