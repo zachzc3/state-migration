@@ -168,6 +168,13 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 </section>
 </div>
 <div class="pane" id="tabEcon" hidden>
+<div class="mchips" style="margin:0" id="eJump">
+  <button class="mchip" data-to="eCard">States &amp; regions</button>
+  <button class="mchip" data-to="eIH">Industry bubbles (1997–2025)</button>
+  <button class="mchip" data-to="eMCard">Metro economies</button>
+  <button class="mchip" data-to="prCard">Prices, inflation &amp; Big Mac (FRED)</button>
+  <button class="mchip" data-to="wlCard">Wealth, share of the pie &amp; taxes (Fed)</button>
+</div>
 <section class="card" id="eCard">
   <h2>State and regional economies</h2>
   <p class="sub" id="eSub">Loading…</p>
@@ -196,7 +203,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div id="eIndWrap" hidden><svg id="eInd"></svg></div>
   <div id="eRppBox" style="margin-top:20px"></div>
 </section>
-<section class="card">
+<section class="card" id="eMCard">
   <h2>Metro economies</h2>
   <p class="sub" id="eMSub"></p>
   <div class="ctl"><div><label for="eMY">Year</label><select id="eMY"></select></div>
@@ -205,6 +212,64 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl" style="margin-top:20px"><div><label for="eMC">Chart a metro area</label><select id="eMC"></select></div></div>
   <h3 id="eMLH" style="font-size:15px;margin:4px 0 0"></h3><div class="legend" id="eMLeg"></div><svg id="eMLine"></svg>
   <p class="note">Income and GDP are in dollars of each year; “vs. U.S.” and the chart compare with the U.S. average that year, and growth is after inflation. Connecticut’s metro areas stop in 2023: from 2024 on, BEA reports Connecticut by its new planning regions rather than counties.</p>
+</section>
+
+<section class="card" id="prCard">
+  <h2 id="prH">What things cost: inflation, everyday goods &amp; the Big Mac Index</h2>
+  <p class="sub" id="prSub">Loading FRED prices &amp; Big Mac Index…</p>
+  <div class="ctl" style="background:var(--page);padding:10px 14px;border-radius:10px;border:1px solid var(--grid);align-items:center">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14.5px">
+      <b>Inflation calculator:</b>
+      <span>$</span><input type="number" id="prAmt" value="100" min="1" max="10000000" step="10" style="width:92px;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)">
+      <span>in</span><select id="prYr"></select>
+      <span id="prEq" style="font-weight:700;font-variant-numeric:tabular-nums"></span>
+    </div>
+  </div>
+  <div class="ctl">
+    <div><label for="prItem">Everyday item</label><select id="prItem"></select></div>
+    <div><label>Measure</label><div class="seg" id="prMode"><button data-v="nom">Nominal ($)</button><button data-v="real">In 2026 dollars</button><button data-v="work">Minutes of work</button></div></div>
+  </div>
+  <div class="tiles" id="prTiles" style="margin-bottom:14px"></div>
+  <svg id="prChart"></svg>
+  <p class="note" id="prItemNote"></p>
+  <h3 id="prBmH" style="font-size:15px;margin:22px 0 6px">Global Big Mac Index (U.S. dollars)</h3>
+  <svg id="prBm"></svg>
+  <p class="note">Everyday prices: Federal Reserve Economic Data (FRED / Bureau of Labor Statistics average price series, Census median home sales, Freddie Mac 30-year mortgage rate; public domain). Work time divides nominal price by average hourly earnings of production &amp; nonsupervisory workers (FRED AHETPI). Big Mac Index: The Economist (2000–2026).</p>
+</section>
+
+<section class="card" id="wlCard">
+  <h2 id="wlH">American wealth: share of the pie &amp; the growing pie (1989–2026)</h2>
+  <p class="sub" id="wlSub">Loading Federal Reserve Distributional Financial Accounts…</p>
+  <div class="ctl">
+    <div><label>Group by</label><div class="seg" id="wlGrp"><button data-v="nw">Wealth class</button><button data-v="gen">Generation</button><button data-v="inc">Income bracket</button></div></div>
+    <div><label>View</label><div class="seg" id="wlMode"><button data-v="sh">Share of the pie (%)</button><button data-v="real">Growing pie (2026 $T)</button><button data-v="line">Individual lines</button></div></div>
+  </div>
+  <div class="tiles" id="wlTiles" style="margin-bottom:14px"></div>
+  <div class="legend" id="wlLeg"></div>
+  <svg id="wlChart"></svg>
+  <p class="note" id="wlNote"></p>
+  <h3 style="font-size:15px;margin:22px 0 6px">What each wealth class owns (2026:Q2 asset mix)</h3>
+  <div class="legend" id="wlMixLeg"></div>
+  <svg id="wlMix"></svg>
+  <div class="two" style="margin-top:22px">
+    <div>
+      <h3 style="font-size:15px;margin:0 0 6px">Top marginal federal income tax rate (1913–2026)</h3>
+      <svg id="wlTax"></svg>
+      <p class="note">FRED (IITTRHB, 1913–2018) extended at 37.0% through 2026. Shows the statutory top bracket rate, not effective taxes paid after deductions.</p>
+    </div>
+    <div>
+      <h3 style="font-size:15px;margin:0 0 6px">Federal income tax brackets (taxable income)</h3>
+      <div class="ctl" style="margin:6px 0 8px">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px">
+          <span>Taxable income: $</span><input type="number" id="txInc" value="100000" min="0" max="10000000" step="5000" style="width:110px;font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)">
+          <select id="txFil" style="min-height:30px;padding:3px 8px"><option value="s">Single</option><option value="m">Married (joint)</option></select>
+        </div>
+      </div>
+      <p class="sub" id="txEst" style="margin-bottom:8px"></p>
+      <table id="wlBrTbl"></table>
+    </div>
+  </div>
+  <p class="note">Wealth data: Federal Reserve Board Distributional Financial Accounts (DFA, 1989:Q3–2026:Q2; public domain), inflation-adjusted to 2026 dollars using FRED CPI-U (CPIAUCSL).</p>
 </section>
 </div>
 <div class="pane" id="tabDemo" hidden>
@@ -664,11 +729,11 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
   if(!B){$('bSub').textContent='';$('bBody').innerHTML=`<div class="empty">Birthplace data is on its way: every state’s residents by state of birth, 1900–2024.</div>`;return}
   const yl=Object.keys(B.years).sort(),RK=['West','South','Midwest','Northeast'];
   // every year: shares by region, and by each other state
-  const D=[],TOP={};
+  const D=[],TOP={},skipped=[];
   for(const y of yl){const o={y:+y,home:0,ab:0,West:0,South:0,Midwest:0,Northeast:0};const per={};let t=0;
     for(const [r,b,v] of B.years[y]){const me=dir==='in'?r:b,other=dir==='in'?b:r;if(me!==s)continue;if(dir==='out'&&other>50)continue;
       const k=other===s?'home':other>50?'ab':regOf(other);o[k]+=v;t+=v;if(other<51&&other!==s)per[other]=(per[other]||0)+v}
-    if(!t)continue;for(const k of ['home','ab',...RK])o[k]/=t;o.t=t;o.per=per;TOP[y]=Object.entries(per).sort((a,b)=>b[1]-a[1]);D.push(o)}
+    if(!t)continue;if(dir==='out'&&o.home===0){skipped.push(y);continue}for(const k of ['home','ab',...RK])o[k]/=t;o.t=t;o.per=per;TOP[y]=Object.entries(per).sort((a,b)=>b[1]-a[1]);D.push(o)}
   if(!D.length){$('bBody').innerHTML=`<div class="empty">No birthplace data for ${name}.</div>`;return}
   // state mode: the states with the largest average share over all the years get their own bands, grouped by region
   const score=d3.range(51).filter(i=>i!==s).map(i=>({i,v:d3.mean(D,d=>(d.per[i]||0)/d.t)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
@@ -689,7 +754,7 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
     :`In ${L.y}, ${pct(L.home)} of people born in ${name} still lived there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}.`)
     +(byS?` Each band is one of the ${TS.length} states ${dir==='in'?`that have supplied the largest share of ${name}’s residents`:`where the largest share of people born in ${name} have lived`}, averaged over every year shown; the rest are “Other states.”`:'');
   $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg><p class="note" id="bGap"></p></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">${byS?'States with their own band, in its color. Tap any state, or a band, to switch to it.':'Regions as the Census Bureau draws them. Tap any state.'}</p></div></div><div class="legend" id="bLeg"></div><div style="overflow:auto"><table id="bTbl"></table></div>`;
-  $('bGap').textContent=[D.some(d=>d.y<1870)?'1850 and 1860 count free people only: enslaved people were listed separately, without birthplaces.':'',D.some(d=>d.y===1880)&&D.some(d=>d.y===1900)?'No 1890: almost all of that census was lost in a 1921 fire.':'',D.some(d=>d.y===2019)&&D.some(d=>d.y===2021)?'No 2020: the pandemic year’s survey wasn’t released.':'',dir==='out'?'People living abroad aren’t counted.':''].filter(Boolean).join(' ');
+  $('bGap').textContent=[D.some(d=>d.y<1870)?'1850 and 1860 count free people only: enslaved people were listed separately, without birthplaces.':'',D.some(d=>d.y===1880)&&D.some(d=>d.y===1900)?'No 1890: almost all of that census was lost in a 1921 fire.':'',D.some(d=>d.y===2019)&&D.some(d=>d.y===2021)?'No 2020: the pandemic year’s survey wasn’t released.':'',skipped.length?`Omitted years where ${name} wasn’t enumerated in the U.S. census sample (${skipped.join(', ')}).`:'',dir==='out'?'People living abroad aren’t counted.':''].filter(Boolean).join(' ');
   $('bLeg').innerHTML=order.map(k=>`<span><span class="sw" style="background:${col(k)};${k==='home'?'outline:1px solid var(--axis)':''}"></span>${lab(k)}</span>`).join('');
   const W=Math.max(320,$('bArea').clientWidth||700),H=420,m={l:8,r:44,t:8,b:26},gap=2;
   const x=d3.scaleLinear().domain(d3.extent(D,d=>d.y)).range([m.l+30,W-m.r]),y=d3.scaleLinear().domain([0,1]).range([H-m.b,m.t]);
@@ -1851,6 +1916,6 @@ function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.
   mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{viPick(i)});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
   $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 </script>
-<script src="extras.js?v=6"></script>
+<script src="extras.js?v=7"></script>
 </body>
 </html>

@@ -1135,6 +1135,251 @@
     };
   }
 
+  /* ==================== 6. FRED EVERYDAY PRICES, INFLATION & BIG MAC INDEX ==================== */
+  let PR=null, WL=null;
+  const prSt={item:'bigmac',mode:'nom'};
+  const wlSt={grp:'nw',mode:'sh'};
+
+  function loadEconExtras(){
+    if($('eJump')&&!$('eJump')._wired){
+      $('eJump')._wired=true;
+      $('eJump').onclick=e=>{const b=e.target.closest('button[data-to]');if(b&&$(b.dataset.to))$(b.dataset.to).scrollIntoView({behavior:'smooth',block:'start'})};
+    }
+    if(!PR){
+      $('prSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
+      d3.json('prices.json').then(d=>{PR=d;setupPrices();drawPrices()}).catch(()=>{$('prSub').textContent='The prices dataset couldn’t be loaded.'});
+    } else drawPrices();
+    if(!WL){
+      $('wlSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
+      d3.json('wealth.json').then(d=>{WL=d;setupWealth();drawWealth()}).catch(()=>{$('wlSub').textContent='The wealth dataset couldn’t be loaded.'});
+    } else drawWealth();
+  }
+
+  function setupPrices(){
+    if($('prItem').options.length)return;
+    $('prYr').innerHTML=PR.cpi.slice().reverse().map(([y])=>`<option value="${y}">${y}</option>`).join('');
+    $('prYr').value='1980';
+    const updCalc=()=>{
+      const amt=Math.max(0,+$('prAmt').value||0), yr=+$('prYr').value;
+      const base=PR.cpi[PR.cpi.length-1], row=PR.cpi.find(x=>x[0]===yr)||base;
+      const eq=amt*(base[1]/row[1]), pctUp=(base[1]/row[1]-1)*100;
+      $('prEq').textContent=`≈ $${fmt(eq<100?+eq.toFixed(2):Math.round(eq))} in ${base[0]} (${pctUp>=0?'+':'−'}${fmt(Math.round(Math.abs(pctUp)))}% cumulative inflation)`;
+    };
+    $('prAmt').oninput=updCalc;$('prYr').onchange=updCalc;updCalc();
+
+    $('prItem').innerHTML=Object.entries(PR.items).map(([k,v])=>`<option value="${k}">${v.n} (${v.u})</option>`).join('');
+    $('prItem').value=prSt.item;
+    $('prItem').onchange=e=>{prSt.item=e.target.value;drawPrices()};
+    $('prMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;prSt.mode=b.dataset.v;drawPrices()};
+  }
+
+  function drawPrices(){
+    if(!PR||$('tabEcon').hidden)return;
+    const key=prSt.item, it=PR.items[key], isRate=key==='mort';
+    if(isRate&&prSt.mode!=='nom')prSt.mode='nom';
+    for(const b of $('prMode').children){
+      b.setAttribute('aria-pressed',b.dataset.v===prSt.mode);
+      b.disabled=isRate&&b.dataset.v!=='nom';
+    }
+    const cpiMap=Object.fromEntries(PR.cpi), baseCpi=PR.cpi[PR.cpi.length-1][1], baseYr=PR.base_yr;
+    const wageMap=Object.fromEntries(PR.wage);
+    const pts=it.d.map(([y,v])=>{
+      const c=cpiMap[y], w=wageMap[y];
+      const real=c?v*(baseCpi/c):null;
+      const hrs=w?v/w:null;
+      return{y,nom:v,real,hrs,mins:hrs!=null?hrs*60:null};
+    });
+    const isHome=key==='home', isWork=prSt.mode==='work';
+    const valOf=d=>prSt.mode==='nom'?d.nom:prSt.mode==='real'?d.real:(isHome?(d.hrs!=null?d.hrs/2080:null):d.mins);
+    const fmtVal=v=>{
+      if(v==null)return'–';
+      if(isRate)return v.toFixed(2)+'%';
+      if(isWork)return isHome?v.toFixed(1)+' yrs':(v>=120?(v/60).toFixed(1)+' hrs':v.toFixed(0)+' min');
+      if(isHome)return'$'+fmt(Math.round(v));
+      return key==='elec'?'$'+v.toFixed(3):'$'+v.toFixed(2);
+    };
+    const valid=pts.filter(d=>valOf(d)!=null);
+    const first=valid[0], last=valid[valid.length-1], peak=valid.reduce((a,b)=>valOf(b)>valOf(a)?b:a);
+    const pctCh=valOf(first)?((valOf(last)/valOf(first)-1)*100):0;
+
+    $('prH').textContent=`What things cost: ${it.n} (${first.y}–${last.y})`;
+    $('prSub').textContent=`Track everyday U.S. prices from FRED & The Economist — toggle between sticker prices, ${baseYr} inflation-adjusted dollars, and how much work time at average wages it takes to buy them.`;
+    $('prTiles').innerHTML=[
+      [fmtVal(valOf(last)),`${it.n} (${last.y})`,isWork?'at average U.S. hourly wage':`nominal: ${fmtVal(last.nom)}`],
+      [fmtVal(valOf(first)),`Back in ${first.y}`,`${pctCh>=0?'+':'−'}${Math.abs(pctCh).toFixed(0)}% since ${first.y}`],
+      [fmtVal(valOf(peak)),`Peak (${peak.y})`,isRate?'annual average rate':`nominal in ${peak.y}: ${isHome?'$'+fmt(Math.round(peak.nom)):'$'+peak.nom.toFixed(key==='elec'?3:2)}`],
+      [last.mins!=null?(isHome?(last.hrs/2080).toFixed(1)+' yrs':last.mins.toFixed(0)+' min'):'–',isHome?'Years of avg wages (2026)':'Minutes of work today',wageMap[last.y]?`avg wage $${wageMap[last.y].toFixed(2)}/hr`:'']
+    ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
+
+    const W=Math.max(320,$('prChart').clientWidth||900), Hh=260, mg={l:62,r:20,t:16,b:28};
+    const x=d3.scaleLinear().domain(d3.extent(valid,d=>d.y)).range([mg.l,W-mg.r]);
+    const y=d3.scaleLinear().domain([0,d3.max(valid,valOf)*1.12]).nice().range([Hh-mg.b,mg.t]);
+    const svg=d3.select('#prChart').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+    svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+    svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v=>isHome&&!isWork?'$'+Math.round(v/1000)+'k':fmtVal(v)).tickSize(0)).call(g=>g.select('path').remove());
+    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(10,W/75)).tickFormat(d3.format('d')));
+    svg.append('path').datum(valid).attr('fill',css('--s1')).attr('fill-opacity',.14).attr('d',d3.area().x(d=>x(d.y)).y0(Hh-mg.b).y1(d=>y(valOf(d))));
+    svg.append('path').datum(valid).attr('fill','none').attr('stroke',css('--s1')).attr('stroke-width',2.5).attr('d',d3.line().x(d=>x(d.y)).y(d=>y(valOf(d))));
+    svg.append('circle').attr('cx',x(peak.y)).attr('cy',y(valOf(peak))).attr('r',4).attr('fill',css('--red'));
+    svg.append('text').attr('x',x(peak.y)).attr('y',y(valOf(peak))-8).attr('text-anchor',peak.y>last.y-4?'end':'middle').attr('font-size',11.5).attr('font-weight',650).attr('fill',css('--red')).text(`Peak ${peak.y}: ${fmtVal(valOf(peak))}`);
+
+    const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('opacity',0);
+    const dot=svg.append('circle').attr('r',4.5).attr('fill',css('--s1')).attr('stroke',css('--surface')).attr('stroke-width',1.5).attr('opacity',0);
+    svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+      .on('mousemove',e=>{const [px]=d3.pointer(e),yv=x.invert(px),d=valid.reduce((a,b)=>Math.abs(b.y-yv)<Math.abs(a.y-yv)?b:a);
+        cross.attr('x1',x(d.y)).attr('x2',x(d.y)).attr('opacity',.5);dot.attr('cx',x(d.y)).attr('cy',y(valOf(d))).attr('opacity',1);
+        showTip(e,`<b>${it.n} (${d.y})</b><br>Nominal: <b>${isRate?d.nom.toFixed(2)+'%':isHome?'$'+fmt(Math.round(d.nom)):'$'+d.nom.toFixed(key==='elec'?3:2)}</b>`
+          +(!isRate&&d.real!=null?`<br>In ${baseYr} dollars: ${isHome?'$'+fmt(Math.round(d.real)):'$'+d.real.toFixed(key==='elec'?3:2)}`:'')
+          +(!isRate&&d.mins!=null?`<br>Work time: ${isHome?(d.hrs/2080).toFixed(1)+' yrs of avg pay':d.mins.toFixed(0)+' min at avg wage'}`:''))})
+      .on('mouseleave',()=>{cross.attr('opacity',0);dot.attr('opacity',0);hideTip()});
+    $('prItemNote').textContent=`Source: ${it.s}. Annual average values.`;
+
+    // Global Big Mac Index bars
+    const bm=PR.bm_world, usBm=bm.find(x=>x[0]==='United States'), usP=usBm?usBm[1]:6;
+    $('prBmH').textContent=`Global Big Mac Index (${PR.bm_date.slice(0,7)}): price of a Big Mac in U.S. dollars`;
+    const bw=Math.max(320,$('prBm').clientWidth||900), lw=Math.min(155,bw*.32), rh=21, bh=bm.length*rh+10;
+    const bx=d3.scaleLinear().domain([0,d3.max(bm,d=>d[1])*1.1]).range([lw,bw-60]);
+    const bsvg=d3.select('#prBm').attr('viewBox',`0 0 ${bw} ${bh}`);bsvg.selectAll('*').remove();
+    bm.forEach(([nm,pr,raw],k)=>{
+      const yy=k*rh, isU=nm==='United States';
+      bsvg.append('text').attr('x',lw-8).attr('y',yy+14).attr('text-anchor','end').attr('font-size',12).attr('font-weight',isU?700:400).attr('fill',css('--ink')).text(nm);
+      bsvg.append('rect').attr('x',lw).attr('y',yy+3).attr('width',Math.max(2,bx(pr)-lw)).attr('height',rh-6).attr('rx',2).attr('fill',isU?css('--s2'):pr>usP?css('--s1'):css('--s3')).attr('opacity',isU?1:.8)
+        .on('mousemove',e=>showTip(e,`<b>${nm}</b> (${PR.bm_date.slice(0,7)})<br>Big Mac price: <b>$${pr.toFixed(2)}</b>`+(isU?'<br><span class="m">U.S. benchmark</span>':`<br>${raw>=0?'+':'−'}${Math.abs(raw).toFixed(1)}% vs. U.S. price`))).on('mouseleave',hideTip);
+      bsvg.append('text').attr('x',bx(pr)+6).attr('y',yy+14).attr('font-size',11.5).attr('font-weight',isU?700:400).attr('fill',css('--mute')).text('$'+pr.toFixed(2));
+    });
+  }
+
+  /* ==================== 7. FEDERAL RESERVE DFA AMERICAN WEALTH & TAXES ==================== */
+  function setupWealth(){
+    if($('wlGrp')._wired)return;
+    $('wlGrp')._wired=true;
+    $('wlGrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;wlSt.grp=b.dataset.v;drawWealth()};
+    $('wlMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;wlSt.mode=b.dataset.v;drawWealth()};
+    $('txInc').oninput=drawTaxCalc;$('txFil').onchange=drawTaxCalc;
+  }
+
+  function drawWealth(){
+    if(!WL||$('tabEcon').hidden)return;
+    for(const b of $('wlGrp').children)b.setAttribute('aria-pressed',b.dataset.v===wlSt.grp);
+    for(const b of $('wlMode').children)b.setAttribute('aria-pressed',b.dataset.v===wlSt.mode);
+
+    const G=WL[wlSt.grp], qs=WL.q, nq=qs.length, K=G.k;
+    const cols=['--s8','--s2','--s4','--s1','--s3','--s7'];
+    const qYear=q=>+q.slice(0,4)+((+q.slice(6)-1)/4);
+    const xs=qs.map(qYear);
+
+    // KPI Tiles (always from latest quarter)
+    const tot0=d3.sum(WL.nw.real,a=>a[0]), totL=d3.sum(WL.nw.real,a=>a[nq-1]);
+    const top1Sh=WL.nw.sh[0][nq-1]+WL.nw.sh[1][nq-1], top1R=WL.nw.real[0][nq-1]+WL.nw.real[1][nq-1];
+    const midSh=WL.nw.sh[3][nq-1], midR=WL.nw.real[3][nq-1];
+    const botSh=WL.nw.sh[4][nq-1], botR=WL.nw.real[4][nq-1];
+    $('wlSub').textContent=`Between ${qs[0]} and ${qs[nq-1]}, total inflation-adjusted U.S. household net worth grew ${(totL/tot0).toFixed(1)}× — from $${tot0.toFixed(1)} trillion to $${totL.toFixed(1)} trillion (in 2026 dollars). Toggle “Share of the pie” vs. “Growing pie” to see both sides of the story.`;
+    $('wlTiles').innerHTML=[
+      [`$${totL.toFixed(1)}T`,`Total U.S. net worth (${qs[nq-1]})`,`up from $${tot0.toFixed(1)}T in 1989 (real)`],
+      [`${top1Sh.toFixed(1)}%`,`Top 1% share ($${top1R.toFixed(1)}T)`,`Top 0.1% alone: ${WL.nw.sh[0][nq-1].toFixed(1)}% ($${WL.nw.real[0][nq-1].toFixed(1)}T)`],
+      [`${midSh.toFixed(1)}%`,`Middle 40% (50–90th, $${midR.toFixed(1)}T)`,`was ${WL.nw.sh[3][0].toFixed(1)}% ($${WL.nw.real[3][0].toFixed(1)}T) in 1989`],
+      [`${botSh.toFixed(1)}%`,`Bottom 50% ($${botR.toFixed(1)}T)`,`was ${WL.nw.sh[4][0].toFixed(1)}% ($${WL.nw.real[4][0].toFixed(1)}T) in 1989`]
+    ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
+
+    $('wlLeg').innerHTML=K.map((nm,i)=>`<span><span class="sw" style="background:${css(cols[i%cols.length])}"></span>${nm}</span>`).join('');
+
+    const W=Math.max(320,$('wlChart').clientWidth||900), Hh=300, mg={l:56,r:20,t:14,b:28};
+    const x=d3.scaleLinear().domain([xs[0],xs[nq-1]]).range([mg.l,W-mg.r]);
+    const svg=d3.select('#wlChart').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+
+    const isSh=wlSt.mode==='sh', isLine=wlSt.mode==='line';
+    const src=isSh||isLine?G.sh:G.real;
+    const rows=d3.range(nq).map(j=>{const o={x:xs[j],q:qs[j]};K.forEach((_,i)=>o['c'+i]=src[i][j]);return o});
+
+    if(isLine){
+      const ymax=d3.max(G.sh,a=>d3.max(a))*1.12;
+      const y=d3.scaleLinear().domain([0,ymax]).nice().range([Hh-mg.b,mg.t]);
+      svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+      svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d=>d+'%').tickSize(0)).call(g=>g.select('path').remove());
+      svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(10,W/75)).tickFormat(d3.format('d')));
+      K.forEach((nm,i)=>{
+        svg.append('path').datum(rows).attr('fill','none').attr('stroke',css(cols[i%cols.length])).attr('stroke-width',2.4)
+          .attr('d',d3.line().x(d=>x(d.x)).y(d=>y(d['c'+i])));
+      });
+    } else {
+      const keys=K.map((_,i)=>'c'+i).reverse();
+      const stack=d3.stack().keys(keys)(rows);
+      const ymax=isSh?100:d3.max(stack[stack.length-1],d=>d[1])*1.05;
+      const y=d3.scaleLinear().domain([0,ymax]).range([Hh-mg.b,mg.t]);
+      svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+      svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d=>isSh?d+'%':'$'+Math.round(d)+'T').tickSize(0)).call(g=>g.select('path').remove());
+      svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(10,W/75)).tickFormat(d3.format('d')));
+      svg.append('g').selectAll('path').data(stack).join('path')
+        .attr('fill',sr=>css(cols[+sr.key.slice(1)%cols.length])).attr('opacity',.88)
+        .attr('d',d3.area().x(d=>x(d.data.x)).y0(d=>y(d[0])).y1(d=>y(d[1])));
+      // Direct band labels near the right half where bands are tall enough
+      for(const sr of stack){
+        const idx=+sr.key.slice(1), dL=sr[nq-1], hPx=y(dL[0])-y(dL[1]);
+        if(hPx>18){
+          const c=css(cols[idx%cols.length]), ink=d3.hsl(c).l>.56?'#191919':'#fff';
+          svg.append('text').attr('x',x(xs[nq-1])-8).attr('y',(y(dL[0])+y(dL[1]))/2+4).attr('text-anchor','end').attr('font-size',11.5).attr('font-weight',650).attr('fill',ink).style('pointer-events','none')
+            .text(`${K[idx]} · ${isSh?G.sh[idx][nq-1].toFixed(1)+'%':'$'+G.real[idx][nq-1].toFixed(1)+'T'}`);
+        }
+      }
+    }
+
+    const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('opacity',0);
+    svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+      .on('mousemove',e=>{const [px]=d3.pointer(e),xv=x.invert(px),j=d3.bisector(d=>d).center(xs,xv);
+        cross.attr('x1',x(xs[j])).attr('x2',x(xs[j])).attr('opacity',.5);
+        const totJ=d3.sum(G.real,a=>a[j]);
+        showTip(e,`<b>${qs[j]}</b> <span class="m">Total: $${totJ.toFixed(1)}T (2026 $)</span><br>`+
+          K.map((nm,i)=>`<span class="sw" style="background:${css(cols[i%cols.length])}"></span>${nm}: <b>${G.sh[i][j].toFixed(1)}%</b> ($${G.real[i][j].toFixed(1)}T)`).join('<br>'))})
+      .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
+    $('wlNote').textContent=isSh?`Each band shows that group’s percentage share of all U.S. household net worth (${qs[0]}–${qs[nq-1]}).`:isLine?`Percentage share of U.S. household net worth for each group (${qs[0]}–${qs[nq-1]}).`:`Inflation-adjusted net worth in 2026 dollars ($ trillions), showing how much the total pie expanded since 1989.`;
+
+    // Asset mix stacked horizontal bars (latest quarter)
+    const ML=['Stocks & funds','Private business','Real estate','Pensions & other'];
+    const MC=['--s1','--s7','--s3','--s4'];
+    $('wlMixLeg').innerHTML=ML.map((l,i)=>`<span><span class="sw" style="background:${css(MC[i])}"></span>${l}</span>`).join('');
+    const mixRows=WL.nw.k.map((nm,i)=>{const m=WL.nw.mix[i];return[nm,[m.eq,m.biz,m.re,m.pen+m.oth],i<2]});
+    stack('wlMix',mixRows,ML,MC);
+
+    // Top marginal tax rate chart (1913-2026)
+    const TD=WL.tax_top, tw=Math.max(280,$('wlTax').clientWidth||480), th=220, tm={l:42,r:14,t:12,b:26};
+    const tx=d3.scaleLinear().domain([TD[0][0],TD[TD.length-1][0]]).range([tm.l,tw-tm.r]);
+    const ty=d3.scaleLinear().domain([0,100]).range([th-tm.b,tm.t]);
+    const tsvg=d3.select('#wlTax').attr('viewBox',`0 0 ${tw} ${th}`);tsvg.selectAll('*').remove();
+    tsvg.append('g').attr('class','gl').attr('transform',`translate(${tm.l},0)`).call(d3.axisLeft(ty).ticks(5).tickSize(-(tw-tm.l-tm.r)).tickFormat(''));
+    tsvg.append('g').attr('class','axis').attr('transform',`translate(${tm.l},0)`).call(d3.axisLeft(ty).ticks(5).tickFormat(d=>d+'%').tickSize(0)).call(g=>g.select('path').remove());
+    tsvg.append('g').attr('class','axis').attr('transform',`translate(0,${th-tm.b})`).call(d3.axisBottom(tx).ticks(6).tickFormat(d3.format('d')));
+    tsvg.append('path').datum(TD).attr('fill',css('--s2')).attr('fill-opacity',.14).attr('d',d3.area().curve(d3.curveStepAfter).x(d=>tx(d[0])).y0(th-tm.b).y1(d=>ty(d[1])));
+    tsvg.append('path').datum(TD).attr('fill','none').attr('stroke',css('--s2')).attr('stroke-width',2.2).attr('d',d3.line().curve(d3.curveStepAfter).x(d=>tx(d[0])).y(d=>ty(d[1])));
+    tsvg.append('text').attr('x',tx(1945)).attr('y',ty(94)-4).attr('text-anchor','middle').attr('font-size',10.5).attr('fill',css('--mute')).text('WWII peak: 94%');
+    tsvg.append('text').attr('x',tx(2025)).attr('y',ty(37)-6).attr('text-anchor','end').attr('font-size',11).attr('font-weight',650).attr('fill',css('--s2')).text('37%');
+    const tcross=tsvg.append('line').attr('y1',tm.t).attr('y2',th-tm.b).attr('stroke',css('--ink')).attr('opacity',0);
+    tsvg.append('rect').attr('x',tm.l).attr('y',tm.t).attr('width',tw-tm.l-tm.r).attr('height',th-tm.t-tm.b).attr('fill','transparent')
+      .on('mousemove',e=>{const [px]=d3.pointer(e),yv=tx.invert(px),d=TD.reduce((a,b)=>Math.abs(b[0]-yv)<Math.abs(a[0]-yv)?b:a);
+        tcross.attr('x1',tx(d[0])).attr('x2',tx(d[0])).attr('opacity',.5);
+        showTip(e,`<b>${d[0]}</b><br>Top marginal federal tax rate: <b>${d[1].toFixed(1)}%</b>`)})
+      .on('mouseleave',()=>{tcross.attr('opacity',0);hideTip()});
+
+    drawTaxCalc();
+  }
+
+  function drawTaxCalc(){
+    if(!WL)return;
+    const inc=Math.max(0,+$('txInc').value||0), married=$('txFil').value==='m';
+    let tax=0, marg=10;
+    const rows=WL.tax_br.map(([rate,sLo,sHi,mLo,mHi])=>{
+      const lo=married?mLo:sLo, hi=married?mHi:sHi;
+      const inBr=inc>lo?Math.min(inc,hi??inc)-lo:0;
+      if(inc>lo)marg=rate;
+      const brTax=inBr*(rate/100);
+      tax+=brTax;
+      return{rate,lo,hi,inBr,brTax,active:inc>lo&&(hi==null||inc<=hi)};
+    });
+    const eff=inc>0?(tax/inc*100):0;
+    $('txEst').innerHTML=`Marginal bracket: <b>${marg}%</b> · Estimated federal tax: <b>$${fmt(Math.round(tax))}</b> · Effective rate: <b>${eff.toFixed(1)}%</b>`;
+    $('wlBrTbl').innerHTML=`<thead><tr><th>Rate</th><th>Taxable income (${married?'married joint':'single'})</th><th class="n">Tax in bracket</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr${r.active?' style="font-weight:700;background:var(--mid)"':''}><td>${r.rate}%</td><td>$${fmt(r.lo)}${r.hi?' – $'+fmt(r.hi):'+'}</td><td class="n">${r.brTax?'$'+fmt(Math.round(r.brTax)):'–'}</td></tr>`).join('')+'</tbody>';
+  }
+
   /* ==================== HOOKS INTO INDEX.HTML ==================== */
   window.onInitReady=function(){
     buildSearchIndex();
@@ -1152,6 +1397,7 @@
   };
   window.onTabChange=function(t){
     if(t==='people')loadIRS();
+    if(t==='econ')loadEconExtras();
     if(t==='home')loadCommute();
     if(t==='health')loadHealth(false);
     if(t==='cmp')ensureAllDatasets();
@@ -1163,6 +1409,8 @@
       if(CO&&!$('tabHome').hidden)drawCommute();
       if(HL&&!$('tabHealth').hidden)drawHealth();
       if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
+      if(PR&&!$('tabEcon').hidden)drawPrices();
+      if(WL&&!$('tabEcon').hidden)drawWealth();
     },180);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
@@ -1170,6 +1418,8 @@
     if(CO&&!$('tabHome').hidden)drawCommute();
     if(HL&&!$('tabHealth').hidden)drawHealth();
     if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
+    if(PR&&!$('tabEcon').hidden)drawPrices();
+    if(WL&&!$('tabEcon').hidden)drawWealth();
     if(CMP_READY&&!$('tabCmp').hidden)drawMatcher();
   });
 
