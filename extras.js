@@ -237,7 +237,7 @@
 
   /* ==================== 3. HEALTH & LIFE EXPECTANCY ==================== */
   let HL=null;
-  const hlSt={y:3,sex:'T',c:0};
+  const hlSt={y:3,sex:'T',c:0,hm:'sex'};
   function loadHealth(silent){
     if(HL){window._HL=HL;if(!silent&&!$('tabHealth').hidden)drawHealth();if(VI&&!$('tabVice').hidden)drawVice();return Promise.resolve(HL)}
     if(!silent)$('hlSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
@@ -257,6 +257,7 @@
     $('hlY').value=hlSt.y;
     $('hlY').onchange=e=>{hlSt.y=+e.target.value;drawHealth()};
     $('hlSex').onclick=e=>{const b=e.target.closest('button');if(!b)return;hlSt.sex=b.dataset.v;drawHealth()};
+    $('hlHistMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;hlSt.hm=b.dataset.v;drawHealthHist()};
     $('hlCause').innerHTML=HL.ck.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
     $('hlCause').onchange=e=>{hlSt.c=+e.target.value;drawHealthCauses()};
   }
@@ -292,27 +293,71 @@
     drawHealthCauses();
   }
   function drawHealthHist(){
-    const D=HL.us_hist;
-    const S=[['Women',3,'--s5'],['All Americans',1,'--ink'],['Men',2,'--s3']];
+    const mode=hlSt.hm||'sex';
+    if($('hlHistMode'))for(const b of $('hlHistMode').children)b.setAttribute('aria-pressed',b.dataset.v===mode);
+    // us_hist row: [year, T, M, F, W, B, H, A, N]
+    const allD=HL.us_hist, isZoom=mode==='race19';
+    const D=isZoom?allD.filter(d=>d[0]>=2019):allD;
+    const S=mode==='sex'
+      ?[['Women',3,'--s5',1.9],['All Americans',1,'--ink',2.6],['Men',2,'--s3',1.9]]
+      :mode==='race'
+        ?[['Asian (2019–24)',7,'--s7',2.2],['Hispanic (2019–24)',6,'--s4',2.2],['White',4,'--s1',2.2],['All Americans',1,'--ink',1.8],['Black',5,'--s2',2.2],['Am. Indian / AK Native (2019–24)',8,'--s3',2.2]]
+        :[['Asian',7,'--s7',2.6],['Hispanic',6,'--s4',2.6],['White',4,'--s1',2.6],['All Americans',1,'--ink',1.8],['Black',5,'--s2',2.6],['Am. Indian / AK Native',8,'--s3',2.6]];
+    $('hlHistH').textContent=isZoom?'U.S. life expectancy by race & Hispanic origin (2019–2024)':mode==='race'?'A century of U.S. life expectancy by race (1900–2024)':'A century of U.S. life expectancy (1900–2024)';
+    $('hlHistSub').textContent=isZoom
+      ?'COVID-19 hit every group in 2020–21 — steepest for American Indian/Alaska Native (−6.2 yrs) and Hispanic (−4.1 yrs) Americans — followed by a broad recovery through 2024.'
+      :mode==='race'
+        ?'The Black–White life expectancy gap narrowed dramatically from 14.6 years in 1900 to 4.1 years in 2024. Separate NCHS tables for Asian, Hispanic, and AIAN groups start in 2019.'
+        :'Life expectancy at birth in the United States, overall and by sex, highlighting the 1918 influenza and 2020–21 COVID-19 pandemics. Reached a record 79.0 years in 2024.';
     $('hlHistLeg').innerHTML=S.map(([l,,c])=>`<span><span class="sw" style="background:${css(c)}"></span>${l}</span>`).join('');
-    const W=Math.max(320,$('hlHist').clientWidth||900), Hh=240, mg={l:44,r:18,t:10,b:26};
+    const W=Math.max(320,$('hlHist').clientWidth||900), Hh=isZoom?295:265, mg={l:46,r:isZoom?138:24,t:28,b:28};
     const x=d3.scaleLinear().domain([D[0][0],D[D.length-1][0]]).range([mg.l,W-mg.r]);
-    const y=d3.scaleLinear().domain([35,84]).range([Hh-mg.b,mg.t]);
+    const y=d3.scaleLinear().domain(isZoom?[63,89]:[30,90]).range([Hh-mg.b,mg.t]);
     const svg=d3.select('#hlHist').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+
+    // Pandemic highlight bands (1918 flu + 2020-2021 COVID-19) with labels safely above top margin
+    const band=(y0,y1,lbl,subLbl,align)=>{
+      const x0=x(y0)-2, x1=x(y1)+2;
+      svg.append('rect').attr('x',x0).attr('y',mg.t).attr('width',Math.max(4,x1-x0)).attr('height',Hh-mg.t-mg.b).attr('fill',css('--red')).attr('opacity',.11);
+      svg.append('text').attr('x',align==='end'?x1:x0+2).attr('y',11).attr('text-anchor',align||'start').attr('font-size',11).attr('font-weight',650).attr('fill',css('--red')).text(lbl+(subLbl?' · '+subLbl:''));
+    };
+    if(!isZoom)band(1918,1918,'1918 flu','39.1 yrs','start');
+    band(2020,2021,'COVID-19','2020–21',isZoom?'start':'end');
+
     svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
     svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d=>d+' yrs').tickSize(0)).call(g=>g.select('path').remove());
-    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(12,W/70)).tickFormat(d3.format('d')));
-    for(const [,idx,c] of S){
-      svg.append('path').datum(D.filter(d=>d[idx]!=null)).attr('fill','none').attr('stroke',css(c)).attr('stroke-width',idx===1?2.6:1.8)
-        .attr('d',d3.line().x(d=>x(d[0])).y(d=>y(d[idx])));
+    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(isZoom?6:Math.min(12,W/70)).tickValues(isZoom?[2019,2020,2021,2022,2023,2024]:null).tickFormat(d3.format('d')));
+
+    const lastRow=D[D.length-1], endLabs=[];
+    for(const [lab,idx,c,sw] of S){
+      const pts=D.filter(d=>d[idx]!=null);
+      if(!pts.length)continue;
+      // Split segments if a gap > 2 years (e.g. 2017->2019)
+      const segs=[];let cur=[];
+      for(const p of pts){if(cur.length&&p[0]-cur[cur.length-1][0]>2){segs.push(cur);cur=[]}cur.push(p)}
+      if(cur.length)segs.push(cur);
+      for(const sg of segs){
+        svg.append('path').datum(sg).attr('fill','none').attr('stroke',css(c)).attr('stroke-width',sw)
+          .attr('stroke-dasharray',idx===1&&mode!=='sex'?'4 3':null)
+          .attr('d',d3.line().x(d=>x(d[0])).y(d=>y(d[idx])));
+      }
+      if(isZoom){
+        svg.selectAll(null).data(pts).join('circle').attr('cx',d=>x(d[0])).attr('cy',d=>y(d[idx])).attr('r',3.4).attr('fill',css(c));
+        if(lastRow[idx]!=null)endLabs.push({lab:lab.replace('Am. Indian / AK Native','AIAN').replace('All Americans','All U.S.'),v:lastRow[idx],y:y(lastRow[idx]),c:css(c)});
+      }
     }
-    // Annotate 1918 flu & 2020-21 COVID
-    svg.append('text').attr('x',x(1918)+5).attr('y',y(39)+4).attr('font-size',11).attr('fill',css('--mute')).text('1918 flu (39.1)');
+    if(isZoom&&endLabs.length){
+      endLabs.sort((a,b)=>a.y-b.y);
+      for(let i=1;i<endLabs.length;i++)if(endLabs[i].y-endLabs[i-1].y<14)endLabs[i].y=endLabs[i-1].y+14;
+      for(const e of endLabs)svg.append('text').attr('x',x(2024)+8).attr('y',e.y+4).attr('font-size',11.5).attr('font-weight',650).attr('fill',e.c).text(`${e.lab} ${e.v.toFixed(1)}`);
+    }
+
     const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--axis')).attr('opacity',0);
     svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
       .on('mousemove',e=>{const [px]=d3.pointer(e),yv=x.invert(px),d=D.reduce((a,b)=>Math.abs(b[0]-yv)<Math.abs(a[0]-yv)?b:a);
         cross.attr('x1',x(d[0])).attr('x2',x(d[0])).attr('opacity',1);
-        showTip(e,`<b>${d[0]} (U.S.)</b><br>All: <b>${d[1].toFixed(1)} yrs</b><br>Women: ${d[3]!=null?d[3].toFixed(1):'–'} · Men: ${d[2]!=null?d[2].toFixed(1):'–'}`)})
+        const lines=S.filter(([,idx])=>d[idx]!=null).map(([l,idx,c])=>`<span class="sw" style="background:${css(c)}"></span>${l.replace(/ \(2019–24\)/,'')}: <b>${d[idx].toFixed(1)} yrs</b>`);
+        showTip(e,`<b>${d[0]} (U.S.)</b>${d[0]===2020||d[0]===2021?' <span class="m">· COVID-19 pandemic</span>':d[0]===1918?' <span class="m">· 1918 flu pandemic</span>':''}<br>${lines.join('<br>')}`)})
       .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
   }
   function drawHealthCauses(){
@@ -342,6 +387,145 @@
     $('hlCMapH').textContent=`${HL.ck[ci]}: age-adjusted rate per 100,000`;
     mapSvg('hlCMap',i=>C.st[i]==null?css('--mid'):col(C.st[i]),i=>`<b>${F.states[i]}</b><br>${HL.ck[ci]}: <b>${C.st[i]}</b> per 100k<br><span class="m">U.S.: ${C.us}</span>`,i=>{st.s=i;save();drawHealth()});
     ramp('hlCRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),lo.toFixed(1),hi.toFixed(1));
+  }
+
+  /* ==================== 3B. ANIMATED ECONOMY INDUSTRY BUBBLE CHART (1997-2025) ==================== */
+  const SECT_SH=['Ag & Mining','Utilities','Construction','Manufacturing','Trade','Transport','Information','Finance','Real estate','Prof. services','Health & Ed','Leisure','Other svcs','Government'];
+  let bubTimer=null, bubCtx=null, bubPos=null;
+  const bubSt={gi:null,sz:'sh'};
+  function stopBubPlay(){
+    clearInterval(bubTimer);bubTimer=null;
+    if($('eBubPlay')){$('eBubPlay').textContent='▶';$('eBubPlay').setAttribute('aria-label','Play industry years')}
+  }
+  window.stopBubPlay=stopBubPlay;
+  function wireBubbles(){
+    if($('eBubYR')._wired)return;
+    $('eBubYR')._wired=true;
+    $('eBubYR').oninput=e=>{stopBubPlay();bubSt.gi=+e.target.value;renderBubbles(false)};
+    $('eBubSz').onclick=e=>{const b=e.target.closest('button');if(!b)return;bubSt.sz=b.dataset.v;renderBubbles(true)};
+    $('eBubPlay').onclick=()=>{
+      if(bubTimer){stopBubPlay();return}
+      if(!E)return;
+      if(bubSt.gi==null||bubSt.gi>=E.gy.length-1)bubSt.gi=0;
+      $('eBubPlay').textContent='❚❚';$('eBubPlay').setAttribute('aria-label','Pause');
+      const step=()=>{renderBubbles(true);if(bubSt.gi>=E.gy.length-1){stopBubPlay();return}bubSt.gi++};
+      step();
+      bubTimer=setInterval(step,420);
+    };
+  }
+  window.drawEconBubbles=function(A,name,isUS,gy){
+    if(!E)return;
+    wireBubbles();
+    const samePlace=bubCtx&&bubCtx.name===name;
+    bubCtx={A,name,isUS};
+    $('eBubYR').max=E.gy.length-1;
+    if(!bubTimer)bubSt.gi=E.gy.indexOf(gy);
+    if(bubSt.gi<0)bubSt.gi=E.gy.length-1;
+    if(!samePlace)bubPos=null;
+    renderBubbles(false);
+  };
+  function renderBubbles(animate){
+    if(!E||!bubCtx)return;
+    const {A,name,isUS}=bubCtx, g=bubSt.gi, gy=E.gy[g], tot=A.gdp[g]||1, tot0=A.gdp[0]||1, ut=E.us.gdp[g]||1;
+    $('eBubYR').value=g;$('eBubYL').textContent=gy;
+    for(const b of $('eBubSz').children)b.setAttribute('aria-pressed',b.dataset.v===bubSt.sz);
+    $('eIH').textContent=`${name}’s economy by industry, ${gy} (${big(tot*1e6)} GDP)`;
+
+    const W=Math.max(320,$('eBub').clientWidth||820), Hh=W<540?440:410;
+    const maxV=bubSt.sz==='sh'
+      ?Math.max(25,d3.max(E.sect,(_,j)=>d3.max(E.gy,(__,k)=>A.ind[j][k]!=null&&A.gdp[k]?A.ind[j][k]/A.gdp[k]*100:0))||25)
+      :(d3.max(E.sect,(_,j)=>d3.max(E.gy,(__,k)=>A.ind[j][k]||0))||1);
+    const maxR=Math.min(W,Hh)*0.195, minR=13;
+    const rScale=d3.scaleSqrt().domain([0,maxV]).range([minR,maxR]);
+
+    const nodes=E.sect.map((full,j)=>{
+      const v=A.ind[j][g], v0=A.ind[j][0];
+      const sh=v!=null?v/tot*100:null, sh0=v0!=null?v0/tot0*100:null;
+      const dPts=sh!=null&&sh0!=null?sh-sh0:0;
+      const usSh=E.us.ind[j][g]!=null?E.us.ind[j][g]/ut*100:null;
+      const metric=bubSt.sz==='sh'?(sh||0):(v||0);
+      const r=v==null?minR:Math.max(minR,rScale(metric));
+      const prev=bubPos&&bubPos[j]?bubPos[j]:null;
+      // Deterministic ring seed on first draw so positions stay recognizable
+      const ang=(j/E.sect.length)*Math.PI*2 - Math.PI/2;
+      return{j,full,shLab:SECT_SH[j]||full,v,v0,sh,sh0,dPts,usSh,r,x:prev?prev.x:W/2+Math.cos(ang)*W*.22,y:prev?prev.y:Hh/2+Math.sin(ang)*Hh*.22};
+    });
+
+    // Deterministic synchronous force pack (keeps bubbles close to prior spots so they visibly grow & shrink!)
+    const sim=d3.forceSimulation(nodes)
+      .force('x',d3.forceX(W/2).strength(.07))
+      .force('y',d3.forceY(Hh/2).strength(.11))
+      .force('collide',d3.forceCollide(d=>d.r+3.5).iterations(3))
+      .stop();
+    for(let k=0;k<55;k++){
+      sim.tick();
+      for(const d of nodes){
+        d.x=Math.max(d.r+4,Math.min(W-d.r-4,d.x));
+        d.y=Math.max(d.r+4,Math.min(Hh-d.r-4,d.y));
+      }
+    }
+    bubPos=nodes.map(d=>({x:d.x,y:d.y}));
+
+    const lim=5; // +-5 percentage-point share shift since 1997
+    const col=d=>{
+      if(d.v==null)return css('--grid');
+      if(g===0)return d3.interpolateRgb(css('--seq0'),css('--seq1'))(.25+.65*(d.r/maxR));
+      return d.dPts>=0
+        ?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,d.dPts/lim)))
+        :d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-d.dPts/lim)));
+    };
+
+    const svg=d3.select('#eBub').attr('viewBox',`0 0 ${W} ${Hh}`);
+    let grp=svg.select('g.bubs');
+    if(grp.empty()){svg.selectAll('*').remove();grp=svg.append('g').attr('class','bubs')}
+    // Background year watermark
+    let wm=svg.select('text.bwm');
+    if(wm.empty())wm=svg.insert('text','g.bubs').attr('class','bwm').attr('x',W-12).attr('y',Hh-12).attr('text-anchor','end').attr('font-size',48).attr('font-weight',800).attr('fill',css('--grid')).style('pointer-events','none').style('font-variant-numeric','tabular-nums');
+    wm.attr('x',W-12).attr('y',Hh-12).text(gy);
+
+    const dur=animate?320:0;
+    const items=grp.selectAll('g.bub').data(nodes,d=>d.j).join(
+      enter=>{
+        const eg=enter.append('g').attr('class','bub').style('cursor','pointer').attr('transform',d=>`translate(${d.x},${d.y})`);
+        eg.append('circle').attr('r',d=>d.r).attr('stroke',css('--surface')).attr('stroke-width',1.6);
+        eg.append('text').attr('class','bl1').attr('text-anchor','middle').attr('font-weight',650).style('pointer-events','none');
+        eg.append('text').attr('class','bl2').attr('text-anchor','middle').style('pointer-events','none').style('font-variant-numeric','tabular-nums');
+        eg.append('text').attr('class','bl3').attr('text-anchor','middle').style('pointer-events','none').style('font-variant-numeric','tabular-nums');
+        return eg;
+      }
+    );
+
+    items.on('mousemove',(e,d)=>{
+      const pctCh=d.v!=null&&d.v0?((d.v/d.v0-1)*100):null;
+      showTip(e,`<b>${d.full} (${gy})</b><br>${name}: <b>${d.sh==null?'withheld':d.sh.toFixed(1)+'% of GDP'}</b>${d.v!=null?' · '+big(d.v*1e6):''}`
+        +(d.sh0!=null&&g>0?`<br>Share since 1997: <b>${d.dPts>=0?'+':'−'}${Math.abs(d.dPts).toFixed(1)} pts</b> (${d.sh0.toFixed(1)}% → ${d.sh.toFixed(1)}%)`:'')
+        +(pctCh!=null&&g>0?`<br>Dollar GDP since 1997: ${pctCh>=0?'+':'−'}${fmt(Math.round(Math.abs(pctCh)))}%`:'')
+        +(!isUS&&d.usSh!=null?`<br><span class="m">U.S. share in ${gy}: ${d.usSh.toFixed(1)}%</span>`:''));
+      d3.select(e.currentTarget).select('circle').attr('stroke',css('--ink')).attr('stroke-width',2.2);
+    }).on('mouseleave',e=>{
+      hideTip();
+      d3.select(e.currentTarget).select('circle').attr('stroke',css('--surface')).attr('stroke-width',1.6);
+    });
+
+    const t=dur?items.transition().duration(dur).ease(d3.easeCubicOut):items;
+    t.attr('transform',d=>`translate(${d.x},${d.y})`);
+    (dur?items.select('circle').transition().duration(dur).ease(d3.easeCubicOut):items.select('circle'))
+      .attr('r',d=>d.r).attr('fill',col);
+
+    items.each(function(d){
+      const fill=col(d), ink=d3.hsl(fill).l>.56?'#191919':'#fff', subInk=d3.hsl(fill).l>.56?'rgba(25,25,25,.78)':'rgba(255,255,255,.85)';
+      const gEl=d3.select(this), r=d.r;
+      const fs1=r>52?13:r>38?11.5:r>27?10:0;
+      const showDelta=g>0&&r>42&&d.sh0!=null;
+      const showSh=r>23&&d.sh!=null;
+      gEl.select('.bl1').attr('fill',ink).attr('font-size',fs1||'10').attr('y',showDelta?-6:showSh?-2:4).text(fs1?d.shLab:'');
+      gEl.select('.bl2').attr('fill',ink).attr('font-size',r>44?12:10.5).attr('font-weight',fs1?500:650).attr('y',showDelta?9:fs1?11:4).text(showSh?d.sh.toFixed(1)+'%':'');
+      gEl.select('.bl3').attr('fill',subInk).attr('font-size',10.5).attr('y',23).text(showDelta?`${d.dPts>=0?'+':'−'}${Math.abs(d.dPts).toFixed(1)} pts`:'');
+    });
+
+    if(g===0)ramp('eBubRamp',[css('--seq0'),css('--seq1')],'Smaller industry (1997 baseline)','Larger industry');
+    else ramp('eBubRamp',[css('--red'),css('--mid'),css('--blue')],'Shrinking share (−5 pts vs. 1997)','Growing share (+5 pts vs. 1997)');
+    $('eBubNote').textContent=`Press ▶ to watch ${name}’s 14 industries grow and shrink from 1997 to ${E.gy[E.gy.length-1]}. Bubble size shows ${bubSt.sz==='sh'?'each industry’s share of GDP':'dollar GDP (nominal)'}; color shows whether its share of GDP has grown (blue) or shrunk (red) since 1997. Hover any bubble for full details.`;
   }
 
   /* ==================== 4. COMPARE & FIND TAB ==================== */
@@ -610,7 +794,7 @@
       if(!it)return;
       inp.value='';drop.hidden=true;
       if(it.t==='st'){
-        st.s=it.i;save();
+        st.s=it.i;if(typeof es!=='undefined'){es.place='s:'+it.i;localStorage.wacEP=es.place}save();
         if(curTab==='soc'||curTab==='fam'||curTab==='home'){soGo('st','s:'+it.i)}
         else if(curTab==='health'){drawHealth()}
         else if(curTab==='cmp'){cmpSt.a=it.i;if($('cmpA'))$('cmpA').value=it.i;drawCmp()}
@@ -674,12 +858,14 @@
       if(IRS&&!$('tabPeople').hidden)drawIRS();
       if(CO&&!$('tabHome').hidden)drawCommute();
       if(HL&&!$('tabHealth').hidden)drawHealth();
+      if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
     },180);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
     if(IRS&&!$('tabPeople').hidden)drawIRS();
     if(CO&&!$('tabHome').hidden)drawCommute();
     if(HL&&!$('tabHealth').hidden)drawHealth();
+    if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
     if(CMP_READY&&!$('tabCmp').hidden)drawMatcher();
   });
 

@@ -17,10 +17,9 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   or year by year (2005–2024), one row per state. A play button steps through the years in either view: the map
   keeps one color scale for every year, and the rows re-sort.
 - **Follow the money (IRS income migration):** state-to-state Adjusted Gross Income (AGI) migration from IRS Statistics of Income (SOI) files, tax years 2011–12 through 2023–24: net AGI gained or lost by state, average AGI per tax return for newcomers, leavers and stayers, pairwise state income corridors (2019–2024), and each state's 13-year annual net AGI bar chart.
-- **Economy** (second tab, `#economy`): a map and ranked table of every state by income per person (as dollars,
+- **Economy** (second tab, `#economy`): a map and ranked table of every state or **Census region** (with the **United States** pinned at the top) by income per person (as dollars,
   compared with the U.S., or **adjusted for cost of living** using BEA Regional Price Parities 2008–2024), the cost of living index (RPP) itself with a 2024 breakdown across goods, housing, utilities and services, GDP, GDP per person, real growth or share of U.S. GDP, with a play button through the years
-  (income 1929–2025, GDP 1997–2025, RPP 2008–2024); one state's income per person against all the others since 1929 and its economy
-  by industry against the U.S.; and the 100 largest metro areas by GDP, income per person and five-year real growth,
+  (income 1929–2025, GDP 1997–2025, RPP 2008–2024); the U.S., any Census region, or any state's income per person against all others since 1929; an **animated industry bubble chart (1997–2025)** showing all 14 industries growing and shrinking by GDP share or dollar GDP (plus a bar chart vs. the U.S.); and the 100 largest metro areas by GDP, income per person and five-year real growth,
   each chartable against its state since 1969.
 - **Demographics** (third tab, `#demographics`): race for the U.S. or any state at every census since its first
   (1790–2020, plus 2024), with the Hispanic share since 1980, or race and Hispanic origin together for 2000–2024 (states
@@ -61,7 +60,7 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   figure on crime, homelessness, overdose deaths, obesity, drinking, alcohol sold, smoking, vaping, fast-food places,
   bars, gambling jobs, DUI/drug/prostitution arrests, life expectancy, and marijuana/sports-betting legality; click a tile, or pick any of 41 measures or the two law maps, for a state map (grey where there is no figure)
   and ranked table. Arrest rates are flagged as reflecting enforcement as much as behavior.
-- **Health** (eighth tab, `#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a 1900–2021 U.S. historical life expectancy chart, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
+- **Health** (eighth tab, `#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a **1900–2024** U.S. historical life expectancy chart highlighting both the 1918 flu and 2020–21 COVID-19 pandemics with toggles for **by sex**, **by race (1900–2024)**, and **all race & Hispanic origin groups (2019–2024)**, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
 - **Compare & find** (ninth tab, `#compare`):
   - **Head-to-head state comparison:** compare any two states side by side across migration, IRS income flow, economy, cost of living, demographics, education, family, housing, commuting, health, and safety (with quick rivalry presets).
   - **Find your state or county:** interactive range sliders across key traits that highlight matching states (51) or counties (3,142) on the U.S. map in real time.

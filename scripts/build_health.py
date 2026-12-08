@@ -55,21 +55,40 @@ for yi, yr in enumerate(ley):
     if miss:
         print(f"LE {yr} missing:", miss)
 
-# 2. Historical U.S. life expectancy 1900-2018 (All Races, Both Sexes / Male / Female)
+# 2. Historical U.S. life expectancy 1900-2024 (by sex and by race/Hispanic origin)
+# From us_le.csv (1900-2018: All Races, White, Black) + nvsr/nvsr_2019_2024.json (NCHS NVSR 70-19 through 75-05, 2019-2024)
 hist_by_yr = {}
 for r in csv.DictReader(open(os.path.join(D, 'us_le.csv'), encoding='utf-8-sig')):
-    if r.get('race') != 'All Races':
-        continue
+    rc = r.get('race')
     sx = sex_map.get((r.get('sex') or '').strip().lower())
     if not sx or not r.get('average_life_expectancy'):
         continue
     yr = int(r['year'])
-    hist_by_yr.setdefault(yr, {})[sx] = round(float(r['average_life_expectancy']), 1)
-# Append 2019-2021 from state LE files if present
-for yi, yr in enumerate(ley):
-    if le_us['T'][yi] is not None:
-        hist_by_yr[yr] = {'T': le_us['T'][yi], 'M': le_us['M'][yi], 'F': le_us['F'][yi]}
-us_hist = [[yr, d.get('T'), d.get('M'), d.get('F')] for yr, d in sorted(hist_by_yr.items()) if d.get('T') is not None]
+    v = round(float(r['average_life_expectancy']), 1)
+    d = hist_by_yr.setdefault(yr, {})
+    if rc == 'All Races':
+        d[sx] = v
+    elif rc == 'White' and sx == 'T':
+        d['W'] = v
+    elif rc == 'Black' and sx == 'T':
+        d['B'] = v
+
+nvsr_p = os.path.join(D, 'nvsr', 'nvsr_2019_2024.json')
+if os.path.exists(nvsr_p):
+    nvsr = json.load(open(nvsr_p, encoding='utf8'))
+    for y_s, vals in nvsr.items():
+        d = hist_by_yr.setdefault(int(y_s), {})
+        for k, v in vals.items():
+            if v is not None:
+                d[k] = round(float(v), 1)
+else:
+    for yi, yr in enumerate(ley):
+        if le_us['T'][yi] is not None:
+            hist_by_yr.setdefault(yr, {}).update({'T': le_us['T'][yi], 'M': le_us['M'][yi], 'F': le_us['F'][yi]})
+
+# [year, T, M, F, W, B, H, A, N]
+us_hist = [[yr, d.get('T'), d.get('M'), d.get('F'), d.get('W'), d.get('B'), d.get('H'), d.get('A'), d.get('N')]
+           for yr, d in sorted(hist_by_yr.items()) if d.get('T') is not None]
 
 # 3. Leading causes of death by state (NCHS bi63-dtpu, age-adjusted death rate per 100k, latest year 2017 + 1999 comparison)
 CAUSES = ['Heart disease', 'Cancer', 'Unintentional injuries', 'CLRD', 'Stroke', "Alzheimer's disease", 'Diabetes', 'Influenza and pneumonia', 'Kidney disease', 'Suicide']

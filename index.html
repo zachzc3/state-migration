@@ -169,21 +169,31 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 </div>
 <div class="pane" id="tabEcon" hidden>
 <section class="card" id="eCard">
-  <h2>State economies</h2>
+  <h2>State and regional economies</h2>
   <p class="sub" id="eSub">Loading…</p>
   <div id="eBody">
   <div class="ctl"><div><label for="eM">Measure</label><select id="eM"></select></div>
-    <div><label for="eYR">Year</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="ePlay" aria-label="Play the years">▶</button><input type="range" id="eYR" min="0" step="1" style="width:min(360px,50vw)" aria-label="Year"><b id="eYL" style="font-size:20px;font-variant-numeric:tabular-nums"></b></div></div></div>
+    <div><label>View</label><div class="seg" id="eGrp"><button data-v="st">By state</button><button data-v="reg">By region</button></div></div>
+    <div><label for="eYR">Year</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="ePlay" aria-label="Play the years">▶</button><input type="range" id="eYR" min="0" step="1" style="width:min(320px,46vw)" aria-label="Year"><b id="eYL" style="font-size:20px;font-variant-numeric:tabular-nums"></b></div></div></div>
   <div class="two"><div><svg id="eMap"></svg><div class="ramp" id="eRamp"></div><p class="note" id="eNote"></p></div><div style="max-height:520px;overflow:auto"><table id="eTbl"></table></div></div>
   </div>
 </section>
 <section class="card">
   <h2 id="eSH"></h2>
-  <div class="ctl"><div><label for="eSt">State</label><select id="eSt"></select></div></div>
-  <p class="sub">Each gray line is another state: hover one to name it, tap it to switch. The thin vertical line is the year picked above.</p>
+  <div class="ctl"><div><label for="eSt">Place</label><select id="eSt"></select></div></div>
+  <p class="sub" id="eLSub">Each gray line is another state: hover one to name it, tap it to switch. The thin vertical line is the year picked above.</p>
+  <div class="legend" id="eLLeg"></div>
   <svg id="eLine"></svg>
   <h3 id="eIH" style="font-size:15px;margin:20px 0 6px"></h3>
-  <svg id="eInd"></svg>
+  <div class="ctl">
+    <div><label>Chart</label><div class="seg" id="eIndView"><button data-v="bub">Bubbles (grow &amp; shrink)</button><button data-v="bar">Bars (vs. U.S.)</button></div></div>
+    <div id="eBubCtls" style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end">
+      <div><label for="eBubYR">Industry year (1997–2025)</label><div style="display:flex;gap:10px;align-items:center"><button class="play" id="eBubPlay" aria-label="Play industry years">▶</button><input type="range" id="eBubYR" min="0" step="1" style="width:min(240px,40vw)" aria-label="Industry year"><b id="eBubYL" style="font-size:18px;font-variant-numeric:tabular-nums"></b></div></div>
+      <div><label>Bubble size</label><div class="seg" id="eBubSz"><button data-v="sh">Share of GDP</button><button data-v="gdp">Dollar GDP</button></div></div>
+    </div>
+  </div>
+  <div id="eBubWrap"><svg id="eBub"></svg><div class="ramp" id="eBubRamp"></div><p class="note" id="eBubNote"></p></div>
+  <div id="eIndWrap" hidden><svg id="eInd"></svg></div>
   <div id="eRppBox" style="margin-top:20px"></div>
 </section>
 <section class="card">
@@ -442,11 +452,14 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="note" id="hlNote">CDC National Center for Health Statistics (NCHS), U.S. State Life Expectancy by Sex, 2018–2021 (public domain). Shows the sharp pandemic drop between 2019 and 2021 and the roughly 9-year spread across states. Click any state to inspect it.</p>
 </section>
 <section class="card">
-  <h2>A century of U.S. life expectancy (1900–2021)</h2>
-  <p class="sub">Life expectancy at birth in the United States, overall and by sex, from 1900 through 2021.</p>
+  <h2 id="hlHistH">A century of U.S. life expectancy (1900–2024)</h2>
+  <p class="sub" id="hlHistSub">Life expectancy at birth in the United States, highlighting both the 1918 influenza and 2020–21 COVID-19 pandemics.</p>
+  <div class="ctl">
+    <div><label>Show</label><div class="seg" id="hlHistMode"><button data-v="sex">By sex (1900–2024)</button><button data-v="race">By race (1900–2024)</button><button data-v="race19">All race groups (2019–2024)</button></div></div>
+  </div>
   <div class="legend" id="hlHistLeg"></div>
   <svg id="hlHist"></svg>
-  <p class="note">CDC NCHS historical life tables (1900–2018) extended through 2021 with NCHS state life expectancy data. Notice the 1918 influenza pandemic spike downward, the steady 20th-century climb, and the 2020–2021 COVID-19 setback.</p>
+  <p class="note" id="hlHistNote">CDC NCHS historical life tables (1900–2018) and official annual U.S. Life Tables (NVSR 70-19 through 75-05, 2019–2024). Separate life tables for Asian, Hispanic, and American Indian/Alaska Native populations began in 2019 using single-race categories adjusted for death-certificate misclassification.</p>
 </section>
 <section class="card">
   <h2 id="hlLCH">Leading causes of death by state</h2>
@@ -812,16 +825,30 @@ function drawLine(){if(!H)return;let c=null,m=null;
 function drawLineCursor(){if(!H||!H.lx)return;const X=H.lx(H.years[hs.i]);d3.select('#hLine .ycur').attr('x1',X).attr('x2',X)}
 
 /* ---- Economy tab: econ.json (scripts/build_econ.py, BEA) + rpp.json (BEA Regional Price Parities) ---- */
-let E=null,RPP=null,eTimer=null;const es={m:localStorage.wacEM||'pcirel',y:+(localStorage.wacEY||0),my:+(localStorage.wacEMY||0),msort:localStorage.wacEMS||'gdp',mt:localStorage.wacEMT||'',only:false};
+let E=null,RPP=null,eTimer=null;const es={m:localStorage.wacEM||'pcirel',grp:localStorage.wacEG||'st',place:localStorage.wacEP||'us',indv:localStorage.wacEIV||'bub',y:+(localStorage.wacEY||0),my:+(localStorage.wacEMY||0),msort:localStorage.wacEMS||'gdp',mt:localStorage.wacEMT||'',only:false};
+const EREGS=['Northeast','Midwest','South','West'];
+function buildEconRegs(){if(!E||E.reg)return;E.reg={};
+  const sumA=(idxs,fn,len)=>d3.range(len).map(k=>{let t=0,ok=0;for(const i of idxs){const v=fn(E.s[i])[k];if(v!=null){t+=v;ok=1}}return ok?t:null});
+  for(const rn of EREGS){const idxs=d3.range(51).filter(i=>REG[rn].includes(ABBR[i]));
+    const pop=sumA(idxs,s=>s.pop,E.iy.length);
+    const obj={n:rn,idxs,pi:sumA(idxs,s=>s.pi,E.iy.length),pop,gdp:sumA(idxs,s=>s.gdp,E.gy.length),rgdp:sumA(idxs,s=>s.rgdp,E.gy.length),
+      ind:E.sect.map((_,j)=>sumA(idxs,s=>s.ind[j],E.gy.length))};
+    if(RPP){
+      obj.rpp={all:RPP.y.map((yr,rk)=>{const pk=E.iy.indexOf(yr);let num=0,den=0;for(const i of idxs){const rv=RPP.s[i].all[rk],pv=pk>=0?E.s[i].pop[pk]:1;if(rv!=null&&pv){num+=rv*pv;den+=pv}}return den?num/den:null})};
+      const pkL=E.iy.indexOf(RPP.y[RPP.y.length-1]);
+      for(const kk of ['g','h','u','o']){let num=0,den=0;for(const i of idxs){const rv=RPP.s[i][kk],pv=pkL>=0?E.s[i].pop[pkL]:1;if(rv!=null&&pv){num+=rv*pv;den+=pv}}obj.rpp[kk]=den?num/den:null}
+    }
+    E.reg[rn]=obj}}
 const EM={pcirel:{l:'Income per person, compared with the U.S.',src:'i',div:100},pci:{l:'Income per person',src:'i'},pcirpp:{l:'Income per person, adjusted for cost of living (RPP)',src:'r'},rpp:{l:'Cost of living index (BEA RPP, U.S. = 100)',src:'r',div:100},gdppc:{l:'GDP per person',src:'g'},gdp:{l:'GDP (size of the economy)',src:'g'},growth:{l:'Real GDP growth from the year before',src:'g',div:0,first:1},share:{l:'Share of U.S. GDP',src:'g'}};
 const big=v=>v==null?'–':v>=1e12?`$${(v/1e12).toFixed(2)} trillion`:v>=1e9?`$${(v/1e9).toFixed(1)} billion`:`$${fmt(Math.round(v/1e6))} million`;
 const usd=v=>v==null?'–':'$'+fmt(Math.round(v));
 const eYears=m=>{const M=EM[m],ys=M.src==='i'?E.iy:M.src==='r'?(RPP?RPP.y:E.iy):E.gy;return ys.slice(M.first||0)};
 function eVal(A,m,y,si){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
   const pc=X=>X.pi[k]==null||!X.pop[k]?null:X.pi[k]*1e6/X.pop[k];
+  const rppAt=()=>{if(!RPP)return null;const rk=RPP.y.indexOf(y);if(rk<0)return null;if(A.rpp)return A.rpp.all[rk];return si==null?100:RPP.s[si].all[rk]};
   switch(m){case 'pci':return pc(A);case 'pcirel':{const a=pc(A),u=pc(U);return a==null?null:a/u*100}
-    case 'rpp':{if(!RPP)return null;const rk=RPP.y.indexOf(y);if(rk<0)return null;return si==null?100:RPP.s[si].all[rk]}
-    case 'pcirpp':{const a=pc(A);if(a==null||!RPP)return null;const rk=RPP.y.indexOf(y);if(rk<0)return null;const rv=si==null?100:RPP.s[si].all[rk];return rv?a/(rv/100):null}
+    case 'rpp':return rppAt();
+    case 'pcirpp':{const a=pc(A),rv=rppAt();return a!=null&&rv?a/(rv/100):null}
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='rpp'?v.toFixed(1):m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
@@ -833,77 +860,131 @@ function showTab(t){const was=$('tabPeople').hidden;curTab=t;for(const b of $('t
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
   if(t==='people'&&was)all();if(t==='econ'){if(!E){$('eSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';Promise.all([d3.json('econ.json'),d3.json('rpp.json').catch(()=>null)]).then(([d,r])=>{E=d;RPP=r;setupEcon();drawEcon()}).catch(()=>{$('eSub').textContent='';$('eBody').innerHTML='<div class="empty">The economic data couldn’t be loaded.</div>'})}else drawEcon()}else stopEPlay();
   if(window.onTabChange)window.onTabChange(t)}
-function setupEcon(){$('eM').innerHTML=Object.entries(EM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
+function setupEcon(){buildEconRegs();$('eM').innerHTML=Object.entries(EM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
   $('eM').onchange=e=>{es.m=e.target.value;localStorage.wacEM=es.m;stopEPlay();drawEcon()};
+  $('eGrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;es.grp=b.dataset.v;localStorage.wacEG=es.grp;drawEcon()};
   $('eYR').oninput=e=>{es.y=eYears(es.m)[+e.target.value];localStorage.wacEY=es.y;stopEPlay();drawEcon()};
   $('ePlay').onclick=()=>{if(eTimer){stopEPlay();return}const ys=eYears(es.m);let k=ys.indexOf(es.y);if(k>=ys.length-1)k=-1;$('ePlay').textContent='❚❚';$('ePlay').setAttribute('aria-label','Pause');
     const step=()=>{k++;es.y=ys[k];localStorage.wacEY=es.y;drawEcon();if(k>=ys.length-1)stopEPlay()};step();eTimer=setInterval(step,900)};
-  $('eSt').innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('eSt').onchange=e=>{st.s=+e.target.value;save();drawEcon()};
+  $('eSt').innerHTML=`<option value="us">United States</option><optgroup label="Census regions">${EREGS.map(r=>`<option value="r:${r}">${r}</option>`).join('')}</optgroup><optgroup label="States">${F.states.map((n,i)=>`<option value="s:${i}">${n}</option>`).join('')}</optgroup>`;
+  $('eSt').onchange=e=>{es.place=e.target.value;localStorage.wacEP=es.place;if(es.place.startsWith('s:')){st.s=+es.place.slice(2);save()}drawEcon()};
+  $('eIndView').onclick=e=>{const b=e.target.closest('button');if(!b)return;es.indv=b.dataset.v;localStorage.wacEIV=es.indv;if(window.stopBubPlay)window.stopBubPlay();drawEState()};
   $('eMY').innerHTML=E.miy.slice().reverse().map(y=>`<option>${y}</option>`).join('');$('eMY').onchange=e=>{es.my=+e.target.value;localStorage.wacEMY=es.my;drawMetros()};
   $('eOnly').onchange=e=>{es.only=e.target.checked;drawMetros()};
   $('eMC').onchange=e=>{es.mt=e.target.value;localStorage.wacEMT=es.mt;drawMetroLine()};
   $('eMC').innerHTML=E.m.map(m=>m.n).sort().map(n=>`<option>${n}</option>`).join('')}
-function stopEPlay(){clearInterval(eTimer);eTimer=null;if($('ePlay')){$('ePlay').textContent='▶';$('ePlay').setAttribute('aria-label','Play the years')}}
-function drawEcon(){if(!E)return;const m=es.m,M=EM[m],ys=eYears(m);if(!ys.includes(es.y))es.y=ys[ys.length-1];const y=es.y,s=st.s;
-  $('eM').value=m;$('eYR').max=ys.length-1;$('eYR').value=ys.indexOf(y);$('eYL').textContent=y;$('eSt').value=s;
-  const V=d3.range(51).map(i=>eVal(E.s[i],m,y,i)),u=eVal(E.us,m,y,null),ok=V.filter(v=>v!=null);
-  const rk=d3.range(51).filter(i=>V[i]!=null).sort((a,b)=>V[b]-V[a]),rank=i=>rk.indexOf(i)+1;
-  let col;if(M.div!=null){const lim=m==='growth'?8:m==='rpp'?16:60;col=v=>v==null?css('--grid'):v>=M.div?d3.interpolateRgb(css('--mid'),css(m==='rpp'?'--red':'--blue'))(Math.sqrt(Math.min(1,(v-M.div)/lim))):d3.interpolateRgb(css('--mid'),css(m==='rpp'?'--blue':'--red'))(Math.sqrt(Math.min(1,(M.div-v)/lim)));
-    ramp('eRamp',m==='rpp'?[css('--blue'),css('--mid'),css('--red')]:[css('--red'),css('--mid'),css('--blue')],m==='growth'?'−8% or less':m==='rpp'?'84 (cheaper)':'40% of U.S. or less',m==='growth'?'+8% or more':m==='rpp'?'116 (pricier)':'160% or more')}
-  else{const sc=(m==='gdp'||m==='share'?d3.scaleSequentialLog():d3.scaleSequential()).domain(d3.extent(ok)).interpolator(d3.interpolateRgb(css('--seq0'),css('--seq1')));col=v=>v==null?css('--grid'):sc(v);
-    ramp('eRamp',[css('--seq0'),css('--seq1')],eFmt(m,d3.min(ok)),eFmt(m,d3.max(ok)))}
-  const pick=i=>{st.s=i;save();drawEcon()};
-  mapSvg('eMap',i=>col(V[i]),i=>`<b>${F.states[i]}, ${y}</b><br>${M.l}: ${eFmt(m,V[i])}${V[i]!=null?` <span class="m">#${rank(i)} of 51</span>`:''}${m==='pcirpp'&&RPP?`<br><span class="m">Nominal: ${usd(eVal(E.s[i],'pci',y,i))} · Price index: ${eFmt('rpp',eVal(E.s[i],'rpp',y,i))}</span>`:''}`,pick);
-  const hi=rk[0],lo=rk[rk.length-1];
-  $('eSub').textContent=`${y}. ${m==='pcirel'?`Personal income per person in the U.S.: ${usd(eVal(E.us,'pci',y))}.`:m==='rpp'?'U.S. average = 100 (above 100 is more expensive, below 100 is cheaper).':`United States: ${eFmt(m,u)}.`} Highest: ${F.states[hi]} (${eFmt(m,V[hi])}); lowest: ${F.states[lo]} (${eFmt(m,V[lo])}). Tap a state to look closer.`;
-  $('eTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">${m==='pcirel'?'% of U.S.':m==='rpp'?'Index':m==='pcirpp'?'Adj. income':m==='growth'?'Growth':'Value'}</th>${m==='pcirel'?'<th class="n">Per person</th>':m==='pcirpp'?'<th class="n">Price idx</th>':''}</tr></thead><tbody>`+
-    rk.map((i,k)=>`<tr data-s="${i}"${i===s?' style="font-weight:700"':''}><td>${k+1}</td><td>${F.states[i]}</td><td class="n">${eFmt(m,V[i])}</td>${m==='pcirel'?`<td class="n">${usd(eVal(E.s[i],'pci',y))}</td>`:m==='pcirpp'?`<td class="n">${eFmt('rpp',eVal(E.s[i],'rpp',y,i))}</td>`:''}</tr>`).join('')+'</tbody>';
-  $('eTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
-  $('eNote').textContent=(M.src==='i'?'Personal income: wages, business and farm income, investment income and government benefits, before taxes, divided by everyone living in the state; in dollars of each year. ':M.src==='r'?'BEA Regional Price Parities (2008–2024): compares state price levels for goods, housing, utilities and services against the U.S. average (= 100). Cost-adjusted income divides nominal income per person by (RPP / 100). ':'GDP: the value of everything produced in the state; '+(m==='growth'?'growth is after inflation (chained 2017 dollars). ':'in dollars of each year. '))+(eTimer?'':'Press play to run through the years.');
+function stopEPlay(){clearInterval(eTimer);eTimer=null;if($('ePlay')){$('ePlay').textContent='▶';$('ePlay').setAttribute('aria-label','Play the years')}if(window.stopBubPlay)window.stopBubPlay()}
+function drawEcon(){if(!E)return;buildEconRegs();const m=es.m,M=EM[m],ys=eYears(m);if(!ys.includes(es.y))es.y=ys[ys.length-1];const y=es.y,s=st.s,byR=es.grp==='reg';
+  $('eM').value=m;$('eYR').max=ys.length-1;$('eYR').value=ys.indexOf(y);$('eYL').textContent=y;
+  for(const b of $('eGrp').children)b.setAttribute('aria-pressed',b.dataset.v===es.grp);
+  if(!es.place||(!['us',...EREGS.map(r=>'r:'+r)].includes(es.place)&&!es.place.startsWith('s:')))es.place='us';
+  $('eSt').value=es.place;
+  const u=eVal(E.us,m,y,null);
+  if(byR){
+    const RV=Object.fromEntries(EREGS.map(rn=>[rn,eVal(E.reg[rn],m,y,null)])), ok=Object.values(RV).filter(v=>v!=null);
+    const rk=EREGS.filter(rn=>RV[rn]!=null).sort((a,b)=>RV[b]-RV[a]);
+    let col;if(M.div!=null){const lim=m==='growth'?8:m==='rpp'?16:40;col=v=>v==null?css('--grid'):v>=M.div?d3.interpolateRgb(css('--mid'),css(m==='rpp'?'--red':'--blue'))(Math.sqrt(Math.min(1,(v-M.div)/lim))):d3.interpolateRgb(css('--mid'),css(m==='rpp'?'--blue':'--red'))(Math.sqrt(Math.min(1,(M.div-v)/lim)));
+      ramp('eRamp',m==='rpp'?[css('--blue'),css('--mid'),css('--red')]:[css('--red'),css('--mid'),css('--blue')],m==='growth'?'−8% or less':m==='rpp'?'84 (cheaper)':'60% of U.S. or less',m==='growth'?'+8% or more':m==='rpp'?'116 (pricier)':'140% or more')}
+    else{const sc=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain(d3.extent(ok));col=v=>v==null?css('--grid'):sc(v);
+      ramp('eRamp',[css('--seq0'),css('--seq1')],eFmt(m,d3.min(ok)),eFmt(m,d3.max(ok)))}
+    const pickR=rn=>{es.place='r:'+rn;localStorage.wacEP=es.place;drawEcon()};
+    mapSvg('eMap',i=>col(RV[regOf(i)]),i=>{const rn=regOf(i);return`<b>${rn} region</b> (${F.states[i]}), ${y}<br>${M.l}: ${eFmt(m,RV[rn])} <span class="m">#${1+rk.indexOf(rn)} of 4 regions</span><br><span class="m">Tap to inspect ${rn}</span>`},i=>pickR(regOf(i)));
+    const selR=es.place.startsWith('r:')?es.place.slice(2):null;
+    d3.selectAll('#eMap path').classed('sel',p=>selR&&regOf(p.i)===selR);d3.selectAll('#eMap .sel').raise();
+    $('eSub').textContent=`${y}, by Census region. ${m==='rpp'?'U.S. average = 100.':`United States: ${eFmt(m,u)}.`} Highest: ${rk[0]} (${eFmt(m,RV[rk[0]])}); lowest: ${rk[rk.length-1]} (${eFmt(m,RV[rk[rk.length-1]])}). Tap a region to look closer.`;
+    $('eTbl').innerHTML=`<thead><tr><th>#</th><th>Region</th><th class="n">${m==='pcirel'?'% of U.S.':m==='rpp'?'Index':m==='pcirpp'?'Adj. income':m==='growth'?'Growth':'Value'}</th>${m==='pcirel'?'<th class="n">Per person</th>':m==='pcirpp'?'<th class="n">Price idx</th>':''}</tr></thead><tbody>`+
+      `<tr data-p="us" style="cursor:pointer;${es.place==='us'?'font-weight:700;background:var(--mid)':'border-bottom:2px solid var(--axis)'}"><td>★</td><td>United States</td><td class="n">${eFmt(m,u)}</td>${m==='pcirel'?`<td class="n">${usd(eVal(E.us,'pci',y,null))}</td>`:m==='pcirpp'?`<td class="n">100.0</td>`:''}</tr>`+
+      rk.map((rn,k)=>`<tr data-p="r:${rn}" style="cursor:pointer;${es.place==='r:'+rn?'font-weight:700;background:var(--mid)':''}"><td>${k+1}</td><td>${rn}</td><td class="n">${eFmt(m,RV[rn])}</td>${m==='pcirel'?`<td class="n">${usd(eVal(E.reg[rn],'pci',y,null))}</td>`:m==='pcirpp'?`<td class="n">${eFmt('rpp',eVal(E.reg[rn],'rpp',y,null))}</td>`:''}</tr>`).join('')+'</tbody>';
+    $('eTbl').onclick=e=>{const tr=e.target.closest('tr[data-p]');if(tr){es.place=tr.dataset.p;localStorage.wacEP=es.place;drawEcon()}};
+  } else {
+    const V=d3.range(51).map(i=>eVal(E.s[i],m,y,i)),ok=V.filter(v=>v!=null);
+    const rk=d3.range(51).filter(i=>V[i]!=null).sort((a,b)=>V[b]-V[a]),rank=i=>rk.indexOf(i)+1;
+    let col;if(M.div!=null){const lim=m==='growth'?8:m==='rpp'?16:60;col=v=>v==null?css('--grid'):v>=M.div?d3.interpolateRgb(css('--mid'),css(m==='rpp'?'--red':'--blue'))(Math.sqrt(Math.min(1,(v-M.div)/lim))):d3.interpolateRgb(css('--mid'),css(m==='rpp'?'--blue':'--red'))(Math.sqrt(Math.min(1,(M.div-v)/lim)));
+      ramp('eRamp',m==='rpp'?[css('--blue'),css('--mid'),css('--red')]:[css('--red'),css('--mid'),css('--blue')],m==='growth'?'−8% or less':m==='rpp'?'84 (cheaper)':'40% of U.S. or less',m==='growth'?'+8% or more':m==='rpp'?'116 (pricier)':'160% or more')}
+    else{const sc=(m==='gdp'||m==='share'?d3.scaleSequentialLog():d3.scaleSequential()).domain(d3.extent(ok)).interpolator(d3.interpolateRgb(css('--seq0'),css('--seq1')));col=v=>v==null?css('--grid'):sc(v);
+      ramp('eRamp',[css('--seq0'),css('--seq1')],eFmt(m,d3.min(ok)),eFmt(m,d3.max(ok)))}
+    const pick=i=>{st.s=i;es.place='s:'+i;localStorage.wacEP=es.place;save();drawEcon()};
+    mapSvg('eMap',i=>col(V[i]),i=>`<b>${F.states[i]}, ${y}</b><br>${M.l}: ${eFmt(m,V[i])}${V[i]!=null?` <span class="m">#${rank(i)} of 51</span>`:''}${m==='pcirpp'&&RPP?`<br><span class="m">Nominal: ${usd(eVal(E.s[i],'pci',y,i))} · Price index: ${eFmt('rpp',eVal(E.s[i],'rpp',y,i))}</span>`:''}`,pick);
+    const selS=es.place.startsWith('s:')?+es.place.slice(2):-1;
+    d3.selectAll('#eMap path').classed('sel',p=>p.i===selS);d3.select('#eMap .sel').raise();
+    const hi=rk[0],lo=rk[rk.length-1];
+    $('eSub').textContent=`${y}. ${m==='pcirel'?`Personal income per person in the U.S.: ${usd(eVal(E.us,'pci',y))}.`:m==='rpp'?'U.S. average = 100 (above 100 is more expensive, below 100 is cheaper).':`United States: ${eFmt(m,u)}.`} Highest: ${F.states[hi]} (${eFmt(m,V[hi])}); lowest: ${F.states[lo]} (${eFmt(m,V[lo])}). Tap a state to look closer.`;
+    $('eTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">${m==='pcirel'?'% of U.S.':m==='rpp'?'Index':m==='pcirpp'?'Adj. income':m==='growth'?'Growth':'Value'}</th>${m==='pcirel'?'<th class="n">Per person</th>':m==='pcirpp'?'<th class="n">Price idx</th>':''}</tr></thead><tbody>`+
+      `<tr data-p="us" style="cursor:pointer;${es.place==='us'?'font-weight:700;background:var(--mid)':'border-bottom:2px solid var(--axis)'}"><td>★</td><td>United States</td><td class="n">${eFmt(m,u)}</td>${m==='pcirel'?`<td class="n">${usd(eVal(E.us,'pci',y,null))}</td>`:m==='pcirpp'?`<td class="n">100.0</td>`:''}</tr>`+
+      rk.map((i,k)=>`<tr data-s="${i}"${es.place==='s:'+i?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[i]}</td><td class="n">${eFmt(m,V[i])}</td>${m==='pcirel'?`<td class="n">${usd(eVal(E.s[i],'pci',y))}</td>`:m==='pcirpp'?`<td class="n">${eFmt('rpp',eVal(E.s[i],'rpp',y,i))}</td>`:''}</tr>`).join('')+'</tbody>';
+    $('eTbl').onclick=e=>{const p=e.target.closest('tr[data-p]');if(p){es.place=p.dataset.p;localStorage.wacEP=es.place;drawEcon();return}const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
+  }
+  $('eNote').textContent=(M.src==='i'?'Personal income: wages, business and farm income, investment income and government benefits, before taxes, divided by everyone living in the state; in dollars of each year. ':M.src==='r'?'BEA Regional Price Parities (2008–2024): compares price levels for goods, housing, utilities and services against the U.S. average (= 100). Cost-adjusted income divides nominal income per person by (RPP / 100). ':'GDP: the value of everything produced in the state; '+(m==='growth'?'growth is after inflation (chained 2017 dollars). ':'in dollars of each year. '))+(eTimer?'':'Press play to run through the years.');
   drawEState();drawMetros()}
-/* one state over time: income per person vs. the U.S. (every state in gray), and GDP by industry */
-function drawEState(){const s=st.s,name=F.states[s],y=es.y;$('eSH').textContent=`${name}: income per person compared with the U.S., ${E.iy[0]}–${E.iy[E.iy.length-1]}`;
+/* one place (U.S., Census region, or state) over time: income per person vs. the U.S., and GDP by industry */
+function drawEState(){const pl=es.place||'us',isUS=pl==='us',isR=pl.startsWith('r:'),si=pl.startsWith('s:')?+pl.slice(2):-1,rn=isR?pl.slice(2):null;
+  const A=isUS?E.us:isR?E.reg[rn]:E.s[si], name=isUS?'United States':isR?`${rn} region`:F.states[si], y=es.y;
+  $('eSH').textContent=isUS?`United States & regions: income per person compared with the U.S., ${E.iy[0]}–${E.iy[E.iy.length-1]}`:`${name}: income per person compared with the U.S., ${E.iy[0]}–${E.iy[E.iy.length-1]}`;
+  $('eLSub').textContent=isUS?'The four Census regions highlighted against all 51 states (gray). Hover any state to name it, tap to switch.':'Each gray line is another state: hover one to name it, tap it to switch. The thin vertical line is the year picked above.';
+  $('eLLeg').innerHTML=isUS?EREGS.map(r=>`<span><span class="sw" style="background:${css(RCOL[r])}"></span>${r}</span>`).join(''):'';
   const S=d3.range(51).map(i=>({i,d:E.iy.map(yy=>({y:yy,v:eVal(E.s[i],'pcirel',yy)})).filter(d=>d.v!=null)}));
+  const RS=EREGS.map(r=>({r,col:css(RCOL[r]),d:E.iy.map(yy=>({y:yy,v:eVal(E.reg[r],'pcirel',yy)})).filter(d=>d.v!=null)}));
   const W=Math.max(320,$('eLine').clientWidth||900),Hh=300,mg={l:44,r:16,t:10,b:26};
   const x=d3.scaleLinear().domain(d3.extent(E.iy)).range([mg.l,W-mg.r]),yv=d3.scaleLinear().domain([30,d3.min([220,d3.max(S,s=>d3.max(s.d,d=>d.v))])]).nice().range([Hh-mg.b,mg.t]);
   const svg=d3.select('#eLine').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
   svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(yv).ticks(6).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
   svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(yv).ticks(6).tickFormat(d=>d+'%').tickSize(0)).call(g=>g.select('path').remove());
   svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(Math.min(12,W/70)).tickFormat(d3.format('d')));
-  svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',yv(100)).attr('y2',yv(100)).attr('stroke',css('--ink')).attr('stroke-width',1).attr('stroke-dasharray','4 3');
-  svg.append('text').attr('x',W-mg.r).attr('y',yv(100)-5).attr('text-anchor','end').attr('fill',css('--mute')).style('font-size','11.5px').text('U.S. average');
+  svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',yv(100)).attr('y2',yv(100)).attr('stroke',css('--ink')).attr('stroke-width',isUS?1.5:1).attr('stroke-dasharray','4 3');
+  svg.append('text').attr('x',isUS?mg.l+6:W-mg.r).attr('y',yv(100)-5).attr('text-anchor',isUS?'start':'end').attr('fill',css('--mute')).style('font-size','11.5px').style('paint-order','stroke').style('stroke',css('--surface')).style('stroke-width','3px').text('U.S. average');
   const ln=d3.line().x(d=>x(d.y)).y(d=>yv(Math.min(d.v,yv.domain()[1])));
-  const lines=svg.append('g').selectAll('path').data(S).join('path').attr('fill','none').attr('d',s=>ln(s.d)).attr('stroke',s=>s.i===st.s?css('--s1'):css('--axis')).attr('stroke-width',s=>s.i===st.s?2.6:1).attr('opacity',s=>s.i===st.s?1:.55);
-  lines.filter(s=>s.i===st.s).raise();
+  const lines=svg.append('g').selectAll('path').data(S).join('path').attr('fill','none').attr('d',s=>ln(s.d)).attr('stroke',s=>s.i===si?css('--s1'):css('--axis')).attr('stroke-width',s=>s.i===si?2.6:1).attr('opacity',s=>s.i===si?1:isUS?.35:.55);
+  if(si>=0)lines.filter(s=>s.i===si).raise();
+  if(isUS){for(const rr of RS)svg.append('path').datum(rr.d).attr('fill','none').attr('stroke',rr.col).attr('stroke-width',2.4).attr('d',ln)}
+  else if(isR){const rr=RS.find(q=>q.r===rn);svg.append('path').datum(rr.d).attr('fill','none').attr('stroke',rr.col).attr('stroke-width',2.8).attr('d',ln)}
   svg.append('line').attr('x1',x(Math.max(y,E.iy[0]))).attr('x2',x(Math.max(y,E.iy[0]))).attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('opacity',.35);
   const hov=svg.append('path').attr('fill','none').attr('stroke',css('--s2')).attr('stroke-width',2).attr('opacity',0).style('pointer-events','none');
   svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
    .on('mousemove',e=>{const [px,py]=d3.pointer(e),yy=Math.round(x.invert(px)),k=E.iy.indexOf(yy);if(k<0)return;
      const near=S.reduce((a,s)=>{const d=s.d.find(q=>q.y===yy);if(!d)return a;const dd=Math.abs(yv(d.v)-py);return dd<a.dd?{s,d,dd}:a},{dd:1e9});
-     const me=S[st.s].d.find(q=>q.y===yy),pc=eVal(E.us,'pci',yy);
-     if(near.s&&near.s.i!==st.s&&near.dd<14)hov.attr('d',ln(near.s.d)).attr('opacity',1);else hov.attr('opacity',0);
-     showTip(e,`<b>${yy}</b> <span class="m">U.S.: ${usd(pc)} per person</span><br><span class="sw" style="background:${css('--s1')}"></span>${name}: ${me?Math.round(me.v)+'% · '+usd(me.v*pc/100):'–'}`+(near.s&&near.s.i!==st.s&&near.dd<14?`<br><span class="sw" style="background:${css('--s2')}"></span>${F.states[near.s.i]}: ${Math.round(near.d.v)}% <span class="m">· tap to switch</span>`:''))})
+     const pc=eVal(E.us,'pci',yy);
+     if(near.s&&near.s.i!==si&&near.dd<14)hov.attr('d',ln(near.s.d)).attr('opacity',1);else hov.attr('opacity',0);
+     let head=`<b>${yy}</b> <span class="m">U.S.: ${usd(pc)} per person</span>`;
+     if(isUS)head+='<br>'+RS.map(rr=>{const d=rr.d.find(q=>q.y===yy);return`<span class="sw" style="background:${rr.col}"></span>${rr.r}: ${d?Math.round(d.v)+'%':'–'}`}).join(' · ');
+     else if(isR){const d=RS.find(q=>q.r===rn).d.find(q=>q.y===yy);head+=`<br><span class="sw" style="background:${css(RCOL[rn])}"></span>${name}: ${d?Math.round(d.v)+'% · '+usd(d.v*pc/100):'–'}`}
+     else{const me=S[si].d.find(q=>q.y===yy);head+=`<br><span class="sw" style="background:${css('--s1')}"></span>${name}: ${me?Math.round(me.v)+'% · '+usd(me.v*pc/100):'–'}`}
+     showTip(e,head+(near.s&&near.s.i!==si&&near.dd<14?`<br><span class="sw" style="background:${css('--s2')}"></span>${F.states[near.s.i]}: ${Math.round(near.d.v)}% <span class="m">· tap to switch</span>`:''))})
    .on('mouseleave',()=>{hideTip();hov.attr('opacity',0)})
-   .on('click',e=>{const [px,py]=d3.pointer(e),yy=Math.round(x.invert(px));const near=S.reduce((a,s)=>{const d=s.d.find(q=>q.y===yy);if(!d)return a;const dd=Math.abs(yv(d.v)-py);return dd<a.dd?{s,dd}:a},{dd:1e9});if(near.s&&near.dd<14){st.s=near.s.i;save();drawEcon()}});
-  // industries
-  const gy=E.gy.includes(y)?y:y<E.gy[0]?E.gy[0]:E.gy[E.gy.length-1],g=E.gy.indexOf(gy),A=E.s[s],tot=A.gdp[g],ut=E.us.gdp[g];
-  $('eIH').textContent=`${name}’s economy by industry, ${gy}${gy!==y?` (industry detail covers ${E.gy[0]}–${E.gy[E.gy.length-1]})`:''}`;
-  const R=E.sect.map((n,j)=>({n,v:A.ind[j][g],sh:A.ind[j][g]==null?null:A.ind[j][g]/tot*100,us:E.us.ind[j][g]/ut*100})).sort((a,b)=>(b.sh??-1)-(a.sh??-1));
-  const mxs=d3.max(R,r=>Math.max(r.sh||0,r.us)),bw=Math.max(320,$('eInd').clientWidth||700),lw=Math.min(230,bw*.42),rh=22,ih=R.length*rh+24;
-  const bx=d3.scaleLinear().domain([0,mxs]).range([lw,bw-70]);
-  const sv=d3.select('#eInd').attr('viewBox',`0 0 ${bw} ${ih}`);sv.selectAll('*').remove();
-  R.forEach((r,k)=>{const yy=k*rh;
-    sv.append('text').attr('x',lw-8).attr('y',yy+15).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size','12.5px').text(r.n);
-    sv.append('rect').attr('x',lw).attr('y',yy+4).attr('height',rh-8).attr('width',r.sh==null?0:bx(r.sh)-lw).attr('fill',css('--s1')).attr('rx',2)
-      .on('mousemove',e=>showTip(e,`<b>${r.n}, ${gy}</b><br>${name}: ${r.sh==null?'withheld':r.sh.toFixed(1)+'% of GDP · '+big(r.v*1e6)}<br>U.S.: ${r.us.toFixed(1)}%`)).on('mouseleave',hideTip);
-    sv.append('line').attr('x1',bx(r.us)).attr('x2',bx(r.us)).attr('y1',yy+1).attr('y2',yy+rh-1).attr('stroke',css('--ink')).attr('stroke-width',2);
-    sv.append('text').attr('x',(r.sh==null?lw:bx(Math.max(r.sh,r.us)))+6).attr('y',yy+15).attr('fill',css('--mute')).style('font-size','12px').style('font-variant-numeric','tabular-nums').text(r.sh==null?'withheld':r.sh.toFixed(1)+'%')});
-  sv.append('text').attr('x',lw).attr('y',ih-4).attr('fill',css('--mute')).style('font-size','11.5px').text(`Bars: share of ${name}’s GDP (${big(tot*1e6)}). Black marks: the U.S. share.`);
-  if(RPP&&$('eRppBox')){const r=RPP.s[s],ly=RPP.y[RPP.y.length-1],rAll=r.all[r.all.length-1],nom=eVal(E.s[s],'pci',ly,s),adj=eVal(E.s[s],'pcirpp',ly,s);
-    const items=[['All items',rAll],['Housing',r.h],['Goods',r.g],['Utilities',r.u],['Other services',r.o]];
-    $('eRppBox').innerHTML=`<h3 style="font-size:15px;margin:0 0 6px">${name}’s cost of living, ${ly} (BEA Regional Price Parities, U.S. = 100)</h3>
-      <p class="sub" style="margin-bottom:10px">${name}’s overall price level is <b>${rAll.toFixed(1)}</b> (${rAll>=100?'+':'−'}${Math.abs(rAll-100).toFixed(1)}% vs. the U.S.). That turns ${ly} nominal income of <b>${usd(nom)}</b> into <b>${usd(adj)}</b> in cost-adjusted purchasing power.</p>
-      <div class="tiles">${items.map(([l,v])=>`<div class="tile"><b style="color:${v>103?'var(--red)':v<97?'var(--blue)':'var(--ink)'}">${v!=null?v.toFixed(1):'–'}</b><span>${l}</span><span class="m">${v!=null?(v>=100?'+':'−')+Math.abs(v-100).toFixed(1)+'% vs. U.S.':'–'}</span></div>`).join('')}</div>`}}
+   .on('click',e=>{const [px,py]=d3.pointer(e),yy=Math.round(x.invert(px));const near=S.reduce((a,s)=>{const d=s.d.find(q=>q.y===yy);if(!d)return a;const dd=Math.abs(yv(d.v)-py);return dd<a.dd?{s,dd}:a},{dd:1e9});if(near.s&&near.dd<14){st.s=near.s.i;es.place='s:'+near.s.i;localStorage.wacEP=es.place;save();drawEcon()}});
+  // industries: bubbles (1997-2025 grow & shrink) or bars (vs U.S.)
+  for(const b of $('eIndView').children)b.setAttribute('aria-pressed',b.dataset.v===es.indv);
+  const gy=E.gy.includes(y)?y:y<E.gy[0]?E.gy[0]:E.gy[E.gy.length-1],g=E.gy.indexOf(gy),tot=A.gdp[g],ut=E.us.gdp[g];
+  const isBub=es.indv==='bub';
+  $('eBubCtls').hidden=!isBub;$('eBubWrap').hidden=!isBub;$('eIndWrap').hidden=isBub;
+  if(isBub&&window.drawEconBubbles){
+    window.drawEconBubbles(A,name,isUS,gy);
+  } else {
+    $('eIH').textContent=`${name}’s economy by industry, ${gy}${gy!==y?` (industry detail covers ${E.gy[0]}–${E.gy[E.gy.length-1]})`:''}`;
+    const R=E.sect.map((n,j)=>({n,v:A.ind[j][g],sh:A.ind[j][g]==null?null:A.ind[j][g]/tot*100,us:E.us.ind[j][g]/ut*100})).sort((a,b)=>(b.sh??-1)-(a.sh??-1));
+    const mxs=d3.max(R,r=>Math.max(r.sh||0,isUS?0:r.us)),bw=Math.max(320,$('eInd').clientWidth||700),lw=Math.min(230,bw*.42),rh=22,ih=R.length*rh+24;
+    const bx=d3.scaleLinear().domain([0,mxs]).range([lw,bw-70]);
+    const sv=d3.select('#eInd').attr('viewBox',`0 0 ${bw} ${ih}`);sv.selectAll('*').remove();
+    R.forEach((r,k)=>{const yy=k*rh;
+      sv.append('text').attr('x',lw-8).attr('y',yy+15).attr('text-anchor','end').attr('fill',css('--ink')).style('font-size','12.5px').text(r.n);
+      sv.append('rect').attr('x',lw).attr('y',yy+4).attr('height',rh-8).attr('width',r.sh==null?0:bx(r.sh)-lw).attr('fill',css('--s1')).attr('rx',2)
+        .on('mousemove',e=>showTip(e,`<b>${r.n}, ${gy}</b><br>${name}: ${r.sh==null?'withheld':r.sh.toFixed(1)+'% of GDP · '+big(r.v*1e6)}${isUS?'':`<br>U.S.: ${r.us.toFixed(1)}%`}`)).on('mouseleave',hideTip);
+      if(!isUS)sv.append('line').attr('x1',bx(r.us)).attr('x2',bx(r.us)).attr('y1',yy+1).attr('y2',yy+rh-1).attr('stroke',css('--ink')).attr('stroke-width',2);
+      sv.append('text').attr('x',(r.sh==null?lw:bx(Math.max(r.sh,isUS?0:r.us)))+6).attr('y',yy+15).attr('fill',css('--mute')).style('font-size','12px').style('font-variant-numeric','tabular-nums').text(r.sh==null?'withheld':r.sh.toFixed(1)+'%')});
+    sv.append('text').attr('x',lw).attr('y',ih-4).attr('fill',css('--mute')).style('font-size','11.5px').text(`Bars: share of ${name}’s GDP (${big(tot*1e6)}).${isUS?'':' Black marks: the U.S. share.'}`);
+  }
+  if(RPP&&$('eRppBox')){const ly=RPP.y[RPP.y.length-1];
+    if(isUS){
+      const items=EREGS.map(r=>[r,E.reg[r].rpp.all[RPP.y.length-1],eVal(E.reg[r],'pcirpp',ly,null)]);
+      $('eRppBox').innerHTML=`<h3 style="font-size:15px;margin:0 0 6px">Cost of living by Census region, ${ly} (BEA Regional Price Parities, U.S. = 100)</h3>
+        <p class="sub" style="margin-bottom:10px">U.S. average = 100.0 (personal income ${usd(eVal(E.us,'pci',ly,null))}). Population-weighted regional price levels and cost-adjusted incomes:</p>
+        <div class="tiles">${items.map(([l,v,adj])=>`<div class="tile"><b style="color:${v>102?'var(--red)':v<98?'var(--blue)':'var(--ink)'}">${v.toFixed(1)}</b><span>${l}</span><span class="m">${v>=100?'+':'−'}${Math.abs(v-100).toFixed(1)}% vs. U.S. · Adj. ${usd(adj)}</span></div>`).join('')}</div>`;
+    } else {
+      const r=isR?E.reg[rn].rpp:RPP.s[si], rAll=r.all[r.all.length-1], nom=eVal(A,'pci',ly,isR?null:si), adj=eVal(A,'pcirpp',ly,isR?null:si);
+      const items=[['All items',rAll],['Housing',r.h],['Goods',r.g],['Utilities',r.u],['Other services',r.o]];
+      $('eRppBox').innerHTML=`<h3 style="font-size:15px;margin:0 0 6px">${name}’s cost of living, ${ly} (BEA Regional Price Parities, U.S. = 100)</h3>
+        <p class="sub" style="margin-bottom:10px">${name}’s overall price level is <b>${rAll.toFixed(1)}</b> (${rAll>=100?'+':'−'}${Math.abs(rAll-100).toFixed(1)}% vs. the U.S.). That turns ${ly} nominal income of <b>${usd(nom)}</b> into <b>${usd(adj)}</b> in cost-adjusted purchasing power.</p>
+        <div class="tiles">${items.map(([l,v])=>`<div class="tile"><b style="color:${v>103?'var(--red)':v<97?'var(--blue)':'var(--ink)'}">${v!=null?v.toFixed(1):'–'}</b><span>${l}</span><span class="m">${v!=null?(v>=100?'+':'−')+Math.abs(v-100).toFixed(1)+'% vs. U.S.':'–'}</span></div>`).join('')}</div>`;
+    }}}
 /* metro areas: BEA county figures summed over today's metro areas */
 function drawMetros(){if(!E)return;if(!es.my||!E.miy.includes(es.my))es.my=E.miy[E.miy.length-1];const y=es.my,k=E.miy.indexOf(y),g=E.mgy.indexOf(y),s=st.s;$('eMY').value=y;
   $('eOnlyL').textContent=`Only ${F.states[s]}`;
@@ -1770,6 +1851,6 @@ function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.
   mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{viPick(i)});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
   $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 </script>
-<script src="extras.js?v=2"></script>
+<script src="extras.js?v=4"></script>
 </body>
 </html>
