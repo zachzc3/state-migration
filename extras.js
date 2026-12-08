@@ -529,8 +529,16 @@
   }
 
   /* ==================== 4. COMPARE & FIND TAB (STATES, METROS, CITIES, NEIGHBORHOODS) ==================== */
-  let CMP_READY=false, CMP_DATA=null, PL=null, PL_PROM=null;
-  const cmpSt={clv:'st',a:null,b:null,fa:'top',fb:'top',lv:'st',mcity:'all'};
+  let CMP_READY=false, CMP_DATA=null, PL=null, PL_PROM=null, POL=null, POL_PROM=null;
+  const cmpSt={clv:'st',a:null,b:null,fa:'top',fb:'top',lv:'st',mcity:'all',mpvi:'all'};
+  const fmtPvi=v=>{if(v==null)return'–';if(Math.abs(v)<0.5)return'EVEN';return`${v>0?'R':'D'}+${Math.round(Math.abs(v))}`};
+  const fmtMar=v=>v==null?'–':Math.abs(v)<0.05?'EVEN':`${v>0?'R':'D'}+${Math.abs(v).toFixed(1)}%`;
+  const pviCol=(v,lim=25)=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,v/lim))):d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,-v/lim)));
+  function loadPolData(){
+    if(POL)return Promise.resolve(POL);
+    if(!POL_PROM)POL_PROM=d3.json('politics.json').then(d=>{d.ix=Object.fromEntries(d.cf.map((f,i)=>[f,i]));POL=d;return d});
+    return POL_PROM;
+  }
   function loadPlaces(){
     if(PL)return Promise.resolve(PL);
     if(!PL_PROM)PL_PROM=d3.json('places.json').then(d=>{PL=d;buildSearchIndex();return d});
@@ -572,7 +580,8 @@
       COC?Promise.resolve(COC):d3.json('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
       VI?Promise.resolve(VI):d3.json('vices.json').then(d=>(VI=d)),
       loadHealth(true),
-      loadPlaces()
+      loadPlaces(),
+      loadPolData()
     ];
     return Promise.all(reqs).then(()=>{
       CMP_READY=true;
@@ -604,7 +613,9 @@
     const Cv=CO.st[f], wfh=Cv[7]/Cv[0], tr=Cv[3]/Cv[0], cmin=Cv[8]/(Cv[0]-Cv[7]);
     const le=HL.le.st[i].T[3], vio=VI.m.c_vio.st[i], od=VI.m.od.st[i], ob=VI.m.b_ob.st[i];
     const mj=VI.law.mj.k[VI.law.mj.st[i]], sb=VI.law.sb.k[VI.law.sb.st[i]];
-    return{i,f,name:F.states[i],pop:pop24,net,rate,netAgi,inAvg,pci,rpp,pcirpp,gdppc,medAge,ba,medInc,mar,own,val,rent,burd,wfh,tr,cmin,le,vio,od,ob,mj,sb};
+    const pv=POL?POL.s[i]:null;
+    return{i,f,name:F.states[i],pop:pop24,net,rate,netAgi,inAvg,pci,rpp,pcirpp,gdppc,medAge,ba,medInc,mar,own,val,rent,burd,wfh,tr,cmin,le,vio,od,ob,mj,sb,
+      pvi:pv?pv[0]:null,m24:pv?pv[1]:null,m20:pv?pv[2]:null,ev24:pv?pv[4]:null,ev30:pv?pv[5]:null};
   }
 
   function metroMetrics(mi){
@@ -640,7 +651,8 @@
         const pop=S[0]+S[1], ed=S.slice(39,45), et=d3.sum(ed)||1, ba=(ed[4]+ed[5])/et;
         const medInc=S[61], val=Hm[28], rent=Hm[37], wfh=C[3]/C[0], cmin=C[4]!=null?C[4]/10:null;
         if(medInc==null||val==null||rent==null||cmin==null)continue;
-        counties.push({id:f,name:`${p.name}, ${sAb(f)}`,pop,medInc,ba,val,rent,wfh,cmin});
+        const pi=POL?POL.ix[f]:null, pv=pi!=null?POL.c[pi]:null;
+        counties.push({id:f,name:`${p.name}, ${sAb(f)}`,pop,medInc,ba,val,rent,wfh,cmin,pvi:pv?pv[0]:null,m24:pv?pv[1]:null});
       }
     }
     const cities=PL?PL.c.map((v,idx)=>({...unpackPlace(v,false),idx})):[];
@@ -747,10 +759,11 @@
     cmpPopulatePickers(false);
 
     // Matcher controls
-    $('matLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.lv=b.dataset.v;resetMatcherFilters();drawMatcher()};
-    $('matReset').onclick=()=>{resetMatcherFilters();drawMatcher()};
+    $('matLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;cmpSt.lv=b.dataset.v;cmpSt.mpvi='all';if($('matPvi'))$('matPvi').value='all';resetMatcherFilters();drawMatcher()};
+    $('matReset').onclick=()=>{cmpSt.mpvi='all';if($('matPvi'))$('matPvi').value='all';resetMatcherFilters();drawMatcher()};
     $('matCity').innerHTML='<option value="all">All 19 cities</option>'+PL.nc.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
     $('matCity').onchange=e=>{cmpSt.mcity=e.target.value;drawMatcher()};
+    if($('matPvi'))$('matPvi').onchange=e=>{cmpSt.mpvi=e.target.value;drawMatcher()};
     const setCnt=(v,l)=>{const b=$('matLv').querySelector(`[data-v="${v}"]`);if(b)b.textContent=l};
     setCnt('cty',`Counties (${fmt(CMP_DATA.counties.length)})`);
     setCnt('city',`Cities (${fmt(CMP_DATA.cities.length)})`);
@@ -815,7 +828,12 @@
         ['Overdose death rate (per 100k, 2025)',A.od,B.od,v=>v.toFixed(1),-1,d1],
         ['Adult obesity rate (2024)',A.ob,B.ob,p1x,-1,dPts],
         ['Marijuana law (mid-2026)',A.mj,B.mj,v=>v,0,null],
-        ['Sports betting law (mid-2026)',A.sb,B.sb,v=>v,0,null]
+        ['Sports betting law (mid-2026)',A.sb,B.sb,v=>v,0,null],
+        ['Politics & Electoral College (2020–2024)'],
+        ['Cook-style Partisan Voting Index (PVI)',A.pvi,B.pvi,fmtPvi,0,d=>(d>0?'R+':'D+')+Math.abs(d).toFixed(1)+' pts'],
+        ['2024 Presidential margin',A.m24,B.m24,fmtMar,0,d=>(d>0?'R+':'D+')+Math.abs(d).toFixed(1)+' pts'],
+        ['2020 → 2024 presidential shift',A.m24!=null&&A.m20!=null?A.m24-A.m20:null,B.m24!=null&&B.m20!=null?B.m24-B.m20:null,v=>(v>=0?'R+':'D+')+Math.abs(v).toFixed(1)+' pts',0,d1],
+        ['Electoral Votes (2024 → 2030 est.)',A.ev24!=null?`${A.ev24} → ${A.ev30} (${A.ev30-A.ev24>=0?'+':'−'}${Math.abs(A.ev30-A.ev24)})`:'–',B.ev24!=null?`${B.ev24} → ${B.ev30} (${B.ev30-B.ev24>=0?'+':'−'}${Math.abs(B.ev30-B.ev24)})`:'–',v=>v,0,null]
       ]);
     } else if(cmpSt.clv==='mt'){
       const A=CMP_DATA.metros[cmpSt.a], B=CMP_DATA.metros[cmpSt.b];
@@ -930,6 +948,7 @@
   function buildMatcherSliders(){
     for(const b of $('matLv').children)b.setAttribute('aria-pressed',b.dataset.v===cmpSt.lv);
     $('matCityW').hidden=cmpSt.lv!=='nb';
+    if($('matPviW'))$('matPviW').hidden=cmpSt.lv!=='st'&&cmpSt.lv!=='cty';
     const fs=curFilters();
     for(const fl of fs)if(matVals[fl.k]==null)matVals[fl.k]=fl.def;
     $('matSliders').innerHTML=fs.map(fl=>`<div class="mctl"><div class="mh"><span>${fl.l}</span><b id="mv_${fl.k}">${fl.f(matVals[fl.k])}</b></div><input type="range" id="mr_${fl.k}" min="${fl.min}" max="${fl.max}" step="${fl.step}" value="${matVals[fl.k]}"></div>`).join('');
@@ -942,7 +961,19 @@
     const fs=curFilters(), lv=cmpSt.lv;
     let list=lv==='st'?CMP_DATA.states:lv==='cty'?CMP_DATA.counties:lv==='city'?CMP_DATA.cities:CMP_DATA.nbs;
     if(lv==='nb'&&cmpSt.mcity!=='all')list=list.filter(x=>x.ci===+cmpSt.mcity);
-    const pass=x=>fs.every(fl=>{
+    const pviOk=x=>{
+      const pm=cmpSt.mpvi;
+      if(pm==='all'||(lv!=='st'&&lv!=='cty'))return true;
+      if(x.pvi==null)return false;
+      const rp=Math.round(x.pvi);
+      if(pm==='sd')return rp<=-10;
+      if(pm==='ld')return rp>-10&&rp<=-2;
+      if(pm==='sw')return Math.abs(rp)<=2;
+      if(pm==='lr')return rp>=2&&rp<10;
+      if(pm==='sr')return rp>=10;
+      return true;
+    };
+    const pass=x=>pviOk(x)&&fs.every(fl=>{
       const t=matVals[fl.k];
       if((fl.cmp==='le'&&t>=fl.max)||(fl.cmp==='ge'&&t<=fl.min))return true;
       const v=x[fl.k];
@@ -957,11 +988,11 @@
 
     if(lv==='st'){
       const set=new Set(matched.map(x=>x.i));
-      mapSvg('matMap',i=>set.has(i)?css('--s1'):css('--grid'),i=>{const x=CMP_DATA.states[i];return`<b>${x.name}</b> ${set.has(i)?'✓':'·'}<br>Cost idx: ${x.rpp.toFixed(1)} · Adj. inc: ${fmtD(x.pcirpp)}<br>Rent: ${fmtD(x.rent)} · BA+: ${p1x(x.ba)} · LE: ${x.le.toFixed(1)} yrs<br><span class="m">Click to open in People &amp; moves</span>`},
+      mapSvg('matMap',i=>set.has(i)?css('--s1'):css('--grid'),i=>{const x=CMP_DATA.states[i];return`<b>${x.name}</b> ${set.has(i)?'✓':'·'} <span class="m">PVI ${fmtPvi(x.pvi)}</span><br>Cost idx: ${x.rpp.toFixed(1)} · Adj. inc: ${fmtD(x.pcirpp)}<br>Rent: ${fmtD(x.rent)} · BA+: ${p1x(x.ba)} · LE: ${x.le.toFixed(1)} yrs<br><span class="m">Click to open in People &amp; moves</span>`},
         i=>{st.s=i;save();showTab('people')});
       const sorted=matched.slice().sort((a,b)=>b.pcirpp-a.pcirpp);
-      $('matTbl').innerHTML=`<thead><tr><th>State</th><th class="n">RPP</th><th class="n">Adj. inc</th><th class="n">Rent</th><th class="n">LE</th></tr></thead><tbody>`+
-        (sorted.length?sorted.map(x=>`<tr data-s="${x.i}"><td>${x.name}</td><td class="n">${x.rpp.toFixed(1)}</td><td class="n">${fmtD(x.pcirpp)}</td><td class="n">${fmtD(x.rent)}</td><td class="n">${x.le.toFixed(1)}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No states match — try loosening a slider.</td></tr>')+'</tbody>';
+      $('matTbl').innerHTML=`<thead><tr><th>State</th><th class="n">PVI</th><th class="n">RPP</th><th class="n">Adj. inc</th><th class="n">Rent</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(x=>`<tr data-s="${x.i}"><td>${x.name}</td><td class="n" style="color:${x.pvi>0.5?'var(--red)':x.pvi<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(x.pvi)}</td><td class="n">${x.rpp.toFixed(1)}</td><td class="n">${fmtD(x.pcirpp)}</td><td class="n">${fmtD(x.rent)}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No states match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();showTab('people')}};
     } else if(lv==='cty'){
       const set=new Set(matched.map(x=>x.id));
@@ -969,13 +1000,13 @@
       const byId=Object.fromEntries(CMP_DATA.counties.map(c=>[c.id,c]));
       svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d)
         .attr('fill',p=>set.has(p.id)?css('--s1'):css('--grid')).attr('stroke',css('--surface')).attr('stroke-width',.2).style('cursor','pointer')
-        .on('mousemove',(e,p)=>{const c=byId[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b> ${set.has(p.id)?'✓':''}<br>`+(c?`Pop: ${fmt(c.pop)} · Med. inc: ${fmtD(c.medInc)}<br>Home: $${fmt(Math.round(c.val/1000))}k · Rent: ${fmtD(c.rent)}<br>BA+: ${p1x(c.ba)} · WFH: ${p1x(c.wfh)} · Commute: ${c.cmin.toFixed(1)} min<br><span class="m">Click to inspect county</span>`:'No figure'))})
+        .on('mousemove',(e,p)=>{const c=byId[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b> ${set.has(p.id)?'✓':''}${c&&c.pvi!=null?` · <b>PVI ${fmtPvi(c.pvi)}</b>`:''}<br>`+(c?`Pop: ${fmt(c.pop)} · Med. inc: ${fmtD(c.medInc)}<br>Home: $${fmt(Math.round(c.val/1000))}k · Rent: ${fmtD(c.rent)}<br>BA+: ${p1x(c.ba)} · WFH: ${p1x(c.wfh)} · Commute: ${c.cmin.toFixed(1)} min<br><span class="m">Click to inspect county</span>`:'No figure'))})
         .on('mouseleave',hideTip)
         .on('click',(e,p)=>{if(!byId[p.id])return;showTab('soc');setTimeout(()=>soGo('st','c:'+p.id),250)});
       svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
       const sorted=matched.slice().sort((a,b)=>b.pop-a.pop).slice(0,100);
-      $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100 by pop)':''}</th><th class="n">Pop</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
-        (sorted.length?sorted.map(c=>`<tr data-c="${c.id}" style="cursor:pointer"><td>${c.name}</td><td class="n">${fmt(c.pop)}</td><td class="n">$${fmt(Math.round(c.val/1000))}k</td><td class="n">${fmtD(c.rent)}</td><td class="n">$${Math.round(c.medInc/1000)}k</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No counties match — try loosening a slider.</td></tr>')+'</tbody>';
+      $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100)':''}</th><th class="n">PVI</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(c=>`<tr data-c="${c.id}" style="cursor:pointer"><td>${c.name}</td><td class="n" style="color:${c.pvi>0.5?'var(--red)':c.pvi<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(c.pvi)}</td><td class="n">$${fmt(Math.round(c.val/1000))}k</td><td class="n">${fmtD(c.rent)}</td><td class="n">$${Math.round(c.medInc/1000)}k</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No counties match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){showTab('soc');setTimeout(()=>soGo('st','c:'+tr.dataset.c),250)}};
     } else if(lv==='city'){
       const svg=d3.select('#matMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
@@ -1380,6 +1411,257 @@
       rows.map(r=>`<tr${r.active?' style="font-weight:700;background:var(--mid)"':''}><td>${r.rate}%</td><td>$${fmt(r.lo)}${r.hi?' – $'+fmt(r.hi):'+'}</td><td class="n">${r.brTax?'$'+fmt(Math.round(r.brTax)):'–'}</td></tr>`).join('')+'</tbody>';
   }
 
+  /* ==================== 8. POLITICS TAB (STATE/COUNTY PVI, SORTING, CORRELATION SCATTER) ==================== */
+  let POL_READY=false;
+  const polSt={lv:'st',m:'pvi',csort:'swing',smode:'pop',x:'ba',y:'pvi',hl:false};
+  const POL_TRAITS={
+    ba:{l:'Bachelor’s degree or more (25+)',v:(S,Hm,C)=>d3.sum(S.slice(39,45))?(S[43]+S[44])/d3.sum(S.slice(39,45))*100:null,f:v=>v.toFixed(1)+'%',ax:v=>v+'%'},
+    dens:{l:'Population density (people / sq. mi., log)',log:1,v:(S,Hm,C,f)=>H&&H.area&&H.area[f]?(S[0]+S[1])/H.area[f]:null,f:v=>fmt(Math.round(v))+'/sq mi',ax:v=>d3.format('~s')(v)},
+    inc:{l:'Median household income ($)',v:(S)=>S[61],f:fmtD,ax:v=>'$'+Math.round(v/1000)+'k'},
+    val:{l:'Median home value ($)',log:1,v:(S,Hm)=>Hm?Hm[28]:null,f:v=>'$'+fmt(Math.round(v/1000))+'k',ax:v=>'$'+Math.round(v/1000)+'k'},
+    rent:{l:'Median monthly rent ($)',v:(S,Hm)=>Hm?Hm[37]:null,f:fmtD,ax:v=>'$'+fmt(v)},
+    wfh:{l:'Worked from home (%)',v:(S,Hm,C)=>C&&C[0]?C[3]/C[0]*100:null,f:v=>v.toFixed(1)+'%',ax:v=>v+'%'},
+    tr:{l:'Public transit to work (%)',v:(S,Hm,C)=>C&&C[0]?C[2]/C[0]*100:null,f:v=>v.toFixed(1)+'%',ax:v=>v+'%'},
+    nocar:{l:'Households with no car (%)',v:(S,Hm)=>{if(!Hm)return null;const t=d3.sum(Hm.slice(66,70));return t?Hm[66]/t*100:null},f:v=>v.toFixed(1)+'%',ax:v=>v+'%'},
+    age:{l:'Median age (years)',v:(S)=>S[38],f:v=>v.toFixed(1)+' yrs',ax:v=>v+''},
+    wh:{l:'White (non-Hispanic) share (%)',v:(S)=>{const t=d3.sum(S.slice(62,68));return t?S[62]/t*100:null},f:v=>v.toFixed(1)+'%',ax:v=>v+'%'},
+    hi:{l:'Hispanic or Latino share (%)',v:(S)=>{const t=d3.sum(S.slice(62,68));return t?S[64]/t*100:null},f:v=>v.toFixed(1)+'%',ax:v=>v+'%'},
+    own:{l:'Homeownership rate (%)',v:(S,Hm)=>Hm&&(Hm[16]+Hm[17])?Hm[16]/(Hm[16]+Hm[17])*100:null,f:v=>v.toFixed(1)+'%',ax:v=>v+'%'}
+  };
+
+  function loadPolTab(){
+    if(POL_READY){drawPolAll();return}
+    $('polSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
+    Promise.all([
+      loadPolData(),
+      IRS?Promise.resolve(IRS):d3.json('irs.json').then(d=>(IRS=d)),
+      SOC?Promise.resolve(SOC):d3.json('social_cty.json').then(d=>{SOC=d;SOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      HOC?Promise.resolve(HOC):d3.json('home_cty.json').then(d=>{HOC=d;HOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      COC?Promise.resolve(COC):d3.json('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d})
+    ]).then(()=>{
+      POL_READY=true;
+      setupPolTab();
+      drawPolAll();
+    }).catch(err=>{console.error(err);$('polSub').textContent='The politics data couldn’t be loaded.'});
+  }
+
+  function setupPolTab(){
+    if($('polSt').options.length)return;
+    $('polSt').innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+    $('polSt').onchange=e=>{st.s=+e.target.value;save();drawPolAll()};
+    $('polLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;polSt.lv=b.dataset.v;drawPolPvi()};
+    $('polM').onclick=e=>{const b=e.target.closest('button');if(!b)return;polSt.m=b.dataset.v;drawPolPvi()};
+    $('polCSort').onchange=e=>{polSt.csort=e.target.value;drawPolPvi()};
+    $('polSortMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;polSt.smode=b.dataset.v;drawPolSort()};
+    $('polX').innerHTML=Object.entries(POL_TRAITS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
+    $('polX').value=polSt.x;
+    $('polX').onchange=e=>{polSt.x=e.target.value;drawPolScatter()};
+    $('polY').onclick=e=>{const b=e.target.closest('button');if(!b)return;polSt.y=b.dataset.v;drawPolScatter()};
+    $('polHlSt').onchange=e=>{polSt.hl=e.target.checked;drawPolScatter()};
+  }
+
+  function drawPolAll(){
+    if(!POL_READY||$('tabPol').hidden)return;
+    drawPolPvi();drawPolSort();drawPolScatter();
+  }
+
+  function drawPolPvi(){
+    const s=st.s, name=F.states[s], lv=polSt.lv, m=polSt.m;
+    $('polSt').value=s;$('polCSortW').hidden=lv!=='cty';
+    for(const b of $('polLv').children)b.setAttribute('aria-pressed',b.dataset.v===lv);
+    for(const b of $('polM').children)b.setAttribute('aria-pressed',b.dataset.v===m);
+    const sv=POL.s[s], sh=sv[1]-sv[2], evD=sv[5]-sv[4];
+    const rkP=d3.range(51).sort((a,b)=>POL.s[b][0]-POL.s[a][0]);
+    $('polH').textContent=lv==='st'?`Partisan Voting Index (PVI): ${name} (${fmtPvi(sv[0])})`:`County Partisan Voting Index (3,104 counties)`;
+    $('polSub').textContent=`${name}: Cook-style PVI ${fmtPvi(sv[0])} (2024: ${fmtMar(sv[1])}; 2020: ${fmtMar(sv[2])}; shift ${sh>=0?'R+':'D+'}${Math.abs(sh).toFixed(1)} pts). National 2-party R share: ${POL.nat.r20}% (2020) → ${POL.nat.r24}% (2024).`;
+    $('polTiles').innerHTML=[
+      [fmtPvi(sv[0]),`${name} Cook-style PVI`,`exact: ${sv[0]>=0?'R+':'D+'}${Math.abs(sv[0]).toFixed(1)}`],
+      [fmtMar(sv[1]),'2024 Presidential margin',`${fmt(sv[3])} total votes`],
+      [`${sh>=0?'R+':'D+'}${Math.abs(sh).toFixed(1)} pts`,'2020 → 2024 shift',`2020 margin: ${fmtMar(sv[2])}`],
+      [`${sv[4]} → ${sv[5]} EVs`,'2030 projected Electoral Votes',evD===0?'no projected change':`${evD>0?'+':'−'}${Math.abs(evD)} seat${Math.abs(evD)===1?'':'s'} from migration`]
+    ].map(([v,l,mt])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${mt}</span></div>`).join('');
+
+    const valOf=arr=>m==='pvi'?arr[0]:m==='m24'?arr[1]:arr[1]-arr[2];
+    const lim=m==='pvi'?25:m==='m24'?45:12;
+    const fV=v=>m==='pvi'?fmtPvi(v):m==='m24'?fmtMar(v):(v>=0?'R+':'D+')+Math.abs(v).toFixed(1)+' pts';
+    ramp('polRamp',[css('--blue'),css('--mid'),css('--red')],`D+${lim}+`,`R+${lim}+`);
+
+    if(lv==='st'){
+      const pick=i=>{st.s=i;save();drawPolAll()};
+      mapSvg('polMap',i=>pviCol(valOf(POL.s[i]),lim),i=>{const x=POL.s[i], dx=x[1]-x[2];return`<b>${F.states[i]}</b> · <b>PVI ${fmtPvi(x[0])}</b><br>2024: ${fmtMar(x[1])} · 2020: ${fmtMar(x[2])}<br>Shift: ${dx>=0?'R+':'D+'}${Math.abs(dx).toFixed(1)} pts · 2030 EV: ${x[4]}→${x[5]}`},pick);
+      const rows=d3.range(51).sort((a,b)=>valOf(POL.s[b])-valOf(POL.s[a]));
+      $('polTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">PVI</th><th class="n">2024</th><th class="n">Shift</th></tr></thead><tbody>`+
+        rows.map((i,k)=>{const x=POL.s[i], dx=x[1]-x[2];return`<tr data-s="${i}"${i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[i]}</td><td class="n" style="color:${x[0]>0.5?'var(--red)':x[0]<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(x[0])}</td><td class="n">${fmtMar(x[1])}</td><td class="n">${dx>=0?'R+':'D+'}${Math.abs(dx).toFixed(1)}</td></tr>`}).join('')+'</tbody>';
+      $('polTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
+    } else {
+      const svg=d3.select('#polMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+      const sf=SFIPS[s];
+      svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d)
+        .attr('fill',p=>{const i=POL.ix[p.id];return i==null?css('--grid'):pviCol(valOf(POL.c[i]),lim)})
+        .attr('stroke',css('--surface')).attr('stroke-width',.2).style('cursor','pointer')
+        .on('mousemove',(e,p)=>{const i=POL.ix[p.id], x=i!=null?POL.c[i]:null;
+          showTip(e,`<b>${p.name}, ${sAb(p.id)}</b>`+(x?` · <b>PVI ${fmtPvi(x[0])}</b><br>2024: ${fmtMar(x[1])} (${fmt(x[3])} votes)<br>2020: ${fmtMar(x[2])} · Shift: ${x[1]-x[2]>=0?'R+':'D+'}${Math.abs(x[1]-x[2]).toFixed(1)} pts<br><span class="m">Click to open county profile</span>`:'<br><span class="m">No matching 2020–24 county borders</span>'));
+          d3.select(e.currentTarget).attr('stroke',css('--ink')).attr('stroke-width',1.2).raise()})
+        .on('mouseleave',e=>{hideTip();d3.select(e.currentTarget).attr('stroke',css('--surface')).attr('stroke-width',.2)})
+        .on('click',(e,p)=>{showTab('soc');setTimeout(()=>soGo('st','c:'+p.id),200)});
+      svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',p=>p.i===s?css('--ink'):css('--ink')).attr('stroke-width',p=>p.i===s?1.8:.55).attr('stroke-opacity',p=>p.i===s?1:.45).style('pointer-events','none');
+      // Build county rows
+      const pName=Object.fromEntries(H.paths.map(p=>[p.id,`${p.name}, ${sAb(p.id)}`]));
+      let crows=POL.cf.map((f,i)=>({f,nm:pName[f]||f,x:POL.c[i],v:valOf(POL.c[i])}));
+      if(polSt.csort==='st')crows=crows.filter(r=>r.f.startsWith(sf)).sort((a,b)=>b.v-a.v);
+      else if(polSt.csort==='swing')crows=crows.filter(r=>r.x[3]>=10000).sort((a,b)=>Math.abs(a.x[0])-Math.abs(b.x[0])).slice(0,80);
+      else if(polSt.csort==='dem')crows=crows.sort((a,b)=>a.v-b.v).slice(0,80);
+      else crows=crows.sort((a,b)=>b.v-a.v).slice(0,80);
+      $('polTbl').innerHTML=`<thead><tr><th>#</th><th>County</th><th class="n">PVI</th><th class="n">2024</th><th class="n">Shift</th></tr></thead><tbody>`+
+        (crows.length?crows.map((r,k)=>{const dx=r.x[1]-r.x[2];return`<tr data-c="${r.f}" style="cursor:pointer"><td>${k+1}</td><td>${r.nm}</td><td class="n" style="color:${r.x[0]>0.5?'var(--red)':r.x[0]<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(r.x[0])}</td><td class="n">${fmtMar(r.x[1])}</td><td class="n">${dx>=0?'R+':'D+'}${Math.abs(dx).toFixed(1)}</td></tr>`}).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:16px">No county borders for this state.</td></tr>')+'</tbody>';
+      $('polTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){showTab('soc');setTimeout(()=>soGo('st','c:'+tr.dataset.c),200)}};
+    }
+  }
+
+  function drawPolSort(){
+    if(!POL||!F||!IRS)return;
+    const mode=polSt.smode;
+    for(const b of $('polSortMode').children)b.setAttribute('aria-pressed',b.dataset.v===mode);
+    const TIERS=[
+      {k:'sb',l:'Strong Blue (D+10+)',c:'--blue',ok:p=>p<=-9.5},
+      {k:'lb',l:'Lean Blue (D+1–D+9)',c:'--s1',ok:p=>p>-9.5&&p<=-0.5},
+      {k:'sw',l:'Swing (EVEN)',c:'--s7',ok:p=>Math.abs(p)<0.5},
+      {k:'lr',l:'Lean Red (R+1–R+9)',c:'--s2',ok:p=>p>=0.5&&p<9.5},
+      {k:'sr',l:'Strong Red (R+10+)',c:'--red',ok:p=>p>=9.5}
+    ];
+    const stTier=d3.range(51).map(i=>TIERS.findIndex(t=>t.ok(POL.s[i][0])));
+
+    // Summary stats across 2019-2024 (Census moves), 2023-24 (IRS AGI), 2030 EV shift
+    const ys5=F.yl.slice(-5);
+    let redPop=0, bluePop=0;
+    for(const y of ys5)for(const [c,o,e] of F.years[y].f){
+      if(o<51){
+        if(POL.s[c][1]>0)redPop+=e;else bluePop+=e;
+        if(POL.s[o][1]>0)redPop-=e;else bluePop-=e;
+      }
+    }
+    redPop/=ys5.length; bluePop/=ys5.length;
+    const ik=IRS.y.length-1;
+    let redAgi=0, blueAgi=0;
+    for(let i=0;i<51;i++){const net=IRS.s[i].in_agi[ik]-IRS.s[i].out_agi[ik];if(POL.s[i][1]>0)redAgi+=net;else blueAgi+=net}
+    const redEvShift=d3.sum(d3.range(51),i=>POL.s[i][1]>0?(POL.s[i][5]-POL.s[i][4]):0);
+
+    $('polSortTiles').innerHTML=[
+      [`${redPop>=0?'+':'−'}${fmt(Math.round(Math.abs(redPop)))} / yr`,'Net moves into 2024 Red states','2019–24 annual average (Census)'],
+      [`${bluePop>=0?'+':'−'}${fmt(Math.round(Math.abs(bluePop)))} / yr`,'Net moves into 2024 Blue states','2019–24 annual average (Census)'],
+      [fmtB(redAgi),'Net IRS AGI into 2024 Red states',`Blue states: ${fmtB(blueAgi)} (2023–24)`],
+      [`${redEvShift>=0?'+':'−'}${Math.abs(redEvShift)} EVs`,'2030 Electoral College shift to Red states','based on 2020–25 Census population trend']
+    ].map(([v,l,mt])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${mt}</span></div>`).join('');
+
+    const W=Math.max(320,$('polSortChart').clientWidth||900);
+    const svg=d3.select('#polSortChart');svg.selectAll('*').remove();
+
+    if(mode==='ev'){
+      $('polSortLeg').innerHTML=`<span><span class="sw" style="background:${css('--red')}"></span>2024 Red state</span><span><span class="sw" style="background:${css('--blue')}"></span>2024 Blue state</span>`;
+      const ch=d3.range(51).map(i=>({i,n:F.states[i],d:POL.s[i][5]-POL.s[i][4],e24:POL.s[i][4],e30:POL.s[i][5],pvi:POL.s[i][0],m24:POL.s[i][1]})).filter(x=>x.d!==0).sort((a,b)=>b.d-a.d||a.n.localeCompare(b.n));
+      const rh=26, Hh=ch.length*rh+34, lw=130, x=d3.scaleLinear().domain([-5,5]).range([lw,W-50]);
+      svg.attr('viewBox',`0 0 ${W} ${Hh}`);
+      svg.append('line').attr('x1',x(0)).attr('x2',x(0)).attr('y1',6).attr('y2',Hh-22).attr('stroke',css('--ink')).attr('stroke-width',1.2);
+      ch.forEach((r,k)=>{
+        const yy=8+k*rh, col=r.m24>0?css('--red'):css('--blue');
+        svg.append('text').attr('x',lw-8).attr('y',yy+16).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(r.n);
+        svg.append('rect').attr('x',r.d>0?x(0):x(r.d)).attr('y',yy+4).attr('width',Math.abs(x(r.d)-x(0))).attr('height',rh-8).attr('rx',3).attr('fill',col).attr('opacity',.85)
+          .on('mousemove',e=>showTip(e,`<b>${r.n}</b> (PVI ${fmtPvi(r.pvi)})<br>Projected 2030 Electoral Votes: <b>${r.e24} → ${r.e30} (${r.d>0?'+':'−'}${Math.abs(r.d)})</b>`)).on('mouseleave',hideTip);
+        svg.append('text').attr('x',r.d>0?x(r.d)+6:x(r.d)-6).attr('y',yy+16).attr('text-anchor',r.d>0?'start':'end').attr('font-size',12).attr('font-weight',650).attr('fill',col).text(`${r.d>0?'+':'−'}${Math.abs(r.d)} (${r.e30})`);
+      });
+      svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-20})`).call(d3.axisBottom(x).ticks(8).tickFormat(v=>(v>0?'+':'')+v));
+    } else {
+      $('polSortLeg').innerHTML=TIERS.map(t=>`<span><span class="sw" style="background:${css(t.c)}"></span>${t.l}</span>`).join('');
+      const isPop=mode==='pop';
+      const labels=isPop?F.yl:IRS.y;
+      const series=TIERS.map((t,ti)=>({
+        t, d:labels.map((yl,k)=>{
+          let net=0;
+          if(isPop){
+            for(const [c,o,e] of F.years[yl].f){if(o<51){if(stTier[c]===ti)net+=e;if(stTier[o]===ti)net-=e}}
+          } else {
+            for(let i=0;i<51;i++)if(stTier[i]===ti)net+=(IRS.s[i].in_agi[k]-IRS.s[i].out_agi[k])/1e6;
+          }
+          return{k,yl,v:net};
+        })
+      }));
+      const Hh=260, mg={l:62,r:34,t:12,b:28};
+      const x=d3.scaleLinear().domain([0,labels.length-1]).range([mg.l,W-mg.r]);
+      const allV=series.flatMap(s=>s.d.map(q=>q.v));
+      const lim=Math.max(Math.abs(d3.min(allV)),Math.abs(d3.max(allV)))*1.12||1;
+      const y=d3.scaleLinear().domain([-lim,lim]).nice().range([Hh-mg.b,mg.t]);
+      svg.attr('viewBox',`0 0 ${W} ${Hh}`);
+      svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+      svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v=>isPop?(v>0?'+':v<0?'−':'')+d3.format('~s')(Math.abs(v)):(v>0?'+':v<0?'−':'')+'$'+Math.abs(v).toFixed(0)+'B').tickSize(0)).call(g=>g.select('path').remove());
+      const step=Math.max(1,Math.ceil(labels.length/8));
+      svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).tickValues(d3.range(0,labels.length,step)).tickFormat(k=>labels[k]));
+      svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',css('--ink')).attr('stroke-width',1);
+      for(const s of series){
+        svg.append('path').datum(s.d).attr('fill','none').attr('stroke',css(s.t.c)).attr('stroke-width',2.3).attr('d',d3.line().x(d=>x(d.k)).y(d=>y(d.v)));
+      }
+      const cross=svg.append('line').attr('y1',mg.t).attr('y2',Hh-mg.b).attr('stroke',css('--ink')).attr('opacity',0);
+      svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
+        .on('mousemove',e=>{const [px]=d3.pointer(e),k=Math.max(0,Math.min(labels.length-1,Math.round(x.invert(px))));
+          cross.attr('x1',x(k)).attr('x2',x(k)).attr('opacity',.5);
+          showTip(e,`<b>${labels[k]}</b><br>`+series.map(s=>{const v=s.d[k].v;return`<span class="sw" style="background:${css(s.t.c)}"></span>${s.t.l}: <b>${isPop?(v>=0?'+':'−')+fmt(Math.round(Math.abs(v))):fmtB(v*1e6)}</b>`}).join('<br>'))})
+        .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
+    }
+  }
+
+  function drawPolScatter(){
+    if(!POL||!SOC||!HOC||!COC||!H)return;
+    for(const b of $('polY').children)b.setAttribute('aria-pressed',b.dataset.v===polSt.y);
+    $('polHlStL').textContent=`Highlight ${F.states[st.s]}`;
+    const tr=POL_TRAITS[polSt.x]||POL_TRAITS.ba, isShift=polSt.y==='sh', sf=SFIPS[st.s];
+    const pName=Object.fromEntries(H.paths.map(p=>[p.id,`${p.name}, ${sAb(p.id)}`]));
+    const pts=[];
+    for(let i=0;i<POL.cf.length;i++){
+      const f=POL.cf[i], si=SOC.ix[f], hi=HOC.ix[f], ci=COC.ix[f];
+      if(si==null)continue;
+      const S=SOC.s[si], Hm=hi!=null?HOC.s[hi]:null, C=ci!=null?COC.s[ci]:null;
+      const xv=tr.v(S,Hm,C,f), p=POL.c[i], yv=isShift?(p[1]-p[2]):p[0], pop=S[0]+S[1];
+      if(xv==null||!isFinite(xv)||(tr.log&&xv<=0)||!pop)continue;
+      pts.push({f,nm:pName[f]||f,x:xv,xM:tr.log?Math.log10(xv):xv,y:yv,pvi:p[0],m24:p[1],m20:p[2],pop,inSt:f.startsWith(sf)});
+    }
+    // Pearson r (unweighted & pop-weighted)
+    const corr=(arr,wFn)=>{
+      const W=d3.sum(arr,wFn), mx=d3.sum(arr,d=>wFn(d)*d.xM)/W, my=d3.sum(arr,d=>wFn(d)*d.y)/W;
+      const num=d3.sum(arr,d=>wFn(d)*(d.xM-mx)*(d.y-my)), dx=d3.sum(arr,d=>wFn(d)*(d.xM-mx)**2), dy=d3.sum(arr,d=>wFn(d)*(d.y-my)**2);
+      return dx&&dy?num/Math.sqrt(dx*dy):0;
+    };
+    const rUnw=corr(pts,()=>1), rPop=corr(pts,d=>d.pop);
+    $('polCorr').textContent=`r = ${rUnw.toFixed(2)} (pop-weighted r = ${rPop.toFixed(2)})`;
+
+    const W=Math.max(320,$('polSc').clientWidth||900), Hh=390, mg={t:16,r:20,b:40,l:56};
+    const xExt=d3.extent(pts,d=>d.x);
+    const x=tr.log?d3.scaleLog().domain([Math.max(1,xExt[0]),xExt[1]]).nice().range([mg.l,W-mg.r]):d3.scaleLinear().domain([d3.quantile(pts.map(d=>d.x).sort(d3.ascending),.005),d3.quantile(pts.map(d=>d.x).sort(d3.ascending),.995)]).nice().range([mg.l,W-mg.r]);
+    const yLim=isShift?18:45;
+    const y=d3.scaleLinear().domain([-yLim,yLim]).range([Hh-mg.b,mg.t]);
+    const rSc=d3.scaleSqrt().domain([0,1e7]).range([1.5,16]);
+
+    const svg=d3.select('#polSc').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
+    svg.append('g').attr('class','gl').attr('transform',`translate(0,${Hh-mg.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(Hh-mg.t-mg.b)).tickFormat(''));
+    svg.append('g').attr('class','gl').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W-mg.l-mg.r)).tickFormat(''));
+    svg.append('line').attr('x1',mg.l).attr('x2',W-mg.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',css('--ink')).attr('stroke-dasharray','4 3').attr('opacity',.65);
+
+    const hl=polSt.hl;
+    svg.append('g').selectAll('circle').data(pts.slice().sort((a,b)=>(hl?(a.inSt-b.inSt):0)||b.pop-a.pop)).join('circle')
+      .attr('cx',d=>Math.max(mg.l,Math.min(W-mg.r,x(d.x)))).attr('cy',d=>Math.max(mg.t,Math.min(Hh-mg.b,y(d.y))))
+      .attr('r',d=>rSc(d.pop)).attr('fill',d=>pviCol(d.pvi,25))
+      .attr('fill-opacity',d=>hl?(d.inSt?.88:.1):.58)
+      .attr('stroke',d=>hl&&d.inSt?css('--ink'):css('--surface')).attr('stroke-width',d=>hl&&d.inSt?.9:.3).style('cursor','pointer')
+      .on('mousemove',(e,d)=>showTip(e,`<b>${d.nm}</b> · <b>PVI ${fmtPvi(d.pvi)}</b><br>${tr.l}: <b>${tr.f(d.x)}</b><br>2024: ${fmtMar(d.m24)} · Shift: ${d.m24-d.m20>=0?'R+':'D+'}${Math.abs(d.m24-d.m20).toFixed(1)} pts<br>Pop: ${fmt(d.pop)} <span class="m">· Click to inspect</span>`))
+      .on('mouseleave',hideTip)
+      .on('click',(e,d)=>{showTab('soc');setTimeout(()=>soGo('st','c:'+d.f),200)});
+
+    const logTicks=tr.log?(polSt.x==='dens'?[1,10,100,1000,10000,100000]:[100000,200000,400000,800000,1500000]).filter(v=>v>=x.domain()[0]&&v<=x.domain()[1]):null;
+    svg.append('g').attr('class','axis').attr('transform',`translate(0,${Hh-mg.b})`).call(logTicks?d3.axisBottom(x).tickValues(logTicks).tickFormat(tr.ax):d3.axisBottom(x).ticks(6).tickFormat(tr.ax));
+    svg.append('g').attr('class','axis').attr('transform',`translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v=>v===0?'EVEN':(v>0?'R+':'D+')+Math.abs(v)));
+    svg.append('text').attr('x',W-mg.r).attr('y',Hh-6).attr('text-anchor','end').attr('font-size',12).attr('fill',css('--mute')).text(tr.l+' →');
+    svg.append('text').attr('x',mg.l+6).attr('y',mg.t+12).attr('font-size',11.5).attr('fill',css('--red')).text(isShift?'↑ Shifted more Republican (2020→2024)':'↑ More Republican (R+ PVI)');
+    svg.append('text').attr('x',mg.l+6).attr('y',Hh-mg.b-6).attr('font-size',11.5).attr('fill',css('--blue')).text(isShift?'↓ Shifted more Democratic (2020→2024)':'↓ More Democratic (D+ PVI)');
+  }
+
   /* ==================== HOOKS INTO INDEX.HTML ==================== */
   window.onInitReady=function(){
     buildSearchIndex();
@@ -1390,16 +1672,19 @@
   window.onAllDraw=function(){
     if(IRS&&!$('tabPeople').hidden)drawIRS();
     if(HL&&!$('tabHealth').hidden)drawHealth();
+    if(POL_READY&&!$('tabPol').hidden)drawPolAll();
   };
   window.onStateChange=function(s){
     if(IRS&&!$('tabPeople').hidden)drawIRS();
     if(HL&&!$('tabHealth').hidden)drawHealth();
+    if(POL_READY&&!$('tabPol').hidden)drawPolAll();
   };
   window.onTabChange=function(t){
     if(t==='people')loadIRS();
     if(t==='econ')loadEconExtras();
     if(t==='home')loadCommute();
     if(t==='health')loadHealth(false);
+    if(t==='pol')loadPolTab();
     if(t==='cmp')ensureAllDatasets();
   };
   addEventListener('resize',()=>{
@@ -1411,6 +1696,7 @@
       if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
       if(PR&&!$('tabEcon').hidden)drawPrices();
       if(WL&&!$('tabEcon').hidden)drawWealth();
+      if(POL_READY&&!$('tabPol').hidden)drawPolAll();
     },180);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
@@ -1420,6 +1706,7 @@
     if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
     if(PR&&!$('tabEcon').hidden)drawPrices();
     if(WL&&!$('tabEcon').hidden)drawWealth();
+    if(POL_READY&&!$('tabPol').hidden)drawPolAll();
     if(CMP_READY&&!$('tabCmp').hidden)drawMatcher();
   });
 

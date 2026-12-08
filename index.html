@@ -55,8 +55,8 @@ tr[data-s]{cursor:pointer}
 .play{font:inherit;font-size:14px;width:38px;height:36px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
 input[type=range]{accent-color:var(--ink)}
 .pane{display:grid;gap:20px}.pane>*{min-width:0}.ctl>div{min-width:0;max-width:100%}select{max-width:100%}
-.tabs{max-width:1100px;margin:6px auto 0;padding:0 20px;display:flex;flex-wrap:wrap;gap:0 2px;border-bottom:1px solid var(--axis)}
-.tabs button{font:inherit;font-size:14px;border:0;background:none;color:var(--mute);padding:9px 10px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs{max-width:1100px;margin:6px auto 0;padding:0 20px;display:flex;flex-wrap:wrap;gap:0 1px;border-bottom:1px solid var(--axis)}
+.tabs button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--mute);padding:9px 8px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--ink);font-weight:650;border-bottom-color:var(--ink)}
 .tabs button:focus:not(:focus-visible),.seg button:focus:not(:focus-visible),.play:focus:not(:focus-visible),.xg:focus:not(:focus-visible){outline:none}
@@ -107,7 +107,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="qsearch"><span class="qic" aria-hidden="true">⌕</span><input type="search" id="qSearch" placeholder="Jump to any state, county, metro, city, or neighborhood…" autocomplete="off" aria-label="Search states, counties, metros, cities, or neighborhoods"><div class="qdrop" id="qDrop" hidden></div></div>
   <button class="qshare" id="qShare" title="Copy a link to this exact tab and state">Copy shareable link</button>
 </div>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education &amp; income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home &amp; commute</button><button data-t="vice" role="tab">Vices &amp; safety</button><button data-t="health" role="tab">Health</button><button data-t="cmp" role="tab">Compare &amp; find</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education &amp; income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home &amp; commute</button><button data-t="vice" role="tab">Vices &amp; safety</button><button data-t="health" role="tab">Health</button><button data-t="pol" role="tab">Politics</button><button data-t="cmp" role="tab">Compare &amp; find</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -535,6 +535,47 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="note">CDC NCHS Leading Causes of Death by State (age-adjusted death rate per 100,000 standard population, 2017; black ticks show the U.S. rate). Age adjustment removes differences in state age profiles so Florida’s retirees and Utah’s young families can be compared fairly.</p>
 </section>
 </div>
+<div class="pane" id="tabPol" hidden>
+<section class="card" id="polPviCard">
+  <div class="hdr-top">
+    <h2 id="polH">Partisan Voting Index (PVI): states &amp; counties</h2>
+    <a class="cross-link" href="https://zachzc3.github.io/politics/" target="_blank" rel="noopener">Full election maps &amp; Swingometer ↗</a>
+  </div>
+  <p class="sub" id="polSub">Loading 2020 &amp; 2024 election data…</p>
+  <div class="ctl">
+    <div><label>Level</label><div class="seg" id="polLv"><button data-v="st">States (51)</button><button data-v="cty">Counties (3,104)</button></div></div>
+    <div><label>Measure</label><div class="seg" id="polM"><button data-v="pvi">Cook-style PVI</button><button data-v="m24">2024 margin</button><button data-v="sh">2020 → 2024 shift</button></div></div>
+    <div><label for="polSt">State</label><select id="polSt"></select></div>
+    <div id="polCSortW" hidden><label for="polCSort">County table</label><select id="polCSort"><option value="swing">Closest to EVEN (purple)</option><option value="st">Only selected state</option><option value="dem">Most Democratic</option><option value="rep">Most Republican</option></select></div>
+  </div>
+  <div class="tiles" id="polTiles" style="margin-bottom:14px"></div>
+  <div class="two"><div><svg id="polMap"></svg><div class="ramp" id="polRamp"></div></div><div style="max-height:500px;overflow:auto"><table id="polTbl"></table></div></div>
+  <p class="note" id="polNote">Cook-style PVI measures how many percentage points more Republican (R+) or Democratic (D+) a place voted than the U.S. average across the 2020 (25% weight) and 2024 (75% weight) two-party presidential vote; places within 0.5 points of the nation are EVEN. County map covers 3,104 counties with consistent 2020–2024 borders (Alaska reports by legislative district; Connecticut switched from counties to planning regions after 2020 — both have full statewide PVIs).</p>
+</section>
+<section class="card" id="polSortCard">
+  <h2>Are Americans politically sorting? Red vs. Blue migration &amp; 2030 electoral power</h2>
+  <p class="sub" id="polSortSub">How people (Census, 2005–2024), Adjusted Gross Income (IRS, 2011–2024), and projected 2030 Electoral College votes are shifting between Red, Swing, and Blue states.</p>
+  <div class="ctl">
+    <div><label>Show</label><div class="seg" id="polSortMode"><button data-v="pop">Net people moving (2005–2024)</button><button data-v="agi">Net IRS income moving (2011–2024)</button><button data-v="ev">2030 Electoral College shift</button></div></div>
+  </div>
+  <div class="tiles" id="polSortTiles" style="margin-bottom:14px"></div>
+  <div class="legend" id="polSortLeg"></div>
+  <svg id="polSortChart"></svg>
+  <p class="note" id="polSortNote">States are grouped by Cook-style PVI: Strong Blue (D+10+), Lean Blue (D+1 to D+9), Swing (EVEN), Lean Red (R+1 to R+9), Strong Red (R+10+). 2030 Electoral College projection applies the constitutional Huntington–Hill method to 2020–2025 Census/BEA state population trends extrapolated to 2030.</p>
+</section>
+<section class="card" id="polScCard">
+  <h2>What predicts how a county votes? (3,104 counties)</h2>
+  <p class="sub" id="polScSub">Plot county Partisan Voting Index (PVI) or 2020 → 2024 shift against any demographic, economic, housing, or commuting trait in this atlas.</p>
+  <div class="ctl">
+    <div><label for="polX">Horizontal axis (trait)</label><select id="polX"></select></div>
+    <div><label>Vertical axis</label><div class="seg" id="polY"><button data-v="pvi">County PVI</button><button data-v="sh">2020 → 2024 shift</button></div></div>
+    <div><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="polHlSt"><span id="polHlStL">Highlight state</span></label></div>
+    <div style="margin-left:auto"><span class="mbadge" id="polCorr">Correlation…</span></div>
+  </div>
+  <svg id="polSc"></svg>
+  <p class="note" id="polScNote">Each circle is a U.S. county sized by population and colored by its Cook-style PVI (blue = D+, red = R+). Click any county to inspect its full profile.</p>
+</section>
+</div>
 <div class="pane" id="tabCmp" hidden>
 <section class="card" id="cmpCard">
   <h2>Head-to-head comparison</h2>
@@ -558,6 +599,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl">
     <div><label>Search level</label><div class="seg" id="matLv" style="flex-wrap:wrap"><button data-v="st">States (51)</button><button data-v="cty">Counties (3,140)</button><button data-v="city">Cities (2,840)</button><button data-v="nb">Neighborhoods (2,044)</button></div></div>
     <div id="matCityW" hidden><label for="matCity">City</label><select id="matCity"></select></div>
+    <div id="matPviW"><label for="matPvi">Political lean (PVI)</label><select id="matPvi"><option value="all">Any political lean</option><option value="sd">Strong Blue (D+10+)</option><option value="ld">Lean Blue (D+2 to D+9)</option><option value="sw">Purple / Swing (D+2 to R+2)</option><option value="lr">Lean Red (R+2 to R+9)</option><option value="sr">Strong Red (R+10+)</option></select></div>
     <div><label>&nbsp;</label><button class="qshare" id="matReset">Reset filters</button></div>
     <div style="margin-left:auto"><span class="mbadge" id="matCount">Loading…</span></div>
   </div>
@@ -917,9 +959,9 @@ function eVal(A,m,y,si){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='rpp'?v.toFixed(1):m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home',vice:'#vices',health:'#health',cmp:'#compare'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home',vice:'#vices',health:'#health',pol:'#politics',cmp:'#compare'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
 let curTab='people';
-function showTab(t){const was=$('tabPeople').hidden;curTab=t;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';$('tabHome').hidden=t!=='home';$('tabVice').hidden=t!=='vice';$('tabHealth').hidden=t!=='health';$('tabCmp').hidden=t!=='cmp';if(t==='vice')loadVice();if(t==='soc'||t==='fam'||t==='home')$({soc:'soPickH',fam:'faPickH',home:'hoPickH'}[t]).append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();if(t==='home')loadHome();
+function showTab(t){const was=$('tabPeople').hidden;curTab=t;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';$('tabHome').hidden=t!=='home';$('tabVice').hidden=t!=='vice';$('tabHealth').hidden=t!=='health';$('tabPol').hidden=t!=='pol';$('tabCmp').hidden=t!=='cmp';if(t==='vice')loadVice();if(t==='soc'||t==='fam'||t==='home')$({soc:'soPickH',fam:'faPickH',home:'hoPickH'}[t]).append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();if(t==='home')loadHome();
   syncUrl(t);
   if(t!=='people'&&nTimer)stopNPlay();
   if(t==='demo'){if(!DG)d3.json('demog.json').then(d=>{DG=d;setupDemo();drawDemo()}).catch(()=>{$('dRSub').textContent='The demographic data couldn’t be loaded.'});else drawDemo()}else stopDPlay();
@@ -1916,6 +1958,6 @@ function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.
   mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{viPick(i)});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
   $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 </script>
-<script src="extras.js?v=7"></script>
+<script src="extras.js?v=9"></script>
 </body>
 </html>
