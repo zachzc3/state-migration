@@ -8,6 +8,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   **Region** or by **State**: in State mode the seven states with the largest average share over all the years get their
   own band and color (grouped by region), the rest are "Other states", and the table shows the same columns. Hover for
   every band's share in a year; tap a state on the map, or a state's band, to switch the chart to it.
+- **Ranking the states: newcomers, stayers and leavers:** from the same birthplace counts, every state ranked (map and
+  table) by transplants (residents born in another state), homegrown residents, how many of the people born there still
+  live there (keeps its people, or loses them), net draw (residents born in other states for every native living in another
+  state) and residents born abroad, for any year, with the change since any earlier year. Click a state to chart it above.
 - **Where Americans lived, census by census:** a map from 1790 to 2020, plus the 2024 estimates, with a play button. It shades every county by
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.

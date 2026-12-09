@@ -117,6 +117,15 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div id="bBody"></div>
 </section>
 
+<section class="card" id="rkCard">
+  <h2>Ranking the states: newcomers, stayers and leavers</h2>
+  <p class="sub" id="rkSub">Loading…</p>
+  <div class="ctl"><div><label>Rank by</label><div class="seg" id="rkBy" style="flex-wrap:wrap"><button data-v="tp">Transplants</button><button data-v="hg">Homegrown</button><button data-v="kp">Keeps its people</button><button data-v="ls">Loses its people</button><button data-v="nd">Net draw</button><button data-v="ab">Born abroad</button></div></div>
+    <div><label for="rkY">Year</label><select id="rkY"></select></div><div><label for="rkC">Change since</label><select id="rkC"></select></div></div>
+  <div class="two"><div><svg id="rkMap"></svg><div class="ramp" id="rkRamp"></div></div><div style="max-height:560px;overflow:auto" id="rkTblW"><table id="rkTbl"></table></div></div>
+  <p class="note">Same birthplace data as the chart above (IPUMS USA census samples through 2000, American Community Survey 1-year estimates after; sampling error matters most for small states). Transplants: residents born in another state. Homegrown: residents born in the state. Keeps its people: of everyone born in the state and living anywhere in the U.S., the share still living there; loses its people is the rest. Net draw: residents born in other states for every person born in the state who lives in another one. Born abroad includes Puerto Rico and the other territories. Click a state to see its own chart above.</p>
+</section>
+
 <section class="card" id="hCard">
   <h2>Where Americans lived, census by census</h2>
   <p class="sub" id="hSub">Loading…</p>
@@ -695,7 +704,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   st.a=localStorage.wacA&&F.yl.includes(localStorage.wacA)?localStorage.wacA:F.yl[F.yl.length-5];st.b=localStorage.wacB&&F.yl.includes(localStorage.wacB)?localStorage.wacB:F.yl[F.yl.length-1];
   for(const s of ['bSt','mSt'])$(s).innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
   for(const s of ['mA','mB'])$(s).innerHTML=F.yl.map(y=>`<option>${y}</option>`).join('');
-  $('bSt').onchange=e=>{st.s=+e.target.value;save();all()};$('mSt').onchange=$('bSt').onchange;
+  $('bSt').onchange=e=>{st.s=+e.target.value;save();all()};$('rkBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;rk.by=localStorage.wacRkB=b.dataset.v;drawRank()};$('rkY').onchange=e=>{rk.y=localStorage.wacRkY=e.target.value;drawRank()};$('rkC').onchange=e=>{rk.c=localStorage.wacRkC=e.target.value;drawRank()};$('mSt').onchange=$('bSt').onchange;
   $('mA').onchange=e=>{stopNPlay();st.a=e.target.value;if(st.a>st.b)st.b=st.a;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('mB').onchange=e=>{stopNPlay();st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
@@ -709,7 +718,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawRank();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -828,6 +837,29 @@ const regOf=i=>Object.keys(REG).find(r=>REG[r].includes(ABBR[i]));
 const RCOL={West:'--s2',South:'--s3',Midwest:'--s1',Northeast:'--s4',ab:'--s7'};   // region colors (all bordering pairs pass the CVD checks)
 const SCOL=['--s1','--s2','--s3','--s4','--s5','--s6','--s8'];   // state bands, in band order; --s7 stays with "abroad"
 const NTOP=SCOL.length;
+const rk={by:localStorage.wacRkB||'tp',y:localStorage.wacRkY||null,c:localStorage.wacRkC||'2000'};
+const RKM={tp:['Transplants','share of residents born in another state',1],hg:['Homegrown','share of residents born in the state',1],kp:['Keeps its people','share of people born in the state who still live there',1],
+  ls:['Loses its people','share of people born in the state who live in another state',1],nd:['Net draw','residents born in other states for every native living in another state',0],ab:['Born abroad','share of residents born abroad or in a territory',1]};
+function rkStats(y){const n=51,res=new Float64Array(n),home=new Float64Array(n),oth=new Float64Array(n),ab=new Float64Array(n),nat=new Float64Array(n);
+  for(const[r,b,v]of B.years[y]){if(r>50)continue;res[r]+=v;if(b===r)home[r]+=v;else if(b<51)oth[r]+=v;else ab[r]+=v;if(b<51)nat[b]+=v}
+  return d3.range(n).map(i=>{const left=nat[i]-home[i];return res[i]&&nat[i]?{tp:oth[i]/res[i],hg:home[i]/res[i],kp:home[i]/nat[i],ls:left/nat[i],nd:left?oth[i]/left:null,ab:ab[i]/res[i]}:null})}
+function drawRank(){if(!B||!$('rkTbl'))return;const yl=Object.keys(B.years).sort();if(!rk.y||!B.years[rk.y])rk.y=yl[yl.length-1];if(rk.c!=='none'&&!B.years[rk.c])rk.c='none';
+  $('rkY').innerHTML=yl.slice().reverse().map(y=>`<option>${y}</option>`).join('');$('rkY').value=rk.y;
+  $('rkC').innerHTML='<option value="none">No comparison</option>'+yl.filter(y=>y<rk.y).reverse().map(y=>`<option>${y}</option>`).join('');$('rkC').value=rk.c;if($('rkC').value!==rk.c){rk.c='none';$('rkC').value='none'}
+  for(const b of $('rkBy').children)b.setAttribute('aria-pressed',b.dataset.v===rk.by);
+  const k=rk.by,[lab,desc,isP]=RKM[k],S=rkStats(rk.y),C=rk.c!=='none'?rkStats(rk.c):null,v=i=>S[i]&&S[i][k],cv=i=>C&&C[i]?C[i][k]:null;
+  const ord=d3.range(51).filter(i=>v(i)!=null).sort((a,b)=>v(b)-v(a)),f=x=>x==null?'–':isP?p1(x):x.toFixed(2),
+    dfm=(a,b)=>a==null||b==null?'':isP?`${a>=b?'+':'−'}${Math.abs(100*(a-b)).toFixed(1)} pts`:`${a>=b?'+':'−'}${Math.abs(a-b).toFixed(2)}`;
+  const ext=d3.extent(ord,v),col=k==='nd'?d3.scaleDiverging(d3.interpolateRdBu).domain([Math.log(ext[0]),0,Math.log(ext[1])]):d3.scaleSequential(d3.interpolateBlues).domain([ext[0]-(ext[1]-ext[0])*.15,ext[1]]),cf=x=>k==='nd'?col(Math.log(x)):col(x);
+  const rank=Object.fromEntries(ord.map((i,j)=>[i,j+1])),me=st.s,nm=F.states;
+  mapSvg('rkMap',i=>v(i)!=null?cf(v(i)):css('--grid'),i=>`<b>${nm[i]}</b> · #${rank[i]} of ${ord.length}<br>${lab}: ${f(v(i))}${C?`<br><span class="m">${rk.c}: ${f(cv(i))} (${dfm(v(i),cv(i))})</span>`:''}`,i=>{st.s=i;save();all()});
+  $('rkRamp').innerHTML=k==='nd'?`<span>${ext[0].toFixed(2)}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(Math.log(ext[0])*(1-q)+Math.log(ext[1])*q)).join(',')})"></i><span>${ext[1].toFixed(2)}</span><span class="m">· below 1: more natives left than newcomers came</span>`
+    :`<span>${p1(ext[0])}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(ext[0]+(ext[1]-ext[0])*q)).join(',')})"></i><span>${p1(ext[1])}</span>`;
+  $('rkTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">${lab}</th>${C?`<th class="n">${rk.c}</th><th class="n">Change</th>`:''}</tr></thead><tbody>${ord.map((i,j)=>`<tr data-s="${i}" style="cursor:pointer${i===me?';font-weight:700;background:var(--mid)':''}"><td class="n">${j+1}</td><td>${nm[i]}</td><td class="n">${f(v(i))}</td>${C?`<td class="n">${f(cv(i))}</td><td class="n" style="color:var(--mute)">${dfm(v(i),cv(i))}</td>`:''}</tr>`).join('')}</tbody>`;
+  $('rkTbl').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r){st.s=+r.dataset.s;save();all()}};
+  const row=$('rkTbl').querySelector(`tr[data-s="${me}"]`),W=$('rkTblW');if(row&&W)W.scrollTop=row.offsetTop-W.clientHeight/2;
+  const top=ord.slice(0,3).map(i=>`${nm[i]} (${f(v(i))})`).join(', '),bot=ord.slice(-3).reverse().map(i=>`${nm[i]} (${f(v(i))})`).join(', ');
+  $('rkSub').textContent=`${lab}, ${rk.y}: the ${desc}. Highest: ${top}. Lowest: ${bot}. ${nm[me]} ranks #${rank[me]} of ${ord.length}${v(me)!=null?` (${f(v(me))})`:''}.`}
 function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
   if(!B){$('bSub').textContent='';$('bBody').innerHTML=`<div class="empty">Birthplace data is on its way: every state’s residents by state of birth, 1900–2024.</div>`;return}
   const yl=Object.keys(B.years).sort(),RK=['West','South','Midwest','Northeast'];
