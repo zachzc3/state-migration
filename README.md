@@ -68,8 +68,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 - **Universal quick search & shareable URLs:** jump directly to any state, county, metro area, city, or neighborhood from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
 
 - **Labor** (eleventh tab, `#labor`; old `#rush` links still work), all 100 metro areas: one modelled weekday of each
-  metro's commuters on a dark OpenStreetMap street map. Blue terraces show commuters at home, gold at work, and short
-  streaks people on the way (gold to work, blue heading home, can be hidden); a clock, a play button and a time slider run
+  metro's commuters on a dark OpenStreetMap street map. Blue terraces show commuters at home and gold at work; a bus in the corner
+  fills with everyone on the way, up to the day's busiest moment (gold heading to work, blue heading home); a clock, a play button and a time slider run
   the day, and tiles give the morning and evening peaks, when work overtakes home, and the busiest spot. Below the map,
   *Who works here*: jobs by industry against all 100 metros, the 8 biggest job sites (numbered on the map; click to zoom),
   and the big organizations headquartered in the area.
@@ -80,8 +80,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   primary jobs (JT01), by 2-digit NAICS sector, summed over the metro's counties and by block group for job sites (federal
   statistics never name employers; head-office blocks as below are left out of the sites). Organizations: Wikidata (CC0)
   businesses, universities and hospitals with a current headquarters in the metro's counties, not dissolved, subsidiaries of
-  a listed parent dropped; employee counts are company-wide and only as current as Wikidata (e.g. it still places Boeing in
-  Chicago). Basemap tiles: © OpenStreetMap contributors.
+  a listed parent dropped; employee counts are company-wide and only as current as Wikidata (the build script corrects headquarters moves
+  Wikidata has missed: Boeing, Chicago to Arlington, Virginia, 2022). Basemap tiles: © OpenStreetMap contributors.
 - Labor, the workday map (`rush/<metro>.json`, built by `scripts/build_rushhour.py <LODES folder> <ACS folder>
   cb_2020_us_bg_500k.zip history.json dots areas rush [metro index ...]`, all 100 by default, about 15 minutes): Census Bureau LEHD Origin-Destination
   Employment Statistics (LODES 8) 2024 (Michigan: 2021, its newest year), primary jobs, home and work block summed to block groups; American Community
@@ -89,7 +89,7 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   time), by home tract. Time at work is an assumption (4–12 hour shifts, about 8 on average); the way home takes as long
   as the way there; trips over 100 km are left out. Workplace blocks with 10,000+ jobs that are 90%+ school or government
   jobs (LODES workplace files) are treated as head offices, and those workers are placed in their home block group.
-  The curves are stored in low-rank form (6 components, about 1% error) and the lights are 6,000 sampled trips.
+  The curves are stored in low-rank form (6 components, about 1% error) and 6,000 sampled trips (no longer drawn).
 
 - Moves: U.S. Census Bureau, [State-to-State Migration Flows](https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html),
   ACS 1-year estimates 2005–2024 (no 2020 release). Public domain. A mover lived in a different state a year earlier.

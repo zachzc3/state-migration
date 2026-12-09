@@ -614,17 +614,17 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub" id="rhSub">Loading…</p>
   <div class="ctl"><div><label for="rhM">Metro area</label><select id="rhM"></select></div>
     <div><label>Play</label><div style="display:flex;gap:6px"><button class="play" id="rhPlay" aria-label="Play">▶</button><div class="seg" id="rhSpd"><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div></div></div>
-    <div><label>Trips</label><label style="display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px"><input type="checkbox" id="rhTrips" checked> Show</label></div>
     <div style="flex:1;min-width:220px"><label for="rhT">Time of day</label><input type="range" id="rhT" min="0" max="1435" step="5" style="width:100%"></div>
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="rhIn" aria-label="Zoom in">+</button><button class="play" id="rhOut" aria-label="Zoom out">−</button><button class="play" id="rhReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
   <div id="rhWrap" style="position:relative;border-radius:10px;overflow:hidden;background:#0a0f1a">
     <canvas id="rhCan" style="display:block;width:100%;height:min(680px,78vh);touch-action:none;cursor:grab"></canvas>
     <div id="rhHud" style="position:absolute;left:0;right:0;top:0;padding:14px 18px 0;color:#fff;pointer-events:none;font-variant-numeric:tabular-nums"></div>
     <div style="position:absolute;right:0;bottom:0;font-size:11px;padding:1px 6px;background:rgba(10,15,26,.8);color:#9fb0c8">© <a style="color:#c9d3e3" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+    <div id="rhBus" style="position:absolute;right:14px;bottom:26px;width:min(230px,42%);color:#fff;pointer-events:none;font-variant-numeric:tabular-nums"></div>
     <div id="rhLeg" style="position:absolute;left:10px;bottom:8px;background:rgba(10,15,26,.8);padding:4px 8px;border-radius:6px;color:#c9d3e3;font-size:12px;pointer-events:none"></div>
   </div>
   <div class="tiles" id="rhStats" style="margin-top:14px"></div>
-  <p class="note">The height shows how many commuters are in a place: each plate stands for <span id="rhUnit">900</span> commuters per km² (fewer in smaller metros), up to 11 plates; above that each plate means about 40% more, so the busiest downtown blocks fit. Blue: commuters at home. Gold: at work. Short streaks: commuters on the way (gold toward work, blue toward home), each about <span id="rhPer"></span> people, drawn straight from home to work rather than along real roads. Numbered rings: the biggest job sites, listed below. Scroll with Ctrl (or ⌘) held, or pinch, to zoom; drag to move; hover for the numbers.</p>
+  <p class="note">The height shows how many commuters are in a place: each plate stands for <span id="rhUnit">900</span> commuters per km² (fewer in smaller metros), up to 11 plates; above that each plate means about 40% more, so the busiest downtown blocks fit. Blue: commuters at home. Gold: at work. The bus: everyone on the way at that moment, filled up to the busiest moment of the day (gold: heading to work, blue: heading home). Numbered rings: the biggest job sites, listed below. Scroll with Ctrl (or ⌘) held, or pinch, to zoom; drag to move; hover for the numbers.</p>
   <p class="note">How it is made: the home and workplace of every primary job come from the Census Bureau’s LEHD Origin-Destination Employment Statistics (LODES 8) for 2024, by census block, summed to block groups. People who work from home are left out, tract by tract, using the American Community Survey 2020–2024 (table B08301). When people leave home and how long the trip takes follow the same survey for each home census tract (B08302, B08303), treated as independent. Time at the workplace is an assumption: shifts of 4 to 12 hours, about 8 on average (the Bureau of Labor Statistics’ American Time Use Survey files couldn’t be downloaded). The way home takes as long as the way there. Trips over 100 km are left out. Workplaces reporting 10,000+ jobs that are nearly all school or government jobs are treated as head offices reporting for staff who work all over, and those workers are placed near their homes (<span id="rhAdm"></span>). Outlines: Census Bureau 2020 cartographic boundaries. It shows a modelled typical weekday, not counted people.</p>
 </section>
 <section class="card" id="laCard" style="margin-top:16px">
@@ -1991,7 +1991,7 @@ let RHM=null,RH=null,rhT=d3.zoomIdentity,rhZ=null,rhRAF=0,rhLast=0;const rh={m:+
 const rhTH=u=>[...d3.range(1,12).map(i=>i*u),...d3.range(1,14).map(i=>Math.round(11*u*Math.pow(1.4,i)))];
 const rhClock=t=>{t=((Math.round(t)%1440)+1440)%1440;const h=Math.floor(t/60),m=t%60;return[`${(h+11)%12+1}:${String(m).padStart(2,'0')}`,h<12?'AM':'PM']};
 function loadRush(){if(RH&&RH.m===rh.m){rhSize();rhDraw();return}$('rhSub').textContent='Loading…';
-  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;rh.site=-1;rhB=null;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw();(EMP?Promise.resolve():d3.json('employers.json?v=1').catch(()=>null).then(x=>{if(!x)return;EMP=x;const S=d3.range(20).map(i=>d3.sum(Object.keys(x).filter(k=>k!=='ind'),k=>x[k].ind[i]));EMP.all=S.map(v=>v/d3.sum(S))})).then(()=>{drawLabor();rhDraw()})})
+  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;RH.peakWay=null;rh.site=-1;rhB=null;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw();(EMP?Promise.resolve():d3.json('employers.json?v=1').catch(()=>null).then(x=>{if(!x)return;EMP=x;const S=d3.range(20).map(i=>d3.sum(Object.keys(x).filter(k=>k!=='ind'),k=>x[k].ind[i]));EMP.all=S.map(v=>v/d3.sum(S))})).then(()=>{drawLabor();rhDraw()})})
     .catch(()=>{$('rhSub').textContent='The commuter data couldn’t be loaded.'})}
 function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.ceil(d.w/cell)+1,gh=Math.ceil(d.h/cell)+1;
   const ring=a=>{const p=new Path2D();let x=a[0],y=a[1];p.moveTo(x,y);for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(x,y)}p.closePath();return p};
@@ -2000,7 +2000,7 @@ function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.cei
   const hc=Float32Array.from(c.hc.flat()),wc=Float32Array.from(c.wc.flat()),tr=Int32Array.from(c.trips);
   return{...c,d,K,np,cell,gw,gh,land,cty,ci,hc,wc,tr,Gh:new Float64Array(gw*gh),Gw:new Float64Array(gw*gh),tmp:new Float64Array(gw*gh),nT:c.hB[0].length}}
 function rhSetup(){$('rhM').innerHTML=[...RHM].sort((a,b)=>a[1].localeCompare(b[1])).map(([i,n,c])=>`<option value="${i}">${n.split(', ')[0].split('-')[0]}, ${n.split(', ')[1]} (${(c/1e6).toFixed(c<1e6?2:1)} M)</option>`).join('');$('rhM').value=rh.m;$('rhM').onchange=e=>{rh.m=+e.target.value;localStorage.wacRM=rh.m;rh.play=false;$('rhPlay').textContent='▶';loadRush()};
-  $('rhTrips').onchange=()=>rhDraw();$('rhT').value=rh.t;$('rhT').oninput=e=>{rh.t=+e.target.value;localStorage.wacRT=rh.t;rhDraw()};
+  $('rhT').value=rh.t;$('rhT').oninput=e=>{rh.t=+e.target.value;localStorage.wacRT=rh.t;rhDraw()};
   $('rhPlay').onclick=()=>{rh.play=!rh.play;$('rhPlay').textContent=rh.play?'❚❚':'▶';$('rhPlay').setAttribute('aria-label',rh.play?'Pause':'Play');rhLast=0;if(rh.play)requestAnimationFrame(rhTick)};
   for(const b of $('rhSpd').children){b.setAttribute('aria-pressed',+b.dataset.v===rh.spd);b.onclick=()=>{rh.spd=+b.dataset.v;localStorage.wacRS=rh.spd;for(const x of $('rhSpd').children)x.setAttribute('aria-pressed',x===b)}}
   if(rhZ)return;const can=d3.select('#rhCan');
@@ -2031,14 +2031,6 @@ function rhDraw(){if(!RH||$('tabRush').hidden)return;const c=$('rhCan'),ctx=c.ge
   const layer=(G,c0,c1)=>{const L=cont(G);L.forEach((g,j)=>{if(!g.coordinates.length)return;ctx.save();ctx.translate(-cs*.5,-cs*.5-j*lift);ctx.beginPath();geo(g);
     ctx.fillStyle=d3.interpolateRgb(c0,c1)(Math.min(1,j/14));ctx.globalAlpha=j?.8:.35;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=.8*dpr;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();ctx.restore()})};
   layer(RH.Gh,'#1d4a96','#7ab4ff');layer(RH.Gw,'#9a6512','#ffd98a');
-  // trips: short streaks, gold toward work, blue toward home
-  if($('rhTrips').checked){const tr=RH.tr,r=Math.max(1,dpr*Math.min(2,.7+.35*Math.sqrt(k))),ease=p=>p*p*(3-2*p);ctx.lineCap='round';ctx.lineWidth=r;
-  for(let q=0;q<tr.length;q+=7){const dep=tr[q+4],tt=Math.max(1,tr[q+5]),wd=tr[q+6];let p=-1,back=false;
-    for(const s of[t,t+1440,t-1440]){const u=s-dep;if(u>=0&&u<tt){p=u/tt;break}const v=u-tt-wd;if(v>=0&&v<tt){p=1-v/tt;back=true;break}}
-    if(p<0)continue;const hx=tr[q],hy=tr[q+1],dx=tr[q+2]-hx,dy=tr[q+3]-hy,e=ease(p);
-    const x=(hx+dx*e)*sc+tx,y=(hy+dy*e)*sc+ty;if(x<0||y<0||x>W||y>Hc)continue;const L=Math.hypot(dx,dy)*sc||1,f=Math.min(L*.12,9*dpr)/L*(back?-1:1);
-    ctx.strokeStyle=back?'rgba(120,175,255,.6)':'rgba(255,200,110,.6)';ctx.beginPath();ctx.moveTo(x-dx*sc*f,y-dy*sc*f);ctx.lineTo(x,y);ctx.stroke();
-    ctx.fillStyle=back?'#d6e6ff':'#fff1d6';ctx.fillRect(x-r*.6,y-r*.6,r*1.2,r*1.2)}}
   // place names
   ctx.font=`700 ${Math.round(11*dpr)}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[];
   const LB=[...RH.d.pl.slice(0,6+Math.round(k*1.5)),...(k>=4?RH.nb.map(([n,x,y])=>[n,0,x,y]):[])];let nl=0;
@@ -2054,7 +2046,15 @@ function rhHud(){const T=rhTot(rh.t),[c,ap]=rhClock(rh.t),N=RH.commuters,city=RH
   $('rhHud').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:.5px;line-height:1">${city.toUpperCase()}</div><div style="font-size:12px;font-weight:600;letter-spacing:.6px;margin-top:4px;opacity:.9">WHERE ${(N/1e6).toFixed(1)} MILLION COMMUTERS ARE</div></div>
   <div style="font-size:clamp(24px,4.5vw,38px);font-weight:800;line-height:1">${c}<span style="font-size:14px;margin-left:4px">${ap}</span></div></div>
   <div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:10px;max-width:520px"><i style="flex:${T.home};background:#4d8ef0"></i><i style="flex:${T.way};background:#f4f7fb"></i><i style="flex:${T.work};background:#f0b43c"></i></div>
-  <div style="display:flex;justify-content:space-between;gap:8px;max-width:520px;font-size:12px;margin-top:4px;white-space:nowrap"><span><b>${M(T.home)}</b> home</span><span><b>${M(T.way)}</b> on the way</span><span><b>${M(T.work)}</b> at work</span></div>`}
+  <div style="display:flex;justify-content:space-between;gap:8px;max-width:520px;font-size:12px;margin-top:4px;white-space:nowrap"><span><b>${M(T.home)}</b> home</span><span><b>${M(T.way)}</b> on the way</span><span><b>${M(T.work)}</b> at work</span></div>`;rhBus()}
+function rhBus(){const T=RH.tot,n=RH.nT,f=((rh.t/RH.step)%n+n)%n,i=Math.floor(f),j=(i+1)%n,a=f-i,g=r=>r[i]*(1-a)+r[j]*a,out=g(T[0]),back=g(T[2]);
+  if(RH.peakWay==null)RH.peakWay=d3.max(d3.range(n),k=>T[0][k]+T[2][k]);const S=10,full=Math.min(1,(out+back)/RH.peakWay),so=full*S*out/Math.max(1,out+back),sb=full*S;
+  const win=d3.range(S).map(k=>{const x=14+k*19.5,w=16,fo=Math.max(0,Math.min(1,so-k)),fb=Math.max(0,Math.min(1,sb-k))-fo;
+    return`<rect x="${x}" y="12" width="${w}" height="20" rx="3" fill="#24324a"/>${fo>0?`<rect x="${x}" y="12" width="${w*fo}" height="20" rx="3" fill="#f0b43c"/>`:''}${fb>0?`<rect x="${x+w*fo}" y="12" width="${w*fb}" height="20" rx="${fo>0?0:3}" fill="#6fa6ff"/>`:''}`}).join('');
+  const M=v=>v>=1e6?(v/1e6).toFixed(2)+' M':fmt(Math.round(v/1e3)*1e3);
+  $('rhBus').innerHTML=`<div style="font-size:11px;font-weight:700;letter-spacing:.8px;opacity:.85">ON THE MOVE</div><div style="font-size:20px;font-weight:800;line-height:1.1">${M(out+back)}<span style="font-size:12px;font-weight:600;opacity:.8"> · ${Math.round(full*100)}% of peak</span></div>
+  <svg viewBox="0 0 220 62" style="width:100%;display:block;margin-top:4px"><rect x="4" y="4" width="212" height="44" rx="10" fill="#e8eef8"/><rect x="4" y="40" width="212" height="8" fill="#b9c6da"/><rect x="206" y="12" width="7" height="22" rx="2" fill="#9fb0c8"/>${win}<circle cx="44" cy="50" r="9" fill="#0a0f1a" stroke="#e8eef8" stroke-width="3"/><circle cx="176" cy="50" r="9" fill="#0a0f1a" stroke="#e8eef8" stroke-width="3"/></svg>
+  <div style="font-size:11.5px;display:flex;gap:10px;opacity:.9"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#f0b43c;margin-right:4px"></i>to work ${M(out)}</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#6fa6ff;margin-right:4px"></i>heading home ${M(back)}</span></div>`}
 function rhStats(){const T=RH.tot,n=RH.nT,st=RH.step,N=RH.commuters,way=d3.range(n).map(i=>T[0][i]+T[2][i]),home=d3.range(n).map(i=>N-way[i]-T[1][i]),tm=i=>rhClock(i*st).join(' ');
   const am=d3.maxIndex(way.slice(0,n/2)),pm=n/2+d3.maxIndex(way.slice(n/2)),x1=d3.range(n/4,n/2).find(i=>T[1][i]>home[i]),x2=d3.range(n/2,n).find(i=>home[i]>T[1][i]),noon=Math.round(720/st);
   rhGrid(780);const j=d3.maxIndex(RH.Gw),gx=j%RH.gw,gy=Math.floor(j/RH.gw),px=(gx+.5)*RH.cell,py=(gy+.5)*RH.cell,pl=d3.least(RH.nb.length?RH.nb.map(([n,x,y])=>[n,0,x,y]):RH.d.pl,p=>Math.hypot(p[2]-px,p[3]-py));
@@ -2063,8 +2063,8 @@ function rhStats(){const T=RH.tot,n=RH.nT,st=RH.step,N=RH.commuters,way=d3.range
     +tile(x1!=null?tm(x1):'–','more at work than at home','from about this time')+tile(p1(T[1][noon]/N),'at work at noon',`${(T[1][noon]/1e6).toFixed(1)} million people`)
     +tile(fmt(Math.round(RH.Gw[j]/1000)*1000),'commuters per km² at work at 1 PM',`at the busiest spot (${pl[0]})`)+tile(x2!=null?tm(x2):'–','more back home than at work','from about this time')+tile(tm(pm),'evening peak',`${(way[pm]/1e6).toFixed(2)} million on the way at once`);
   $('rhSub').textContent=`One modelled weekday of the ${fmt(Math.round(N/1e4)*1e4)} people in the ${RH.n} metro area who travel to work: where they are at each moment, from the Census Bureau’s job records and commuting survey. Press play, or drag the time.${RH.years&&RH.years.some(y=>y<2024)?` Job records for Michigan stop at ${d3.min(RH.years)}, so that year is used for jobs there.`:''}`;
-  $('rhPer').textContent=fmt(RH.per_trip);$('rhH').textContent=`Labor: a workday in the ${RH.d.pl[0][0]} area`;$('rhUnit').textContent=fmt(RH.unit);$('rhAdm').textContent=`${fmt(RH.admin[1])} jobs here`;
-  $('rhLeg').innerHTML=`<span class="sw" style="background:#4d8ef0"></span>At home &nbsp;<span class="sw" style="background:#ffc86e"></span>To work &nbsp;<span class="sw" style="background:#78afff"></span>Heading home &nbsp;<span class="sw" style="background:#f0b43c"></span>At work · height: commuters per km²`}
+  $('rhH').textContent=`Labor: a workday in the ${RH.d.pl[0][0]} area`;$('rhUnit').textContent=fmt(RH.unit);$('rhAdm').textContent=`${fmt(RH.admin[1])} jobs here`;
+  $('rhLeg').innerHTML=`<span class="sw" style="background:#4d8ef0"></span>At home &nbsp;<span class="sw" style="background:#f0b43c"></span>At work · height: commuters per km²`}
 const RHTL={};let rhB=null,EMP=null;
 function rhTileImg(z,i,j){const u=`https://tile.openstreetmap.org/${z}/${i}/${j}.png`;let im=RHTL[u];
   if(!im){im=RHTL[u]=new Image();im.onload=()=>{rhB=null;if(!rh.play&&!rhRAF)rhRAF=requestAnimationFrame(()=>{rhRAF=0;rhDraw()})};im.src=u}return im.complete&&im.naturalWidth?im:null}

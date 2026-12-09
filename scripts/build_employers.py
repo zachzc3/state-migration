@@ -76,6 +76,10 @@ Q = '''SELECT ?c ?cLabel (MAX(?e) AS ?emp) (MAX(?sl) AS ?links) (SAMPLE(?hqL) AS
   OPTIONAL { ?h rdfs:label ?hqL FILTER(lang(?hqL)='en') }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 } GROUP BY ?c ?cLabel ORDER BY DESC(?emp) DESC(?links) LIMIT 80'''
+# Headquarters moves Wikidata has not caught up with: the organization is taken out of wherever Wikidata places it and
+# added where it is now. Boeing moved its headquarters from Chicago to Arlington, Virginia in 2022 (929 Long Bridge Drive).
+MOVED = {'Q66': {'c': 'http://www.wikidata.org/entity/Q66', 'cLabel': 'Boeing', 'emp': '171000', 'links': '107', 'hq': 'Arlington, Virginia',
+                 'ind': 'aerospace industry', 'type': 'public company', 'pt': 'Point(-77.0508 38.8630)', 'pars': ''}}
 SKIP = ('high school', 'school district', 'elementary', 'middle school', 'press', 'museum', 'library', 'church', 'charter school', 'k-12')
 
 out = {'ind': IND}
@@ -115,6 +119,7 @@ for mi, m in enumerate(H['metros']):
         if rows is not None and cp: os.makedirs(WD, exist_ok=True); json.dump(rows, open(cp, 'w', encoding='utf8'))
         time.sleep(2)
     import re
+    if rows is not None: rows = [r for r in rows if r['c'].rsplit('/', 1)[-1] not in MOVED] + list(MOVED.values())
     ids = {r['c'] for r in rows or []}
     orgs = []
     for r in rows or []:
