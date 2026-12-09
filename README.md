@@ -11,7 +11,13 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 - **Ranking the states: newcomers, stayers and leavers:** from the same birthplace counts, every state ranked (map and
   table) by transplants (residents born in another state), homegrown residents, how many of the people born there still
   live there (keeps its people, or loses them), net draw (residents born in other states for every native living in another
-  state) and residents born abroad, for any year, with the change since any earlier year. Click a state to chart it above.
+  state), how spread out its natives elsewhere are, residents born abroad, and young (25–34) and retiree (65+) transplants,
+  for any year, with the change since any earlier year and a play button through 1850–2024. Below it, each state's
+  residents by age and birthplace (2024). Click a state to chart it above.
+- **Where each state's natives end up:** for one state, where its natives living in other states live (map with arrows,
+  ranked table); or every state's top destination at once.
+- **One-sided moves between states:** state pairs ranked by net flow, by how many moved for each one who moved back, or
+  by total moves both ways, over the latest year, the last five or all years, with arrows on a map.
 - **Where Americans lived, census by census:** a map from 1790 to 2020, plus the 2024 estimates, with a play button. It shades every county by
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
@@ -116,6 +122,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   ACS 1-year estimates 2005–2024 (no 2020 release). Public domain. A mover lived in a different state a year earlier.
   `scripts/build_flows.py <folder of the downloaded tables> flows.json` parses every single-year table (old wide
   layouts and the 2023+ long layout) into `flows.json`.
+- Birthplace by age (`births_age.json`, built by `scripts/build_births_age.py <acsdt1y2024-b06001.dat> births_age.json`):
+  American Community Survey 2024 1-year, table B06001 (place of birth by age), by state.
 - Birthplace, 1850–2000: census samples from IPUMS USA (Steven Ruggles, Sarah Flood, Matthew Sobek et al., *IPUMS USA*,
   Minneapolis, MN: IPUMS, 2026; https://usa.ipums.org): 1% samples, 5% for 1980–2000, variables `STATEFIP`, `BPL`,
   `PERWT`. Only the weighted state-by-birthplace counts are in this repo, not the microdata. No 1890 (that census was
