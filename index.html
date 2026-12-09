@@ -622,7 +622,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
     <div id="rhLeg" style="position:absolute;left:10px;bottom:8px;background:rgba(10,15,26,.8);padding:4px 8px;border-radius:6px;color:#c9d3e3;font-size:12px;pointer-events:none"></div>
   </div>
   <div class="tiles" id="rhStats" style="margin-top:14px"></div>
-  <p class="note">The height shows how many commuters are in a place: each plate stands for 900 commuters per km², up to 9,900; above that each plate means about 40% more, so the busiest downtown blocks fit. Blue: commuters at home. Gold: at work. White lights: on the way, each one about <span id="rhPer"></span> commuters, drawn as straight lines between home and work, not real routes. Scroll with Ctrl (or ⌘) held, or pinch, to zoom; drag to move; hover for the numbers.</p>
+  <p class="note">The height shows how many commuters are in a place: each plate stands for <span id="rhUnit">900</span> commuters per km² (fewer in smaller metros), up to 11 plates; above that each plate means about 40% more, so the busiest downtown blocks fit. Blue: commuters at home. Gold: at work. White lights: on the way, each one about <span id="rhPer"></span> commuters, drawn as straight lines between home and work, not real routes. Scroll with Ctrl (or ⌘) held, or pinch, to zoom; drag to move; hover for the numbers.</p>
   <p class="note">How it is made: the home and workplace of every primary job come from the Census Bureau’s LEHD Origin-Destination Employment Statistics (LODES 8) for 2024, by census block, summed to block groups. People who work from home are left out, tract by tract, using the American Community Survey 2020–2024 (table B08301). When people leave home and how long the trip takes follow the same survey for each home census tract (B08302, B08303), treated as independent. Time at the workplace is an assumption: shifts of 4 to 12 hours, about 8 on average (the Bureau of Labor Statistics’ American Time Use Survey files couldn’t be downloaded). The way home takes as long as the way there. Trips over 100 km are left out. Workplaces reporting 10,000+ jobs that are nearly all school or government jobs are treated as head offices reporting for staff who work all over, and those workers are placed near their homes (<span id="rhAdm"></span>). Outlines: Census Bureau 2020 cartographic boundaries. It shows a modelled typical weekday, not counted people.</p>
 </section>
 </div>
@@ -1976,11 +1976,11 @@ function drawViLaw(){for(const[k,id]of[['mj','viMj'],['sb','viSb']]){const L=VI.
   mapSvg(id,i=>cc[L.st[i]],i=>`<b>${F.states[i]}</b><br>${L.k[L.st[i]]}`,i=>{viPick(i)});d3.selectAll(`#${id} path`).classed('sel',p=>p.i===vi.s);d3.select(`#${id} .sel`).raise();
   $(id+'L').innerHTML=L.k.map((c,j)=>`<span style="margin-right:14px;font-size:13px;white-space:nowrap"><span class="sw" style="background:${cc[j]}"></span>${c} (${L.st.filter(x=>x===j).length})</span>`).join('')}}
 // ---- Rush hour: a modelled workday of a metro's commuters
-const RHM=[2];let RH=null,rhT=d3.zoomIdentity,rhZ=null,rhRAF=0,rhLast=0;const rh={m:2,t:+(localStorage.wacRT??420),play:false,spd:+(localStorage.wacRS||1)};
-const RHTH=[...d3.range(1,12).map(i=>i*900),...d3.range(1,12).map(i=>Math.round(9900*Math.pow(1.4,i)))];
+let RHM=null,RH=null,rhT=d3.zoomIdentity,rhZ=null,rhRAF=0,rhLast=0;const rh={m:+(localStorage.wacRM??2),t:+(localStorage.wacRT??420),play:false,spd:+(localStorage.wacRS||1)};
+const rhTH=u=>[...d3.range(1,12).map(i=>i*u),...d3.range(1,14).map(i=>Math.round(11*u*Math.pow(1.4,i)))];
 const rhClock=t=>{t=((Math.round(t)%1440)+1440)%1440;const h=Math.floor(t/60),m=t%60;return[`${(h+11)%12+1}:${String(m).padStart(2,'0')}`,h<12?'AM':'PM']};
 function loadRush(){if(RH&&RH.m===rh.m){rhSize();rhDraw();return}$('rhSub').textContent='Loading…';
-  Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)]).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;rhSetup();rhSize(true);rhStats();rhDraw()})
+  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw()})
     .catch(()=>{$('rhSub').textContent='The commuter data couldn’t be loaded.'})}
 function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.ceil(d.w/cell)+1,gh=Math.ceil(d.h/cell)+1;
   const ring=a=>{const p=new Path2D();let x=a[0],y=a[1];p.moveTo(x,y);for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(x,y)}p.closePath();return p};
@@ -1988,7 +1988,7 @@ function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.cei
   const ci=new Int32Array(np);c.xy.forEach(([x,y],i)=>{const gx=Math.floor(x/cell),gy=Math.floor(y/cell);ci[i]=gx<0||gy<0||gx>=gw||gy>=gh?-1:gy*gw+gx});
   const hc=Float32Array.from(c.hc.flat()),wc=Float32Array.from(c.wc.flat()),tr=Int32Array.from(c.trips);
   return{...c,d,K,np,cell,gw,gh,land,cty,ci,hc,wc,tr,Gh:new Float64Array(gw*gh),Gw:new Float64Array(gw*gh),tmp:new Float64Array(gw*gh),nT:c.hB[0].length}}
-function rhSetup(){$('rhM').innerHTML=RHM.map(i=>`<option value="${i}">${i===rh.m&&RH?RH.n:'Metro '+i}</option>`).join('');$('rhM').value=rh.m;$('rhM').onchange=e=>{rh.m=+e.target.value;loadRush()};
+function rhSetup(){$('rhM').innerHTML=[...RHM].sort((a,b)=>a[1].localeCompare(b[1])).map(([i,n,c])=>`<option value="${i}">${n.split(', ')[0].split('-')[0]}, ${n.split(', ')[1]} (${(c/1e6).toFixed(c<1e6?2:1)} M)</option>`).join('');$('rhM').value=rh.m;$('rhM').onchange=e=>{rh.m=+e.target.value;localStorage.wacRM=rh.m;rh.play=false;$('rhPlay').textContent='▶';loadRush()};
   $('rhT').value=rh.t;$('rhT').oninput=e=>{rh.t=+e.target.value;localStorage.wacRT=rh.t;rhDraw()};
   $('rhPlay').onclick=()=>{rh.play=!rh.play;$('rhPlay').textContent=rh.play?'❚❚':'▶';$('rhPlay').setAttribute('aria-label',rh.play?'Pause':'Play');rhLast=0;if(rh.play)requestAnimationFrame(rhTick)};
   for(const b of $('rhSpd').children){b.setAttribute('aria-pressed',+b.dataset.v===rh.spd);b.onclick=()=>{rh.spd=+b.dataset.v;localStorage.wacRS=rh.spd;for(const x of $('rhSpd').children)x.setAttribute('aria-pressed',x===b)}}
@@ -2016,7 +2016,7 @@ function rhTot(t){const T=RH.tot,f=((t/RH.step)%RH.nT+RH.nT)%RH.nT,i=Math.floor(
 function rhDraw(){if(!RH||$('tabRush').hidden)return;const c=$('rhCan'),ctx=c.getContext('2d'),{dpr}=RH,W=c.width,Hc=c.height,k=rhT.k,{sc,tx,ty}=rhScr(),t=rh.t;
   $('rhT').value=Math.round(t/5)*5;rhGrid(t);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0a0f1a';ctx.fillRect(0,0,W,Hc);
   ctx.setTransform(sc,0,0,sc,tx,ty);ctx.fillStyle='#18202e';ctx.fill(RH.land);ctx.lineWidth=1*dpr/sc;ctx.strokeStyle='#2b3850';ctx.stroke(RH.cty);
-  const lift=dpr*Math.min(4,1.1+0.9*Math.sqrt(k)),cs=RH.cell*sc,geo=d3.geoPath(d3.geoTransform({point(x,y){this.stream.point(x*cs+tx,y*cs+ty)}}),ctx),cont=d3.contours().size([RH.gw,RH.gh]).smooth(true).thresholds(RHTH);
+  const lift=dpr*Math.min(4,1.1+0.9*Math.sqrt(k)),cs=RH.cell*sc,geo=d3.geoPath(d3.geoTransform({point(x,y){this.stream.point(x*cs+tx,y*cs+ty)}}),ctx),cont=d3.contours().size([RH.gw,RH.gh]).smooth(true).thresholds(RH.th);
   ctx.setTransform(1,0,0,1,0,0);
   const layer=(G,c0,c1)=>{const L=cont(G);L.forEach((g,j)=>{if(!g.coordinates.length)return;ctx.save();ctx.translate(-cs*.5,-cs*.5-j*lift);ctx.beginPath();geo(g);
     ctx.fillStyle=d3.interpolateRgb(c0,c1)(Math.min(1,j/14));ctx.globalAlpha=j?1:.7;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=.8*dpr;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();ctx.restore()})};
@@ -2046,8 +2046,8 @@ function rhStats(){const T=RH.tot,n=RH.nT,st=RH.step,N=RH.commuters,way=d3.range
   $('rhStats').innerHTML=tile(fmt(Math.round(N/1e4)*1e4),'commuters living in the metro area','who travel to a job, on a typical weekday')+tile(tm(am),'morning peak',`${(way[am]/1e6).toFixed(2)} million on the way at once`)
     +tile(x1!=null?tm(x1):'–','more at work than at home','from about this time')+tile(p1(T[1][noon]/N),'at work at noon',`${(T[1][noon]/1e6).toFixed(1)} million people`)
     +tile(fmt(Math.round(RH.Gw[j]/1000)*1000),'commuters per km² at work at 1 PM',`at the busiest spot (${pl[0]})`)+tile(x2!=null?tm(x2):'–','more back home than at work','from about this time')+tile(tm(pm),'evening peak',`${(way[pm]/1e6).toFixed(2)} million on the way at once`);
-  $('rhSub').textContent=`One modelled weekday of the ${fmt(Math.round(N/1e4)*1e4)} people in the ${RH.n} metro area who travel to work: where they are at each moment, from the Census Bureau’s job records and commuting survey. Press play, or drag the time.`;
-  $('rhPer').textContent=fmt(RH.per_trip);$('rhAdm').textContent=`${fmt(RH.admin[1])} jobs here`;
+  $('rhSub').textContent=`One modelled weekday of the ${fmt(Math.round(N/1e4)*1e4)} people in the ${RH.n} metro area who travel to work: where they are at each moment, from the Census Bureau’s job records and commuting survey. Press play, or drag the time.${RH.years&&RH.years.some(y=>y<2024)?` Job records for Michigan stop at ${d3.min(RH.years)}, so that year is used for jobs there.`:''}`;
+  $('rhPer').textContent=fmt(RH.per_trip);$('rhUnit').textContent=fmt(RH.unit);$('rhAdm').textContent=`${fmt(RH.admin[1])} jobs here`;
   $('rhLeg').innerHTML=`<span class="sw" style="background:#4d8ef0"></span>At home &nbsp;<span class="sw" style="background:#f4f7fb"></span>On the way &nbsp;<span class="sw" style="background:#f0b43c"></span>At work · height: commuters per km²`}
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>

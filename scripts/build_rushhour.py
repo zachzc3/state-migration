@@ -17,10 +17,15 @@ people at home and at work in each, metro totals every 10 minutes, and a sample 
 """
 import csv, gzip, json, math, os, struct, sys, zipfile
 import numpy as np
+import pandas as pd
 
-LO, ACSD, BGZ, HIST, DOTS, AREAS, OUT = sys.argv[1:8]; METROS = [int(x) for x in sys.argv[8:]]
+LO, ACSD, BGZ, HIST, DOTS, AREAS, OUT = sys.argv[1:8]; METROS = [int(x) for x in sys.argv[8:]] or list(range(100))
+CACHE = os.path.join(OUT, '_cache')   # per-state block-group flows, so each state's files are read once
 H = json.load(open(HIST, encoding='utf8'))
-ST = {'17': 'il', '18': 'in', '55': 'wi'}
+ST = {'01': 'al', '04': 'az', '05': 'ar', '06': 'ca', '08': 'co', '09': 'ct', '10': 'de', '11': 'dc', '12': 'fl', '13': 'ga', '15': 'hi', '16': 'id',
+      '17': 'il', '18': 'in', '19': 'ia', '20': 'ks', '21': 'ky', '22': 'la', '24': 'md', '25': 'ma', '26': 'mi', '27': 'mn', '28': 'ms',
+      '29': 'mo', '31': 'ne', '32': 'nv', '33': 'nh', '34': 'nj', '35': 'nm', '36': 'ny', '37': 'nc', '39': 'oh', '40': 'ok', '41': 'or',
+      '42': 'pa', '44': 'ri', '45': 'sc', '47': 'tn', '48': 'tx', '49': 'ut', '51': 'va', '53': 'wa', '54': 'wv', '55': 'wi'}
 STEP = 5; N = 24 * 60 // STEP          # 5-minute model grid
 OUTSTEP = 2                            # written every 10 minutes
 # time at the workplace, hours -> share (an assumption: about 8 hours on average, mostly full-time shifts with a meal break)
@@ -58,6 +63,7 @@ def dist(tract, county, metro_fb):
             return spread(d[1:], DEP_BINS, N), spread(t[1:], TT_BINS, 24), wfh
     return metro_fb
 
+
 def curves(D, T):
     """Share of a tract's commuters on the way there, at work, and on the way back at each 5-minute step of a typical day."""
     L3 = 3 * N; d = np.zeros(L3); d[:N] = D
@@ -88,84 +94,111 @@ def centroids(want_states):
         out[g] = (cx / A, cy / A) if A else tuple(pts.mean(0))
     return out
 
+# every block group in the country, its centroid, county and tract
+C = centroids(set(ST) | {f'{i:02d}' for i in range(1, 57)})
+BGL = sorted(C); BGI = {g: i for i, g in enumerate(BGL)}; NB = len(BGL)
+LON = np.array([C[g][0] for g in BGL]); LAT = np.array([C[g][1] for g in BGL]); CTY = np.array([int(g[:5]) for g in BGL])
+TRL = sorted({g[:11] for g in BGL}); TRI = {t: i for i, t in enumerate(TRL)}; BGT = np.array([TRI[g[:11]] for g in BGL])
+_ct = {}   # Connecticut: LODES 2024 and the ACS use its planning regions, the 2020 outlines its old counties; matched by tract + block group
+for g in BGL:
+    if g[:2] == '09': _ct.setdefault(g[5:], []).append(g)
+CTNEW = {}   # 2020 Connecticut tract -> ACS 2024 tract
+for g in list(A2):
+    if g[:2] == '09' and len(g) == 11: CTNEW.setdefault(g[5:], []).append(g)
+print('block groups', NB, file=sys.stderr)
+NAT = (spread(sum(v for g, v in A2.items() if len(g) == 5)[1:], DEP_BINS, N), spread(sum(v for g, v in A3.items() if len(g) == 5)[1:], TT_BINS, 24),
+       (lambda w: w[20] / w[0])(sum(v for g, v in A1.items() if len(g) == 5)))
+
+def lodes(s, kind):
+    """Newest LODES year on hand for the state (Michigan stops at 2021)."""
+    for y in (2024, 2023, 2022, 2021):
+        f = os.path.join(LO, f'{ST[s]}_{kind}_{y}.csv.gz')
+        if os.path.exists(f): YEAR[s] = y; return f
+    raise FileNotFoundError(f'{ST[s]} {kind}')
+YEAR = {}
+
+def state_flows(s):
+    """Primary jobs held in state s (its main and aux files), summed to (home block group, work block group); head offices moved home."""
+    os.makedirs(CACHE, exist_ok=True); cp = os.path.join(CACHE, f'{ST[s]}.npz')
+    if os.path.exists(cp): z = np.load(cp, allow_pickle=False); return z['h'], z['w'], z['n'], dict(zip(z['mc'].tolist(), z['mv'].tolist()))
+    wac = pd.read_csv(lodes(s, 'wac_S000_JT01'), usecols=['w_geocode', 'C000', 'CNS15', 'CNS20'], dtype={'w_geocode': str})
+    admin = set(wac.loc[(wac.C000 >= 10000) & ((wac.CNS15 + wac.CNS20) >= .9 * wac.C000), 'w_geocode'])
+    hs, ws, ns, moved = [], [], [], {}
+    for t in ('main', 'aux'):
+        d = pd.read_csv(lodes(s, f'od_{t}_JT01'), usecols=['w_geocode', 'h_geocode', 'S000'], dtype={'w_geocode': str, 'h_geocode': str})
+        ad = d.w_geocode.isin(admin)
+        for c, v in d.S000[ad].groupby(d.w_geocode[ad].str[:5]).sum().items(): moved[c] = moved.get(c, 0) + int(v)
+        h12 = d.h_geocode.str[:12]; w12 = d.w_geocode.str[:12].where(~ad, h12)
+        fix = lambda x: x.where(x.str[:2] != '09', x.map(lambda g: (lambda c: c[0] if c and len(c) == 1 else g)(_ct.get(g[5:]))))
+        h12, w12 = fix(h12), fix(w12)
+        hi = h12.map(BGI); wi = w12.map(BGI); ok = hi.notna() & wi.notna()
+        hs.append(hi[ok].astype(np.int64).values); ws.append(wi[ok].astype(np.int64).values); ns.append(d.S000[ok].values.astype(np.int32))
+        print(f'  {ST[s]} {t}: {len(d):,} rows, {int((~ok).sum()):,} without an outline', file=sys.stderr)
+    h, w, n = np.concatenate(hs), np.concatenate(ws), np.concatenate(ns)
+    key = h * NB + w; u, inv = np.unique(key, return_inverse=True); n = np.bincount(inv, n).astype(np.int32); h, w = u // NB, u % NB
+    np.savez(cp, h=h, w=w, n=n, mc=np.array(list(moved) or ['00000']), mv=np.array(list(moved.values()) or [0]))
+    return h, w, n, moved
+
+def tract_dist(t):
+    g = t
+    if t[:2] == '09':
+        c = CTNEW.get(t[5:]); g = c[0] if c and len(c) == 1 else t
+    return dist(g, g[:5], NAT)
+TD_CACHE = {}
+
+index = []
 for mi in METROS:
     m = H['metros'][mi]; cs = set(m['c']); dz = json.load(open(os.path.join(DOTS, f'{mi}.json'), encoding='utf8'))
     lon0, lat0 = dz['o']; U = dz['u']; kx, ky = math.cos(math.radians(lat0)) * 111320 / U, 110574 / U
-    proj = lambda p: ((p[0] - lon0) * kx - dz['x0'], (lat0 - p[1]) * ky - dz['y0'])
-    sts = sorted({c[:2] for c in cs}); files = [os.path.join(LO, f'{ST[s]}_od_{t}_JT01_2024.csv.gz') for s in sts for t in ('main', 'aux')]
-    ADMIN = set()
-    for s in sts:
-        with gzip.open(os.path.join(LO, f'{ST[s]}_wac_S000_JT01_2024.csv.gz'), 'rt') as f:
-            for r in csv.DictReader(f):
-                c = int(r['C000'])
-                if c >= 10000 and (int(r['CNS15']) + int(r['CNS20'])) / c >= .9: ADMIN.add(r['w_geocode'])
-    print('head-office blocks:', sorted(ADMIN), file=sys.stderr)
-    F = {}; moved = 0
-    for fn in files:
-        with gzip.open(fn, 'rt') as f:
-            rd = csv.reader(f); next(rd)
-            for w, h, n, *_ in rd:
-                if w[:5] in cs or h[:5] in cs:
-                    if w in ADMIN: moved += int(n); w = h
-                    k = (h[:12], w[:12]); F[k] = F.get(k, 0) + int(n)
-        print(fn, len(F), file=sys.stderr)
-    C = centroids({k[0][:2] for k in F} | {k[1][:2] for k in F})
-    print('centroids', len(C), file=sys.stderr)
-    P = {g: proj(c) for g, c in C.items()}
-    km = lambda a, b: math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) * U / 1000
-    F = {k: n for k, n in F.items() if k[0] in P and k[1] in P and km(*k) <= MAXKM}
+    X = (LON - lon0) * kx - dz['x0']; Y = (lat0 - LAT) * ky - dz['y0']
+    sts = sorted({c[:2] for c in cs}); parts = [state_flows(s) for s in sts]
+    h = np.concatenate([p[0] for p in parts]); w = np.concatenate([p[1] for p in parts]); n = np.concatenate([p[2] for p in parts]).astype(float)
+    moved_all = sum(v for p in parts for c, v in p[3].items() if c in cs)
+    csi = np.array(sorted(int(c) for c in cs)); inh = np.isin(CTY[h], csi); inw = np.isin(CTY[w], csi)
+    km = np.hypot(X[h] - X[w], Y[h] - Y[w]) * U / 1000
+    keep = (inh | inw) & (km <= MAXKM); h, w, n, inh = h[keep], w[keep], n[keep], inh[keep]
     # model per home tract
-    fb_d = sum((A2.get(c, 0) for c in cs)); fb_t = sum((A3.get(c, 0) for c in cs)); fb_w = sum((A1.get(c, 0) for c in cs))
-    FB = (spread(fb_d[1:], DEP_BINS, N), spread(fb_t[1:], TT_BINS, 24), fb_w[20] / fb_w[0])
-    tracts = sorted({h[:11] for h, w in F}); TI = {t: i for i, t in enumerate(tracts)}
-    TD = [dist(t, t[:5], FB) for t in tracts]
+    tr_u, tp = np.unique(BGT[h], return_inverse=True); tracts = [TRL[t] for t in tr_u]
+    TD = [TD_CACHE.setdefault(t, tract_dist(t)) for t in tracts]
     CV = np.array([np.stack(curves(d, t)) for d, t, _ in TD])            # tracts x 3 x N
     wfh = np.array([x[2] for x in TD])
     # points: every block group that is a home or a workplace
-    G = sorted({h for h, w in F} | {w for h, w in F}); GI = {g: i for i, g in enumerate(G)}
-    hp = np.array([GI[h] for h, w in F]); wp = np.array([GI[w] for h, w in F]); tp = np.array([TI[h[:11]] for h, w in F])
-    val = np.array(list(F.values()), float) * (1 - wfh[tp])                 # jobs held by people who travel to them
-    inm = np.array([h[:5] in cs for h, w in F])
-    homeW = np.bincount(hp, val, len(G))                                    # commuters living in each block group
-    jobs = np.bincount(wp, val, len(G))
+    G, inv = np.unique(np.concatenate([h, w]), return_inverse=True); hp, wp = inv[:len(h)], inv[len(h):]
+    val = n * (1 - wfh[tp])                                                 # jobs held by people who travel to them
+    homeW = np.bincount(hp, val, len(G)); jobs = np.bincount(wp, val, len(G))
     S = OUTSTEP; away = CV.sum(1)[:, ::S]; work = CV[:, 1, ::S]; NT = away.shape[1]
-    # at home in block group i: homeW[i] * (1 - away share of its tract)
-    gt = np.full(len(G), -1)
-    for g, i in GI.items():
-        if g[:11] in TI: gt[i] = TI[g[:11]]
+    # at home in block group i: its commuters times (1 - away share of its tract); every home is in tracts, by construction
+    tmap = dict(zip(tr_u.tolist(), range(len(tr_u)))); gt = np.array([tmap.get(BGT[g], -1) for g in G])
     homeC = np.zeros((len(G), NT)); ok = gt >= 0; homeC[ok] = homeW[ok, None] * (1 - away[gt[ok]])
     # at work in block group i: sum over the people working there of the at-work share of their home tract
     workC = np.zeros((len(G), NT))
     for a in range(0, len(val), 200000):
         np.add.at(workC, wp[a:a + 200000], val[a:a + 200000, None] * work[tp[a:a + 200000]])
-    def lowrank(X):
-        u, s, vt = np.linalg.svd(X, full_matrices=False); B = vt[:K]; c = X @ B.T
-        err = np.abs(c @ B - X).sum() / max(np.abs(X).sum(), 1)
-        return c, B, err
+    def lowrank(Xm):
+        u, s_, vt = np.linalg.svd(Xm, full_matrices=False); B = vt[:K]; c = Xm @ B.T
+        return c, B, np.abs(c @ B - Xm).sum() / max(np.abs(Xm).sum(), 1)
     hc, hB, he = lowrank(homeC); wc, wB, we = lowrank(workC)
-    print(f'low-rank error: home {he:.4f}, work {we:.4f}', file=sys.stderr)
     # metro totals, people living in the metro
-    v = val[inm]; tv = tp[inm]; tot = np.zeros((3, N))
-    np.add.at(tot.T, slice(None), 0)
-    for j in range(3): tot[j] = (np.bincount(tv, v, len(tracts))[:, None] * CV[:, j]).sum(0)
+    v = val[inh]; tv = tp[inh]; tot = np.zeros((3, N)); bt = np.bincount(tv, v, len(tracts))
+    for j in range(3): tot[j] = (bt[:, None] * CV[:, j]).sum(0)
     allc = v.sum()
     # sample trips for the lights
     rng = np.random.default_rng(7); pick = rng.choice(len(val), NTRIPS, p=val / val.sum()); trips = []
     for k in pick:
         d, t, _ = TD[tp[k]]; dep = (rng.choice(N, p=d) + rng.random()) * STEP; tt = (rng.choice(24, p=t) + rng.random()) * STEP
-        wd = rng.choice(len(WD), p=WD) * STEP
-        (hx, hy), (wx, wy) = P[G[hp[k]]], P[G[wp[k]]]
-        trips += [round(hx), round(hy), round(wx), round(wy), round(dep), round(tt), round(wd)]
-    flagged = sorted(((jobs[i], G[i]) for i in range(len(G))), reverse=True)[:8]
-    xy = [[round(P[g][0]), round(P[g][1])] for g in G]
+        wd = rng.choice(len(WD), p=WD) * STEP; a, b = G[hp[k]], G[wp[k]]
+        trips += [round(X[a]), round(Y[a]), round(X[b]), round(Y[b]), round(dep), round(tt), round(wd)]
+    top = np.argsort(-jobs)[:8]
     sc = lambda c: [[round(x, 1) for x in r] for r in c]
     ap = os.path.join(AREAS, f'{mi}.json')   # neighborhood and city names, with label points on the same grid
     nb = [[a[0], a[5], a[6]] for a in json.load(open(ap, encoding='utf8'))['a']] if os.path.exists(ap) else []
     rec = {'n': m['n'], 'nb': nb, 'step': STEP * S, 'commuters': round(allc), 'jobs_total': round(val.sum()),
            'tot': [[round(x) for x in tot[j, ::S]] for j in range(3)],
-           'xy': xy, 'hB': [[round(x, 5) for x in r] for r in hB], 'wB': [[round(x, 5) for x in r] for r in wB],
+           'xy': [[round(X[g]), round(Y[g])] for g in G], 'hB': [[round(x, 5) for x in r] for r in hB], 'wB': [[round(x, 5) for x in r] for r in wB],
            'hc': sc(hc), 'wc': sc(wc), 'trips': trips, 'per_trip': round(val.sum() / NTRIPS),
-           'admin': [sorted(ADMIN), moved], 'top': [[g, round(j)] for j, g in flagged]}
+           'admin': [[], moved_all], 'years': sorted({YEAR.get(s, 2024) for s in sts}), 'top': [[BGL[G[i]], round(jobs[i])] for i in top]}
     os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, f'{mi}.json')
     json.dump(rec, open(p, 'w'), separators=(',', ':'))
-    print(mi, m['n'], len(G), 'block groups', round(allc), 'commuters', f'{os.path.getsize(p):,} bytes', file=sys.stderr)
+    index.append([mi, m['n'], round(allc)])
+    print(mi, m['n'], len(G), 'block groups', round(allc), 'commuters', f'low-rank error {he:.3f}/{we:.3f}', f'{os.path.getsize(p):,} bytes', file=sys.stderr)
+if len(METROS) > 1: json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'))
