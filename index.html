@@ -597,7 +597,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h2>Find your state, county, city, or neighborhood</h2>
   <p class="sub" id="matSub">Slide the filters to highlight matching places across the United States in real time.</p>
   <div class="ctl">
-    <div><label>Search level</label><div class="seg" id="matLv" style="flex-wrap:wrap"><button data-v="st">States (51)</button><button data-v="cty">Counties (3,140)</button><button data-v="city">Cities (2,840)</button><button data-v="nb">Neighborhoods (2,044)</button></div></div>
+    <div><label>Search level</label><div class="seg" id="matLv" style="flex-wrap:wrap"><button data-v="st">States (51)</button><button data-v="mt">Metro areas (100)</button><button data-v="cty">Counties (3,140)</button><button data-v="city">Cities (2,840)</button><button data-v="nb">Neighborhoods (2,044)</button></div></div>
     <div id="matCityW" hidden><label for="matCity">City</label><select id="matCity"></select></div>
     <div id="matPviW"><label for="matPvi">Political lean (PVI)</label><select id="matPvi"><option value="all">Any political lean</option><option value="sd">Strong Blue (D+10+)</option><option value="ld">Lean Blue (D+2 to D+9)</option><option value="sw">Purple / Swing (D+2 to R+2)</option><option value="lr">Lean Red (R+2 to R+9)</option><option value="sr">Strong Red (R+10+)</option></select></div>
     <div><label>&nbsp;</label><button class="qshare" id="matReset">Reset filters</button></div>
@@ -613,7 +613,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h2 id="rhH">Labor: a workday</h2>
   <p class="sub" id="rhSub">Loading…</p>
   <div class="ctl"><div><label for="rhM">Metro area</label><select id="rhM"></select></div>
-    <div><label for="rhMode">Map shows</label><select id="rhMode"><option value="day">The workday</option><option value="wfh">Working from home</option><option value="dn">Busier by day or by night</option><option value="fl">Where residents work</option></select></div>
+    <div><label for="rhMode">Map shows</label><select id="rhMode"><option value="day">The workday</option><option value="wfh">Working from home</option><option value="cf">Getting to work without a car</option><option value="dn">Busier by day or by night</option><option value="fl">Where residents work</option></select></div>
     <div><label>Play</label><div style="display:flex;gap:6px"><button class="play" id="rhPlay" aria-label="Play">▶</button><div class="seg" id="rhSpd"><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div></div></div>
     <div style="flex:1;min-width:220px"><label for="rhT">Time of day</label><input type="range" id="rhT" min="0" max="1435" step="5" style="width:100%"></div>
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="rhIn" aria-label="Zoom in">+</button><button class="play" id="rhOut" aria-label="Zoom out">−</button><button class="play" id="rhReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
@@ -647,9 +647,23 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl" style="margin:0 0 6px"><div><label for="laFlSel">People who live in</label><select id="laFlSel"></select></div></div>
   <div style="overflow:auto"><table id="laFl"></table></div>
   <p class="note">Where the workers living in an area have their primary job, among jobs in the metro area. Neighborhoods are used in the cities that have them, and towns elsewhere; every block group counts toward the nearest one.</p>
-  <h3 style="font-size:15px;margin:18px 0 6px">Working from home</h3>
-  <p id="laWfh" style="margin:0"></p>
-  <p class="note">American Community Survey 2020–2024 (table B08301): workers 16 and older who usually worked from home in the week before the survey. Choose “Working from home” above the map to see it by block group.</p>
+  <h3 style="font-size:15px;margin:18px 0 6px">Getting to work</h3>
+  <p id="laWfh" style="margin:0 0 8px"></p>
+  <svg id="laMode" style="width:100%"></svg>
+  <p class="note">American Community Survey 2020–2024 (table B08301): how workers 16 and older usually got to work in the week before the survey. Choose “Working from home” or “Getting to work without a car” above the map to see them by block group.</p>
+  <h3 style="font-size:15px;margin:18px 0 6px" id="laDtH">Jobs near downtown</h3>
+  <p class="sub" id="laDtS" style="margin:0 0 6px"></p>
+  <svg id="laDt" style="width:100%"></svg>
+  <p class="note">Share of the metro area’s primary jobs in block groups within 5 km and 10 km of its biggest job site, every other year (Census job records; head-office addresses left out). A falling line means jobs spreading out to the suburbs.</p>
+  <h3 style="font-size:15px;margin:18px 0 6px">Compare the workday</h3>
+  <div class="ctl" style="margin:0 0 6px"><div><label for="laCmp">Compare with</label><select id="laCmp"></select></div></div>
+  <p class="sub" id="laCmpS" style="margin:0 0 6px"></p>
+  <svg id="laCmpC" style="width:100%"></svg>
+  <p class="note">Share of each metro area’s commuters at work, and on the way, through a modelled weekday (the same model as the map). Solid: this metro area; dashed: the one you compare with.</p>
+  <h3 style="font-size:15px;margin:18px 0 6px">Pay and cost of living</h3>
+  <p class="sub" id="laPayS" style="margin:0 0 6px"></p>
+  <svg id="laPaySc" style="width:100%"></svg>
+  <p class="note">Median earnings of everyone who earned money in the past year (American Community Survey 2020–2024, table B20002, all workers including part-time) against BEA Regional Price Parities for 2024 (U.S. = 100). Adjusted earnings divide one by the other. Both use the 2023 metro area definitions.</p>
   <h3 style="font-size:15px;margin:18px 0 6px">Big organizations based here</h3>
   <div style="overflow:auto"><table id="laOrg"></table></div>
   <p class="note" id="laNote">Jobs by industry and job sites: Census Bureau, LEHD Origin-Destination Employment Statistics (LODES 8), workplace area characteristics, primary jobs, by census block. Federal job statistics never name employers, so job sites are shown by place and industry; head-office addresses that report school-district or government staff working all over the area are left out of the job sites. Organizations: Wikidata (CC0), businesses, universities and hospitals whose headquarters are in the metro area’s counties. Employee counts are for the whole organization, wherever its people work, as last recorded on Wikidata, and can be out of date or missing; organizations without a count are ranked by how many Wikipedia language editions have an article about them.</p>
@@ -2009,7 +2023,7 @@ let RHM=null,RH=null,rhT=d3.zoomIdentity,rhZ=null,rhRAF=0,rhLast=0;const rh={mod
 const rhTH=u=>[...d3.range(1,12).map(i=>i*u),...d3.range(1,14).map(i=>Math.round(11*u*Math.pow(1.4,i)))];
 const rhClock=t=>{t=((Math.round(t)%1440)+1440)%1440;const h=Math.floor(t/60),m=t%60;return[`${(h+11)%12+1}:${String(m).padStart(2,'0')}`,h<12?'AM':'PM']};
 function loadRush(){if(RH&&RH.m===rh.m){rhSize();rhDraw();return}$('rhSub').textContent='Loading…';
-  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;LB=null;rh.fa=null;RH.peakWay=null;rh.site=-1;rhB=null;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw();(EMP?Promise.resolve():d3.json('employers.json?v=1').catch(()=>null).then(x=>{if(!x)return;EMP=x;const S=d3.range(20).map(i=>d3.sum(Object.keys(x).filter(k=>k!=='ind'),k=>x[k].ind[i]));EMP.all=S.map(v=>v/d3.sum(S))})).then(()=>Promise.all([d3.json(`labor/${rh.m}.json?v=1`).catch(()=>null),LBALL?LBALL:d3.json('labor/all.json?v=1').catch(()=>null)])).then(([l,a])=>{if(RH&&RH.m===rh.m)LB=l;LBALL=a;drawLabor();rhDraw()})})
+  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;LB=null;rh.fa=null;RH.peakWay=null;rh.site=-1;rhB=null;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw();(EMP?Promise.resolve():d3.json('employers.json?v=1').catch(()=>null).then(x=>{if(!x)return;EMP=x;const S=d3.range(20).map(i=>d3.sum(Object.keys(x).filter(k=>k!=='ind'),k=>x[k].ind[i]));EMP.all=S.map(v=>v/d3.sum(S))})).then(()=>Promise.all([d3.json(`labor/${rh.m}.json?v=2`).catch(()=>null),LBALL?LBALL:d3.json('labor/all.json?v=2').catch(()=>null),LM?LM:d3.json('labor/metrics.json?v=1').catch(()=>null)])).then(([l,a,mm])=>{if(RH&&RH.m===rh.m)LB=l;LBALL=a;LM=mm;drawLabor();rhDraw()})})
     .catch(()=>{$('rhSub').textContent='The commuter data couldn’t be loaded.'})}
 function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.ceil(d.w/cell)+1,gh=Math.ceil(d.h/cell)+1;
   const ring=a=>{const p=new Path2D();let x=a[0],y=a[1];p.moveTo(x,y);for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(x,y)}p.closePath();return p};
@@ -2036,9 +2050,9 @@ function rhSize(reset){const c=$('rhCan'),dpr=devicePixelRatio||1,cw=c.clientWid
 function rhHome(){const d=RH.d,p=d.pl[0],k=Math.max(1,Math.min(30,(d.w*d.u/1000)/70));return d3.zoomIdentity.translate(RH.cw/2-k*(RH.ox+p[2]*RH.s0),RH.ch*.56-k*(RH.oy+p[3]*RH.s0)).scale(k)}
 function rhScr(){const k=rhT.k,dpr=RH.dpr;return{sc:RH.s0*k*dpr,tx:(rhT.x+k*RH.ox)*dpr,ty:(rhT.y+k*RH.oy)*dpr}}
 function rhTipMode(e){if(!LB){hideTip();return}
-  if(rh.mode==='wfh'){rhBG();const[x,y]=rhInv(e.offsetX,e.offsetY),c=$('rhCan').getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);let hit=-1;
+  if(rh.mode==='wfh'||rh.mode==='cf'){rhBG();const[x,y]=rhInv(e.offsetX,e.offsetY),c=$('rhCan').getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);let hit=-1;
     for(let i=0;i<RH.bgb.length&&hit<0;i++){const b=RH.bgb[i];if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(c.isPointInPath(RH.bgp[i],x,y))hit=i}c.restore();
-    if(hit<0||LB.wfh[hit]<0){hideTip();return}showTip(e,`<b>${(LB.wfh[hit]/10).toFixed(1)}%</b> of workers in this block group work from home`);return}
+    const V=rh.mode==='cf'?LB.cf:LB.wfh;if(hit<0||!V||V[hit]<0){hideTip();return}showTip(e,rh.mode==='cf'?`<b>${(V[hit]/10).toFixed(1)}%</b> of commuters in this block group take transit, bike or walk`:`<b>${(V[hit]/10).toFixed(1)}%</b> of workers in this block group work from home`);return}
   const i=rhNearA(e.offsetX,e.offsetY,30);if(i<0){hideTip();return}const[n,,,res,job]=LB.ar[i];
   if(rh.mode==='dn')showTip(e,`<b>${n}</b><br>${fmt(job)} jobs based here<br>${fmt(res)} workers live here<br>${job>=res?`${fmt(job-res)} more people here by day`:`${fmt(res-job)} fewer people here by day`}`);
   else{const f=LB.fl[i].find(([b])=>b===i);showTip(e,`<b>${n}</b><br>${fmt(res)} workers live here; ${p1((f?f[1]:0)/(res||1))} work here too<br><span class="m">Click to see where the rest work</span>`)}}
@@ -2070,7 +2084,7 @@ function rhDraw(){if(!RH||$('tabRush').hidden)return;const c=$('rhCan'),ctx=c.ge
       ctx.fillStyle=i===rh.site?'#0a0f1a':'#ffffff';ctx.fillText(i+1,sx,sy+.5*dpr)})}
   rhHud()}
 function rhHud(){$('rhBus').hidden=rh.mode!=='day';rhLegend();if(rh.mode!=='day'){const city=RH.d.pl[0][0],o=rhFlSel();
-  const t={wfh:'WHO WORKS FROM HOME',dn:'BUSIER BY DAY OR BY NIGHT',fl:o>=0&&LB?`WHERE PEOPLE LIVING IN ${LB.ar[o][0].toUpperCase()} WORK`:'WHERE RESIDENTS WORK'}[rh.mode];
+  const t={wfh:'WHO WORKS FROM HOME',cf:'WHO GETS TO WORK WITHOUT A CAR',dn:'BUSIER BY DAY OR BY NIGHT',fl:o>=0&&LB?`WHERE PEOPLE LIVING IN ${LB.ar[o][0].toUpperCase()} WORK`:'WHERE RESIDENTS WORK'}[rh.mode];
   $('rhHud').innerHTML=`<div style="font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:.5px;line-height:1">${city.toUpperCase()}</div><div style="font-size:12px;font-weight:600;letter-spacing:.6px;opacity:.85;margin-top:4px">${t}</div>`;return}
 const T=rhTot(rh.t),[c,ap]=rhClock(rh.t),N=RH.commuters,city=RH.d.pl[0][0],M=v=>(v/1e6).toFixed(v<1e6?2:1)+' M';
   $('rhHud').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:.5px;line-height:1">${city.toUpperCase()}</div><div style="font-size:12px;font-weight:600;letter-spacing:.6px;margin-top:4px;opacity:.9">WHERE ${(N/1e6).toFixed(1)} MILLION COMMUTERS ARE</div></div>
@@ -2108,14 +2122,14 @@ function rhTiles(W,Hc,sc,tx,ty){const key=[W,Hc,sc.toFixed(6),tx.toFixed(1),ty.t
     const[x0,y0]=fromLL(lonT(i),latT(j)),[x1,y1]=fromLL(lonT(i+1),latT(j+1)),X=Math.floor(x0*sc+tx),Y=Math.floor(y0*sc+ty),w=Math.ceil((x1-x0)*sc)+1,h=Math.ceil((y1-y0)*sc)+1;
     const t1=rhTileImg(z,i,j);if(t1)a.drawImage(t1,X,Y,w,h);else miss=true}
   a.filter='none';a.fillStyle='rgba(10,20,40,.2)';a.fillRect(0,0,W,Hc);if(miss)B.key=null;rhB=B;return B}
-let LB=null,LBALL=null;
-const WFHC=d3.scaleSequential(d3.interpolateYlGnBu).domain([0,.35]),rhRing=a=>{const p=new Path2D();let x=a[0],y=a[1];p.moveTo(x,y);for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(x,y)}p.closePath();return p};
+let LB=null,LBALL=null,LM=null;
+const WFHC=d3.scaleSequential(d3.interpolateYlGnBu).domain([0,.35]),CFC=d3.scaleSequential(d3.interpolateRdPu).domain([0,.4]),rhRing=a=>{const p=new Path2D();let x=a[0],y=a[1];p.moveTo(x,y);for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(x,y)}p.closePath();return p};
 function rhBG(){if(RH.bgp)return;RH.bgp=RH.d.r.map(rs=>{const p=new Path2D();rs.forEach(a=>p.addPath(rhRing(a)));return p});
   RH.bgb=RH.d.r.map(rs=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const a of rs){let x=a[0],y=a[1];for(let i=0;i<a.length;i+=2){if(i){x+=a[i];y+=a[i+1]}if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}return[x0,y0,x1,y1]})}
 function rhFlSel(){if(!LB)return-1;if(rh.fa==null||rh.fa>=LB.ar.length)rh.fa=d3.maxIndex(LB.ar,a=>a[3]);return rh.fa}
 function rhOverlay(ctx,sc,tx,ty,dpr,W,Hc){if(!LB)return;const A=LB.ar,P=([,x,y])=>[x*sc+tx,y*sc+ty];
-  if(rh.mode==='wfh'){rhBG();ctx.setTransform(sc,0,0,sc,tx,ty);ctx.globalAlpha=.72;
-    LB.wfh.forEach((v,i)=>{if(v<0)return;ctx.fillStyle=WFHC(v/1000);ctx.fill(RH.bgp[i])});ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);return}
+  if(rh.mode==='wfh'||rh.mode==='cf'){rhBG();ctx.setTransform(sc,0,0,sc,tx,ty);ctx.globalAlpha=.72;const V=rh.mode==='cf'?LB.cf:LB.wfh,S=rh.mode==='cf'?CFC:WFHC;
+    (V||[]).forEach((v,i)=>{if(v<0)return;ctx.fillStyle=S(v/1000);ctx.fill(RH.bgp[i])});ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);return}
   if(rh.mode==='dn'){const mx=d3.max(A,a=>Math.abs(a[4]-a[3]))||1,R=Math.min(W,Hc)*.07;
     [...A].sort((a,b)=>Math.abs(b[4]-b[3])-Math.abs(a[4]-a[3])).forEach(a=>{const net=a[4]-a[3],[x,y]=P(a),r=R*Math.sqrt(Math.abs(net)/mx);if(r<1.5*dpr)return;
       ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=net>0?'rgba(240,180,60,.55)':'rgba(77,142,240,.5)';ctx.fill();ctx.lineWidth=1.2*dpr;ctx.strokeStyle=net>0?'#ffd98a':'#9cc3ff';ctx.stroke()});return}
@@ -2128,6 +2142,7 @@ function rhOverlay(ctx,sc,tx,ty,dpr,W,Hc){if(!LB)return;const A=LB.ar,P=([,x,y])
 function rhLegend(){const L=$('rhLeg');
   if(rh.mode==='day'){L.innerHTML=`<span class="sw" style="background:#4d8ef0"></span>At home &nbsp;<span class="sw" style="background:#f0b43c"></span>At work · height: commuters per km²`;return}
   if(rh.mode==='wfh'){L.innerHTML=`Work from home: ${[0,.1,.2,.3].map(v=>`<span class="sw" style="background:${WFHC(v)}"></span>${v*100}%${v===.3?'+':''}`).join(' &nbsp;')}`;return}
+  if(rh.mode==='cf'){L.innerHTML=`Transit, bike or walk: ${[0,.1,.2,.3,.4].map(v=>`<span class="sw" style="background:${CFC(v)}"></span>${v*100}%${v===.4?'+':''}`).join(' &nbsp;')}`;return}
   if(rh.mode==='dn'){L.innerHTML=`<span class="sw" style="background:#f0b43c"></span>More jobs than resident workers &nbsp;<span class="sw" style="background:#4d8ef0"></span>More resident workers than jobs · size: the difference`;return}
   L.innerHTML=`<span class="sw" style="background:#4d8ef0"></span>Home area (share working there) &nbsp;<span class="sw" style="background:#f0b43c"></span>Where its residents work · click the map to pick an area`}
 function rhNearA(px,py,maxPx){if(!LB)return-1;const[x,y]=rhInv(px,py),k=rhT.k*RH.s0;let b=-1,bd=(maxPx/k)**2;LB.ar.forEach((a,i)=>{const d=(a[1]-x)**2+(a[2]-y)**2;if(d<bd){bd=d;b=i}});return b}
@@ -2179,10 +2194,50 @@ function drawLaborMore(E,city){const I=EMP.ind;
   sel.onchange=e=>go('fl',+e.target.value);
   const F=LB.fl[o],tot=A[o][3]||1;
   $('laFl').innerHTML=`<thead><tr><th>Works in</th><th class="n">Workers</th><th class="n">Share</th></tr></thead><tbody>${F.map(([b,n])=>`<tr><td>${b<0?'Everywhere else in the metro area':b===o?A[b][0]+' (where they live)':A[b][0]}</td><td class="n">${fmt(n)}</td><td class="n">${p1(n/tot)}</td></tr>`).join('')}</tbody>`;
+  laMore2(city);
   // working from home
   const wt=LB.wfhT;$('laWfh').innerHTML=`<b style="font-size:22px">${p1(wt[1]/(wt[0]||1))}</b> of the ${city} area’s ${fmt(wt[0])} workers usually work from home${LBALL?` (all 100 metro areas: ${p1(LBALL.wfh/1000)})`:''}.`}
+function laMore2(city){const svgC=id=>{const svg=d3.select('#'+id);svg.selectAll('*').remove();return svg},ax=g=>g.call(g=>g.selectAll('text').attr('fill',css('--mute'))),me=rh.m;
+  // modes
+  if(LB.modeT){const K=['Drove alone','Carpooled','Transit','Bicycle','Walked','Other','From home'],C=['#9aa6b8','#c3ccd8','#d6478f','#8a5cc2','#2f9e7a','#e3c35a','#2f6fd0'],v=LB.modeT,t=d3.sum(v),W=Math.max(320,$('laMode').clientWidth||700),svg=svgC('laMode');
+    svg.attr('viewBox',`0 0 ${W} 58`);let x=0;v.forEach((n,i)=>{const w=W*n/t;svg.append('rect').attr('x',x).attr('y',0).attr('width',w).attr('height',26).attr('fill',C[i]).on('mousemove',e=>showTip(e,`<b>${K[i]}</b><br>${p1(n/t)} of workers (${fmt(n)})`)).on('mouseleave',hideTip);
+      if(w>110)svg.append("text").attr("x",x+5).attr("y",17).attr('font-size',11.5).attr('font-weight',600).attr('fill',i<2||i===5?'#14213d':'#fff').attr('pointer-events','none').text(`${K[i]} ${Math.round(100*n/t)}%`);x+=w});
+    let lx=0;K.forEach((k,i)=>{svg.append('rect').attr('x',lx).attr('y',38).attr('width',10).attr('height',10).attr('fill',C[i]);svg.append('text').attr('x',lx+14).attr('y',47).attr('font-size',11.5).attr('fill',css('--mute')).text(`${k} ${p1(v[i]/t)}`);lx+=k.length*6.3+64})}
+  // downtown
+  {const D=LB.dt,svg=svgC('laDt');if(!D||D.length<2){$('laDtS').textContent='Not enough years of job records for this metro area.'}else{const c=LB.dtc[0],W=Math.max(320,$('laDt').clientWidth||700),Hh=220,m={l:40,r:150,t:10,b:24},a=D[0],b=D[D.length-1];
+    const x=d3.scaleLinear().domain([a[0],b[0]]).range([m.l,W-m.r]),y=d3.scaleLinear().domain([0,d3.max(D,r=>r[2])*1.15]).nice().range([Hh-m.b,m.t]);svg.attr('viewBox',`0 0 ${W} ${Hh}`);
+    svg.append('g').attr('transform',`translate(0,${Hh-m.b})`).call(d3.axisBottom(x).tickFormat(d3.format('d')).ticks(Math.min(D.length,8))).call(ax);
+    svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%'))).call(g=>g.select('.domain').remove()).call(ax);
+    [[1,'Within 5 km','#2f6fd0'],[2,'Within 10 km','#8fb3e8']].forEach(([k,l,col])=>{svg.append('path').attr('d',d3.line().x(r=>x(r[0])).y(r=>y(r[k]))(D)).attr('fill','none').attr('stroke',col).attr('stroke-width',2.6);
+      D.forEach(r=>svg.append('circle').attr('cx',x(r[0])).attr('cy',y(r[k])).attr('r',6).attr('fill','transparent').on('mousemove',e=>showTip(e,`<b>${r[0]}</b>: ${p1(r[k])} of jobs ${l.toLowerCase()} of ${c}`)).on('mouseleave',hideTip));
+      svg.append('text').attr('x',W-m.r+6).attr('y',y(b[k])+4).attr('font-size',12).attr('font-weight',600).attr('fill',col).text(`${l} ${p1(b[k])}`)});
+    $('laDtH').textContent=`Jobs near downtown (${c})`;const d5=b[1]-a[1];
+    $('laDtS').textContent=`${p1(b[1])} of the area’s jobs are within 5 km of ${c}, ${Math.abs(d5)<.005?'about the same as':d5>0?`up from ${p1(a[1])}`:`down from ${p1(a[1])}`} in ${a[0]}${Math.abs(d5)<.005?` (${p1(a[1])})`:''}: jobs have ${Math.abs(d5)<.005?'held steady downtown':d5>0?'concentrated downtown':'spread out from downtown'}.`}}
+  // compare the workday
+  if(LM){const M=LM.m,sel=$('laCmp');if(!sel.options.length||sel._m!==me){const def=me===0?2:0;sel.innerHTML=d3.range(M.length).filter(i=>i!==me).sort((a,b)=>M[a].n.localeCompare(M[b].n)).map(i=>`<option value="${i}">${M[i].n.split(', ')[0].split('-')[0]}, ${M[i].n.split(', ')[1]}</option>`).join('');sel.value=rh.cmp!=null&&rh.cmp!==me?rh.cmp:def;sel._m=me}
+    sel.onchange=e=>{rh.cmp=+e.target.value;laMore2(city)};const o=+sel.value,A=M[me],B=M[o],nm=i=>M[i].n.split(', ')[0].split('-')[0];
+    const W=Math.max(320,$('laCmpC').clientWidth||700),Hh=260,m={l:40,r:12,t:10,b:24},n=A.cur[0].length,x=d3.scaleLinear().domain([0,1440]).range([m.l,W-m.r]),y=d3.scaleLinear().domain([0,1]).range([Hh-m.b,m.t]),svg=svgC('laCmpC');svg.attr('viewBox',`0 0 ${W} ${Hh}`);
+    svg.append('g').attr('transform',`translate(0,${Hh-m.b})`).call(d3.axisBottom(x).tickValues(d3.range(0,1441,180)).tickFormat(v=>rhClock(v%1440).join(' '))).call(ax);
+    svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%'))).call(g=>g.select('.domain').remove()).call(ax);
+    const ser=L=>[[L.cur[1],'#f0b43c','at work'],[L.cur[0].map((v,i)=>v+L.cur[2][i]),'#2f6fd0','on the way']];
+    [[A,null],[B,'5 4']].forEach(([L,dash])=>ser(L).forEach(([v,col])=>svg.append('path').attr('d',d3.line().x((_,i)=>x(i*1440/n)).y(d=>y(d/1000))(v)).attr('fill','none').attr('stroke',col).attr('stroke-width',dash?1.8:2.6).attr('stroke-dasharray',dash)));
+    svg.append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',Hh-m.t-m.b).attr('fill','transparent').on('mousemove',e=>{const[px]=d3.pointer(e),i=Math.max(0,Math.min(n-1,Math.round(x.invert(px)/(1440/n))));
+      showTip(e,`<b>${rhClock(i*1440/n).join(' ')}</b><br>${nm(me)}: ${p1(A.cur[1][i]/1000)} at work, ${p1((A.cur[0][i]+A.cur[2][i])/1000)} on the way<br>${nm(o)}: ${p1(B.cur[1][i]/1000)} at work, ${p1((B.cur[0][i]+B.cur[2][i])/1000)} on the way`)}).on('mouseleave',hideTip);
+    const pk=L=>{const w=L.cur[0].map((v,i)=>v+L.cur[2][i]),am=d3.maxIndex(w.slice(0,n/2)),pm=n/2+d3.maxIndex(w.slice(n/2));return[am*1440/n,pm*1440/n,d3.max(L.cur[1])/1000]},[a1,a2,a3]=pk(A),[b1,b2,b3]=pk(B),T=v=>rhClock(v).join(' ');
+    $('laCmpS').innerHTML=`<span style="color:#f0b43c">■</span> at work &nbsp;<span style="color:#2f6fd0">■</span> on the way. ${nm(me)}’s morning rush peaks at <b>${T(a1)}</b> and its evening rush at <b>${T(a2)}</b>; ${nm(o)}’s at <b>${T(b1)}</b> and <b>${T(b2)}</b>. At most, ${p1(a3)} of ${nm(me)}’s commuters are at work at once, against ${p1(b3)} in ${nm(o)}.`
+  // pay vs cost of living
+    const P=M.map((L,i)=>({...L,i})).filter(L=>L.earn&&L.rpp),Wp=Math.max(320,$('laPaySc').clientWidth||700),Hp=320,mp={l:56,r:16,t:12,b:36},px=d3.scaleLinear().domain(d3.extent(P,d=>d.rpp)).nice().range([mp.l,Wp-mp.r]),py=d3.scaleLinear().domain(d3.extent(P,d=>d.earn)).nice().range([Hp-mp.b,mp.t]),sp=svgC('laPaySc');
+    sp.attr('viewBox',`0 0 ${Wp} ${Hp}`);sp.append('g').attr('transform',`translate(0,${Hp-mp.b})`).call(d3.axisBottom(px).ticks(6)).call(ax);sp.append('g').attr('transform',`translate(${mp.l},0)`).call(d3.axisLeft(py).ticks(5).tickFormat(v=>'$'+v/1000+'k')).call(g=>g.select('.domain').remove()).call(ax);
+    sp.append('text').attr('x',Wp-mp.r).attr('y',Hp-4).attr('text-anchor','end').attr('font-size',11.5).attr('fill',css('--mute')).text('Cost of living (U.S. = 100) →');sp.append('text').attr('x',mp.l+4).attr('y',mp.t+8).attr('font-size',11.5).attr('fill',css('--mute')).text('↑ Median earnings');
+    const md=d3.median(P,d=>d.earnAdj),lo=px.domain(),line=r=>md*r/100;sp.append('line').attr('x1',px(lo[0])).attr('x2',px(lo[1])).attr('y1',py(line(lo[0]))).attr('y2',py(line(lo[1]))).attr('stroke',css('--mute')).attr('stroke-dasharray','4 4');
+    sp.append('text').attr('x',px(lo[1])-4).attr('y',py(line(lo[1]))-6).attr('text-anchor','end').attr('font-size',11).attr('fill',css('--mute')).text('same buying power as the median metro');
+    P.sort((a,b)=>(a.i===me)-(b.i===me)).forEach(d=>sp.append('circle').attr('cx',px(d.rpp)).attr('cy',py(d.earn)).attr('r',d.i===me?7:4).attr('fill',d.i===me?css('--s1'):css('--grid')).attr('stroke',d.i===me?css('--ink'):css('--mute')).attr('stroke-width',d.i===me?1.5:.6).style('cursor','pointer')
+      .on('mousemove',e=>showTip(e,`<b>${d.n}</b><br>Median earnings ${'$'+fmt(d.earn)} · cost of living ${d.rpp.toFixed(1)}<br>Adjusted: <b>${'$'+fmt(d.earnAdj)}</b>`)).on('mouseleave',hideTip).on('click',()=>{rh.m=d.i;localStorage.wacRM=d.i;$('rhM').value=d.i;loadRush()}));
+    const Am=M[me];if(Am.earn&&Am.rpp){const rk=1+P.filter(d=>d.earnAdj>Am.earnAdj).length;
+      $('laPayS').innerHTML=`Median earnings in the ${city} area are <b>$${fmt(Am.earn)}</b> a year and prices are <b>${Am.rpp.toFixed(1)}</b> (U.S. = 100), so earnings go as far as <b>$${fmt(Am.earnAdj)}</b> would at average U.S. prices: <b>${rk}${['th','st','nd','rd'][rk%100>10&&rk%100<14?0:rk%10<4?rk%10:0]}</b> of ${P.length} metro areas. Above the dashed line, pay goes further than in the median metro.`}
+    else $('laPayS').textContent='No metro price level or earnings figure matches this metro area.'}}
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>
-<script src="extras.js?v=9"></script>
+<script src="extras.js?v=10"></script>
 </body>
 </html>

@@ -581,7 +581,8 @@
       VI?Promise.resolve(VI):d3.json('vices.json').then(d=>(VI=d)),
       loadHealth(true),
       loadPlaces(),
-      loadPolData()
+      loadPolData(),
+      LM?Promise.resolve(LM):d3.json('labor/metrics.json?v=1').then(d=>(LM=d)).catch(()=>null)
     ];
     return Promise.all(reqs).then(()=>{
       CMP_READY=true;
@@ -634,10 +635,16 @@
       wh:rc[0]/rt,bl:rc[1]/rt,hi:rc[2]/rt,as:rc[3]/rt,
       mar:(Fm[1]+Fm[6])/ad,kids:Fm[10]?Fm[11]/Fm[10]:null,
       own:Hm[16]/ten,val:Hm[28],rent:Hm[37],burd:(Hm[40]+Hm[41])/rb,nocar:Hm[66]/hh,eng:Hm[0]/sp,spa:Hm[1]/sp,
-      wfh:Cv&&Cv[0]?Cv[7]/Cv[0]:null,tr:Cv&&Cv[0]?Cv[3]/Cv[0]:null,cmin:Cv&&Cv[0]>Cv[7]?Cv[8]/(Cv[0]-Cv[7]):null
+      wfh:Cv&&Cv[0]?Cv[7]/Cv[0]:null,tr:Cv&&Cv[0]?Cv[3]/Cv[0]:null,cmin:Cv&&Cv[0]>Cv[7]?Cv[8]/(Cv[0]-Cv[7]):null,
+      ...laborMetrics(mi)
     };
   }
 
+  function laborMetrics(mi){
+    const L=LM&&LM.m[mi];if(!L)return{};
+    const way=L.cur[0].map((v,i)=>v+L.cur[2][i]),am=d3.maxIndex(way.slice(0,72));
+    return{jobs:L.jobs,pay3:L.pay3,dt5:L.dt5,cf:L.cf,earn:L.earn,rpp:L.rpp,earnAdj:L.earnAdj,peak:am*10,lon:L.o[0],lat:L.o[1],gain:L.gain,commuters:L.c};
+  }
   function buildMatcherIndex(){
     const states=d3.range(51).map(stateMetrics);
     const metros=E.m.map((_,i)=>metroMetrics(i));
@@ -863,7 +870,16 @@
         ['Households with no car',A.nocar,B.nocar,p1x,0,dPts],
         ['Worked from home',A.wfh,B.wfh,p1x,0,dPts],
         ['Public transit to work',A.tr,B.tr,p1x,0,dPts],
-        ['Mean one-way commute',A.cmin,B.cmin,v=>v.toFixed(1)+' min',-1,d1]
+        ['Mean one-way commute',A.cmin,B.cmin,v=>v.toFixed(1)+' min',-1,d1],
+        ['Labor (Census job records 2024, ACS 2020–24, BEA 2024)'],
+        ['Jobs based here (primary jobs)',A.jobs,B.jobs,fmt,0,dInt],
+        ['Jobs paying over $3,333 a month',A.pay3,B.pay3,p1x,1,dPts],
+        ['Median earnings (workers)',A.earn,B.earn,fmtD,1,dUsd],
+        ['Cost of living (BEA RPP, U.S. = 100)',A.rpp,B.rpp,v=>v.toFixed(1),-1,d1],
+        ['Median earnings adjusted for cost of living',A.earnAdj,B.earnAdj,fmtD,1,dUsd],
+        ['Jobs within 5 km of downtown',A.dt5,B.dt5,p1x,0,dPts],
+        ['Car-free commuters (transit, bike, walk)',A.cf,B.cf,p1x,0,dPts],
+        ['Morning rush peaks at',A.peak,B.peak,v=>clk(v),0,null]
       ],()=>openPlaceInSoc('city',A.mi,''),()=>openPlaceInSoc('city',B.mi,''));
     } else {
       const isNb=cmpSt.clv==='nb';
@@ -939,7 +955,17 @@
     {k:'nocar',l:'Min no-car households %',min:0,max:70,step:5,def:0,cmp:'ge',f:v=>v<=0?'Any':v+'%',scale:100}
   ];
   let matVals={};
-  function curFilters(){return cmpSt.lv==='st'?ST_FILTERS:cmpSt.lv==='cty'?CTY_FILTERS:cmpSt.lv==='city'?CITY_FILTERS:NB_FILTERS}
+  const clk=m=>{const h=Math.floor(m/60)%24,mm=m%60;return`${(h+11)%12+1}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+  const MT_FILTERS=[
+    {k:'earnAdj',l:'Min earnings adjusted for cost of living',min:35000,max:60000,step:1000,def:35000,cmp:'ge',f:v=>v<=35000?'Any':'$'+(v/1000)+'k'},
+    {k:'rpp',l:'Max cost of living (U.S. = 100)',min:85,max:120,step:1,def:120,cmp:'le',f:v=>v>=120?'Any':String(v)},
+    {k:'wfh',l:'Min working from home %',min:5,max:30,step:1,def:5,cmp:'ge',f:v=>v<=5?'Any':v+'%',scale:100},
+    {k:'cf',l:'Min car-free commuters %',min:0,max:20,step:1,def:0,cmp:'ge',f:v=>v<=0?'Any':v+'%',scale:100},
+    {k:'pay3',l:'Min jobs paying over $3,333/month %',min:50,max:80,step:1,def:50,cmp:'ge',f:v=>v<=50?'Any':v+'%',scale:100},
+    {k:'peak',l:'Morning rush peaks no later than',min:420,max:510,step:10,def:510,cmp:'le',f:v=>v>=510?'Any':clk(v)},
+    {k:'cmin',l:'Max mean commute (min)',min:20,max:40,step:1,def:40,cmp:'le',f:v=>v>=40?'Any':v+' min'}
+  ];
+  function curFilters(){return cmpSt.lv==='mt'?MT_FILTERS:cmpSt.lv==='st'?ST_FILTERS:cmpSt.lv==='cty'?CTY_FILTERS:cmpSt.lv==='city'?CITY_FILTERS:NB_FILTERS}
   function resetMatcherFilters(){
     matVals={};
     for(const fl of curFilters())matVals[fl.k]=fl.def;
@@ -959,7 +985,7 @@
   function drawMatcher(){
     if(!CMP_READY)return;
     const fs=curFilters(), lv=cmpSt.lv;
-    let list=lv==='st'?CMP_DATA.states:lv==='cty'?CMP_DATA.counties:lv==='city'?CMP_DATA.cities:CMP_DATA.nbs;
+    let list=lv==='mt'?CMP_DATA.metros:lv==='st'?CMP_DATA.states:lv==='cty'?CMP_DATA.counties:lv==='city'?CMP_DATA.cities:CMP_DATA.nbs;
     if(lv==='nb'&&cmpSt.mcity!=='all')list=list.filter(x=>x.ci===+cmpSt.mcity);
     const pviOk=x=>{
       const pm=cmpSt.mpvi;
@@ -982,7 +1008,7 @@
       return fl.cmp==='le'?val<=t:val>=t;
     });
     const matched=list.filter(pass);
-    const unit=lv==='st'?'states':lv==='cty'?'counties':lv==='city'?'cities':'neighborhoods';
+    const unit=lv==='mt'?'metro areas':lv==='st'?'states':lv==='cty'?'counties':lv==='city'?'cities':'neighborhoods';
     $('matCount').textContent=`${fmt(matched.length)} of ${fmt(list.length)} ${unit} match`;
     $('matRamp').innerHTML=`<span><span class="sw" style="background:${css('--s1')}"></span>Matches all filters (${fmt(matched.length)})</span><span><span class="sw" style="background:${css('--grid')};outline:1px solid var(--axis)"></span>Outside filters</span>`;
 
@@ -1008,6 +1034,20 @@
       $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100)':''}</th><th class="n">PVI</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
         (sorted.length?sorted.map(c=>`<tr data-c="${c.id}" style="cursor:pointer"><td>${c.name}</td><td class="n" style="color:${c.pvi>0.5?'var(--red)':c.pvi<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(c.pvi)}</td><td class="n">$${fmt(Math.round(c.val/1000))}k</td><td class="n">${fmtD(c.rent)}</td><td class="n">$${Math.round(c.medInc/1000)}k</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No counties match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){showTab('soc');setTimeout(()=>soGo('st','c:'+tr.dataset.c),250)}};
+    } else if(lv==='mt'){
+      const svg=d3.select('#matMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
+      svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill',css('--page')).attr('stroke',css('--axis')).attr('stroke-width',.8);
+      const pr=window._usaProj,set=new Set(matched.map(x=>x.mi)),rSc=d3.scaleSqrt().domain([0,7e6]).range([3,22]);
+      const pts=CMP_DATA.metros.filter(m=>m.lon!=null&&pr([m.lon,m.lat])).sort((a,b)=>(b.commuters||0)-(a.commuters||0));
+      const go=m=>{rh.m=m.mi;localStorage.wacRM=m.mi;location.hash='#labor'};
+      svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx',m=>pr([m.lon,m.lat])[0]).attr('cy',m=>pr([m.lon,m.lat])[1]).attr('r',m=>rSc(m.commuters||0))
+        .attr('fill',m=>set.has(m.mi)?css('--s1'):css('--grid')).attr('fill-opacity',.8).attr('stroke',css('--surface')).attr('stroke-width',.8).style('cursor','pointer')
+        .on('mousemove',(e,m)=>showTip(e,`<b>${m.name}</b> ${set.has(m.mi)?'✓':''}<br>Earnings, cost-adjusted: ${m.earnAdj?fmtD(m.earnAdj):'–'} · Cost of living: ${m.rpp?m.rpp.toFixed(1):'–'}<br>Work from home: ${m.wfh!=null?p1x(m.wfh):'–'} · Car-free: ${m.cf!=null?p1x(m.cf):'–'} · Rush peaks ${m.peak!=null?clk(m.peak):'–'}<br><span class="m">Click to open its Labor tab</span>`))
+        .on('mouseleave',hideTip).on('click',(e,m)=>go(m));
+      const sorted=matched.slice().sort((a,b)=>(b.earnAdj||0)-(a.earnAdj||0));
+      $('matTbl').innerHTML=`<thead><tr><th>Metro area</th><th class="n">Adj. earnings</th><th class="n">From home</th><th class="n">Car-free</th><th class="n">Peak</th></tr></thead><tbody>`+
+        (sorted.length?sorted.map(m=>`<tr data-m="${m.mi}" style="cursor:pointer"><td>${m.name.split(', ')[0].split('-')[0]}, ${m.name.split(', ')[1]}</td><td class="n">${m.earnAdj?fmtD(m.earnAdj):'–'}</td><td class="n">${m.wfh!=null?p1x(m.wfh):'–'}</td><td class="n">${m.cf!=null?p1x(m.cf):'–'}</td><td class="n">${m.peak!=null?clk(m.peak):'–'}</td></tr>`).join(''):'<tr><td colspan="5">No metro area matches all filters.</td></tr>')+'</tbody>';
+      $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-m]');if(tr)go(CMP_DATA.metros[+tr.dataset.m])};
     } else if(lv==='city'){
       const svg=d3.select('#matMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
       svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill',css('--page')).attr('stroke',css('--axis')).attr('stroke-width',.8);
