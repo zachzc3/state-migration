@@ -67,7 +67,19 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   - **Find your state, county, city, or neighborhood:** interactive range sliders across key traits that highlight matching states (51), counties (3,140), cities (2,840 on the U.S. map), or neighborhoods (2,044 across 19 cities, with a per-city Rent vs. Income scatter plot) in real time.
 - **Universal quick search & shareable URLs:** jump directly to any state, county, metro area, city, or neighborhood from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
 
+- **Rush hour** (eleventh tab, `#rush`), Chicago for now: one modelled weekday of the metro's 3.3 million commuters.
+  Blue terraces show commuters at home, gold at work, and white lights people on the way; a clock, a play button and a
+  time slider run the day, and tiles give the morning and evening peaks, when work overtakes home, and the busiest spot.
+
 ## Data
+- Rush hour (`rush/<metro>.json`, built by `scripts/build_rushhour.py <LODES folder> <ACS folder>
+  cb_2020_us_bg_500k.zip history.json dots areas rush <metro index>`): Census Bureau LEHD Origin-Destination
+  Employment Statistics (LODES 8) 2024, primary jobs, home and work block summed to block groups; American Community
+  Survey 2020–2024 tables B08301 (to leave out people working from home), B08302 (time leaving home) and B08303 (travel
+  time), by home tract. Time at work is an assumption (4–12 hour shifts, about 8 on average); the way home takes as long
+  as the way there; trips over 100 km are left out. Workplace blocks with 10,000+ jobs that are 90%+ school or government
+  jobs (LODES workplace files) are treated as head offices, and those workers are placed in their home block group.
+  The curves are stored in low-rank form (6 components, about 1% error) and the lights are 6,000 sampled trips.
 
 - Moves: U.S. Census Bureau, [State-to-State Migration Flows](https://www.census.gov/data/tables/time-series/demo/geographic-mobility/state-to-state-migration.html),
   ACS 1-year estimates 2005–2024 (no 2020 release). Public domain. A mover lived in a different state a year earlier.
