@@ -588,6 +588,7 @@
       CMP_READY=true;
       CMP_DATA=buildMatcherIndex();
       setupCmp();
+      drawGlance();
       drawCmp();
       drawMatcher();
       return CMP_DATA;
@@ -619,6 +620,45 @@
       pvi:pv?pv[0]:null,m24:pv?pv[1]:null,m20:pv?pv[2]:null,ev24:pv?pv[4]:null,ev30:pv?pv[5]:null};
   }
 
+  const GL=[
+    ['People','Transplants','share of residents born in another state',m=>m.tp,p0,1,'people','rkCard'],
+    ['People','Keeps its people','share of its natives still living there',m=>m.kp,p0,1,'people','rkCard'],
+    ['People','Net migration','people a year per 1,000 residents, moves from other states minus moves to them (last 5 years)',m=>m.rate,v=>(v>=0?'+':'')+v.toFixed(1),1,'people','mCard'],
+    ['People','Net income from moves','AGI moving in minus moving out, latest IRS year',m=>m.netAgi,fmtB,1,'people','mnCard'],
+    ['People','Born abroad','share of residents',m=>m.ab,p0,1,'people','rkCard'],
+    ['Money','Income per person, cost-adjusted','personal income ÷ regional price parity, 2024',m=>m.pcirpp,fmtD,1,'econ',null],
+    ['Money','Cost of living','regional price parity, U.S. = 100',m=>m.rpp,v=>v.toFixed(1),1,'econ',null],
+    ['Money','Median household income','',m=>m.medInc,fmtD,1,'soc',null],
+    ['Home','Median rent','',m=>m.rent,fmtD,1,'home',null],
+    ['Home','Own their home','share of households',m=>m.own,p0,1,'home',null],
+    ['Home','Work from home','share of workers',m=>m.wfh,p0,1,'home',null],
+    ['People','Median age','',m=>m.medAge,v=>v.toFixed(1),1,'demo',null],
+    ['People','Bachelor’s degree or more','adults 25 and older',m=>m.ba,p0,1,'soc',null],
+    ['Health','Life expectancy','years at birth',m=>m.le,v=>v.toFixed(1),1,'health',null],
+    ['Health','Violent crime','per 100,000 people',m=>m.vio,v=>fmt(Math.round(v)),1,'vice',null],
+    ['Politics','Partisan lean','Cook-style PVI',m=>m.pvi,fmtPvi,0,'pol',null]];
+  let GLM=null;
+  function drawGlance(){
+    if(!CMP_READY||!$('glTiles'))return;
+    if(!GLM){GLM=d3.range(51).map(i=>stateMetrics(i));const S=typeof rkStats==='function'&&typeof B!=='undefined'&&B?rkStats(Object.keys(B.years).sort().pop()):null;
+      if(S)GLM.forEach((m,i)=>{if(S[i])Object.assign(m,{tp:S[i].tp,kp:S[i].kp,ab:S[i].ab,dest:S[i].dest,left:S[i].left})})}
+    const sel=$('glSt');if(!sel.options.length){sel.innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');sel.onchange=e=>{st.s=+e.target.value;save();all()};
+      $('glLink').onclick=()=>{const u=location.origin+location.pathname+`?state=${ABBR[st.s]}#compare`;navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>{$('glLink').textContent='Copied';setTimeout(()=>$('glLink').textContent='Copy link',1500)})}}
+    const i=st.s,M=GLM[i];sel.value=i;
+    const tiles=GL.map(([grp,lab,sub,f,fm,dir,tab,card])=>{const vs=GLM.map(f).filter(v=>v!=null&&isFinite(v)),v=f(M);if(v==null||!isFinite(v))return'';
+      const rank=1+vs.filter(x=>x>v).length,lo=d3.min(vs),hi=d3.max(vs),q=hi>lo?(v-lo)/(hi-lo):.5;
+      return`<div class="tile" data-tab="${tab}" data-card="${card||''}" style="cursor:pointer" title="Open ${grp}"><span class="m" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.04em">${grp}</span><b style="font-size:13.5px">${lab}</b><span style="font-size:22px;font-weight:700">${fm(v)}</span>
+        <span class="m" style="font-size:12px">${dir===0?(v>0?'#'+rank+' most Republican':'#'+(vs.length+1-rank)+' most Democratic'):'#'+rank+' of '+vs.length}${sub?' · '+sub:''}</span>
+        <span style="position:relative;height:6px;border-radius:3px;background:var(--grid);margin-top:4px"><i style="position:absolute;left:calc(${(q*100).toFixed(1)}% - 4px);top:-2px;width:8px;height:10px;border-radius:3px;background:var(--s1)"></i></span></div>`}).join('');
+    let dest='';if(M.dest&&M.left){const j=d3.range(51).filter(k=>k!==i).sort((a,b)=>M.dest[b]-M.dest[a])[0];dest=`<div class="tile" data-tab="people" data-card="deCard" style="cursor:pointer"><span class="m" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.04em">People</span><b style="font-size:13.5px">Where its natives go</b><span style="font-size:22px;font-weight:700">${F.states[j]}</span><span class="m" style="font-size:12px">${p0(M.dest[j]/M.left)} of natives living in other states</span></div>`}
+    $('glTiles').innerHTML=tiles+dest;
+    $('glTiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;showTab(t.dataset.tab);history.replaceState(null,'',location.pathname+location.search+(TABS[t.dataset.tab]||''));if(t.dataset.card)setTimeout(()=>$(t.dataset.card).scrollIntoView({behavior:'smooth'}),60)};
+    const top=GL.map(g=>{const vs=GLM.map(g[3]).filter(v=>v!=null),v=g[3](M);return v==null?null:[g[1],1+vs.filter(x=>x>v).length,vs.length,g[5]]}).filter(x=>x&&x[3]===1);
+    const best=top.filter(t=>t[1]<=3),worst=top.filter(t=>t[1]>=t[2]-2);
+    $('glH').textContent=`${F.states[i]} at a glance`;
+    $('glSub').textContent=`About ${fmt(Math.round(M.pop/1e3)*1e3)} people.${best.length?` Among the top 3 for ${best.map(t=>t[0].toLowerCase()).join(', ')}.`:''}${worst.length?` Among the bottom 3 for ${worst.map(t=>t[0].toLowerCase()).join(', ')}.`:''}`;
+  }
+  window.drawGlance=drawGlance;
   function metroMetrics(mi){
     const m=E.m[mi], k=E.miy.length-1, g=E.mgy.length-1;
     const kUse=m.pi[k]!=null?k:k-1, gUse=m.gdp[g]!=null?g:g-1;

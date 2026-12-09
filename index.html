@@ -148,6 +148,43 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="note">Census Bureau state-to-state migration flows (American Community Survey 1-year estimates, no 2020), summed over the years chosen. Each pair of states counts the people who moved each way. Most one-sided: pairs with at least 5,000 movers a year on average in the smaller direction, ranked by how many went for each one who came back. Busiest two-way streets: the most moves in both directions together.</p>
 </section>
 
+<section class="card" id="mnCard">
+  <h2>Where the money moves</h2>
+  <p class="sub" id="mnSub"></p>
+  <div class="ctl"><div><label>Years</label><div class="seg" id="mnY"><button data-v="1">Latest year</button><button data-v="all">Last five</button></div></div>
+    <div><label>Rank pairs by</label><div class="seg" id="mnBy"><button data-v="net">Biggest net income flow</button><button data-v="rich">Richer movers one way</button></div></div>
+    <div><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="mnMe"><span id="mnMeL">Only pairs with this state</span></label></div></div>
+  <div class="two"><div><svg id="mnMap"></svg></div><div style="max-height:560px;overflow:auto"><table id="mnTbl"></table></div></div>
+  <p class="note">IRS Statistics of Income migration data: tax returns filed from a different state than the year before, with the adjusted gross income (AGI) on them, in the filing year shown (2023–24: returns for 2023 against 2024). Net income flow: the AGI that moved one way minus the AGI that moved the other way. Richer movers one way: pairs with at least 1,000 returns a year each way, ranked by how much higher the AGI per return was in one direction than in the other.</p>
+</section>
+
+<section class="card" id="whCard">
+  <h2 id="whH">Who moves in and who moves out</h2>
+  <p class="sub" id="whSub"></p>
+  <svg id="whC" style="width:100%"></svg>
+  <h3 style="font-size:15px;margin:18px 0 6px">Ranking the states</h3>
+  <div class="ctl"><div><label>Net gain of</label><div class="seg" id="whBy"><button data-v="grad">College graduates</button><button data-v="young">Ages 25–34</button><button data-v="old">Ages 65 and older</button><button data-v="rich">People making $75,000+</button></div></div></div>
+  <div class="two"><div><svg id="whMap"></svg><div class="ramp" id="whRamp"></div></div><div style="max-height:560px;overflow:auto" id="whTblW"><table id="whTbl"></table></div></div>
+  <p class="note">American Community Survey 2024 1-year, tables B07001, B07009 and B07010 (moved from another state in the past year, by age, schooling and income, at the new home) and B07401, B07409 and B07410 (moved to another state, at the old home). Schooling is for people 25 and older, income (each person’s own) for people 15 and older. Net gain: people who moved in from another state minus people who moved out to one, per 1,000 residents in that group. Survey estimates: small states’ figures carry wide margins.</p>
+</section>
+
+<section class="card" id="twCard">
+  <h2 id="twH">Migration twins</h2>
+  <p class="sub" id="twSub"></p>
+  <div class="ctl"><div><label>Alike in</label><div class="seg" id="twBy"><button data-v="b">Where residents were born</button><button data-v="d">Where natives went</button><button data-v="f">Where new arrivals came from</button></div></div></div>
+  <div class="two"><div><svg id="twMap"></svg><div class="ramp" id="twRamp"></div></div><div style="max-height:560px;overflow:auto"><table id="twTbl"></table></div></div>
+  <p class="note">How alike two states’ mixes are: 100% minus half the sum of the differences between their shares, so 80% means only a fifth of one state’s mix would have to change to match the other. Where residents were born: born in the state itself, abroad, in a territory, or in each other state (birthplace data, latest year). Where natives went: the states where natives living elsewhere live. Where new arrivals came from: the states that people moving in over the last five years of state-to-state flows came from.</p>
+</section>
+
+<section class="card" id="ctCard">
+  <h2 id="ctH">County to county</h2>
+  <p class="sub" id="ctSub"></p>
+  <div class="ctl"><div><label for="ctSel">County</label><select id="ctSel" style="max-width:min(320px,80vw)"></select></div>
+    <div><label>Show</label><div class="seg" id="ctMode"><button data-v="i">Came from</button><button data-v="o">Went to</button><button data-v="n">Net</button></div></div></div>
+  <div class="two"><div><svg id="ctMap"></svg><div class="ramp" id="ctRamp"></div></div><div style="max-height:560px;overflow:auto"><table id="ctTbl"></table></div></div>
+  <p class="note">IRS Statistics of Income county-to-county migration data, 2023–24: people on tax returns (filers and their dependents) filed from a different county than the year before. The IRS names a county pair only when at least 20 returns moved, so the many small moves are in the totals but not on the map. Income is adjusted gross income per person on those returns. Click a county on the map to switch to it.</p>
+</section>
+
 <section class="card" id="hCard">
   <h2>Where Americans lived, census by census</h2>
   <p class="sub" id="hSub">Loading…</p>
@@ -608,6 +645,13 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 </section>
 </div>
 <div class="pane" id="tabCmp" hidden>
+<section class="card" id="glCard">
+  <h2 id="glH">State at a glance</h2>
+  <p class="sub" id="glSub">Loading…</p>
+  <div class="ctl"><div><label for="glSt">State</label><select id="glSt"></select></div><div><label>&nbsp;</label><button class="play" id="glLink" style="width:auto;padding:0 12px">Copy link</button></div></div>
+  <div class="tiles" id="glTiles"></div>
+  <p class="note">Each tile: the state’s figure and its rank among the 50 states and D.C. (1 = highest), with a bar showing where it falls. Click a tile to open that topic. People figures are from the birthplace data and state-to-state flows; the others are the same figures as in the comparison below.</p>
+</section>
 <section class="card" id="cmpCard">
   <h2>Head-to-head comparison</h2>
   <p class="sub" id="cmpSub">Compare any two states, metro areas, cities, or neighborhoods side by side.</p>
@@ -726,7 +770,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   st.a=localStorage.wacA&&F.yl.includes(localStorage.wacA)?localStorage.wacA:F.yl[F.yl.length-5];st.b=localStorage.wacB&&F.yl.includes(localStorage.wacB)?localStorage.wacB:F.yl[F.yl.length-1];
   for(const s of ['bSt','mSt'])$(s).innerHTML=F.states.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
   for(const s of ['mA','mB'])$(s).innerHTML=F.yl.map(y=>`<option>${y}</option>`).join('');
-  $('bSt').onchange=e=>{st.s=+e.target.value;save();all()};$('rkBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;rk.by=localStorage.wacRkB=b.dataset.v;if((rk.by==='y'||rk.by==='o')&&!BA)d3.json('births_age.json?v=1').then(x=>{BA=x;drawRank()});drawRank()};$('rkPlay').onclick=rkPlay;$('deMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;deMode=localStorage.wacDeM=b.dataset.v;drawDest()};$('osY').onclick=e=>{const b=e.target.closest('button');if(!b)return;os.y=localStorage.wacOsY=b.dataset.v;drawOneSided()};$('osBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;os.by=localStorage.wacOsB=b.dataset.v;drawOneSided()};$('osMe').onchange=e=>{os.me=e.target.checked;localStorage.wacOsM=os.me?'1':'0';drawOneSided()};d3.json('births_age.json?v=1').then(x=>{BA=x;drawRank()}).catch(()=>{});$('rkY').onchange=e=>{rk.y=localStorage.wacRkY=e.target.value;drawRank()};$('rkC').onchange=e=>{rk.c=localStorage.wacRkC=e.target.value;drawRank()};$('mSt').onchange=$('bSt').onchange;
+  $('bSt').onchange=e=>{st.s=+e.target.value;save();all()};$('rkBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;rk.by=localStorage.wacRkB=b.dataset.v;if((rk.by==='y'||rk.by==='o')&&!BA)d3.json('births_age.json?v=1').then(x=>{BA=x;drawRank()});drawRank()};$('rkPlay').onclick=rkPlay;$('deMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;deMode=localStorage.wacDeM=b.dataset.v;drawDest()};$('osY').onclick=e=>{const b=e.target.closest('button');if(!b)return;os.y=localStorage.wacOsY=b.dataset.v;drawOneSided()};$('osBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;os.by=localStorage.wacOsB=b.dataset.v;drawOneSided()};$('osMe').onchange=e=>{os.me=e.target.checked;localStorage.wacOsM=os.me?'1':'0';drawOneSided()};d3.json('births_age.json?v=1').then(x=>{BA=x;drawRank()}).catch(()=>{});d3.json('irs.json').then(x=>{IRP=x;drawMoney()}).catch(()=>{});d3.json('movers.json?v=1').then(x=>{MV=x;drawWho()}).catch(()=>{});$('mnY').onclick=e=>{const b=e.target.closest('button');if(!b)return;mn.y=localStorage.wacMnY=b.dataset.v;drawMoney()};$('mnBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;mn.by=localStorage.wacMnB=b.dataset.v;drawMoney()};$('mnMe').onchange=e=>{mn.me=e.target.checked;localStorage.wacMnM=mn.me?'1':'0';drawMoney()};$('whBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;whS.by=localStorage.wacWhB=b.dataset.v;drawWho()};$('twBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;twS.by=localStorage.wacTwB=b.dataset.v;drawTwins()};$('ctSel').onchange=e=>{ct.f=e.target.value;drawCounty()};$('ctMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;ct.mode=localStorage.wacCtM=b.dataset.v;drawCounty()};$('rkY').onchange=e=>{rk.y=localStorage.wacRkY=e.target.value;drawRank()};$('rkC').onchange=e=>{rk.c=localStorage.wacRkC=e.target.value;drawRank()};$('mSt').onchange=$('bSt').onchange;
   $('mA').onchange=e=>{stopNPlay();st.a=e.target.value;if(st.a>st.b)st.b=st.a;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('mB').onchange=e=>{stopNPlay();st.b=e.target.value;if(st.b<st.a)st.a=st.b;localStorage.wacA=st.a;localStorage.wacB=st.b;all()};
   $('bDir').onclick=e=>{const x=e.target.closest('button');if(!x)return;st.dir=x.dataset.v;save();all()};
@@ -740,7 +784,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawRank();drawOneSided();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawRank();drawOneSided();drawMoney();drawWho();drawTwins();drawCounty();if(window.drawGlance)drawGlance();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -937,6 +981,84 @@ function drawOneSided(){if(!$('osTbl')||!F)return;const yl=F.yl,ys=os.y==='1'?yl
   $('osTbl').innerHTML=`<thead><tr><th class="n">#</th><th>From → to</th><th class="n">Went${per}</th><th class="n">Came back${per}</th><th class="n">${os.by==='ratio'?'For each one back':os.by==='two'?'Both ways':'Net'}</th></tr></thead><tbody>${T.map((p,k)=>`<tr${p.f===me||p.t===me?' style="font-weight:700"':''}><td class="n">${k+1}</td><td>${nm[p.f]} → ${nm[p.t]}</td><td class="n">${av(p.big)}</td><td class="n">${av(p.small)}</td><td class="n">${os.by==='ratio'?p.ratio.toFixed(1):os.by==='two'?av(p.tot):'+'+av(p.net)}</td></tr>`).join('')||'<tr><td colspan="5">No pairs meet the bar.</td></tr>'}</tbody>`;
   const t=T[0],span=n>1?`${ys[0]}–${ys[ys.length-1]}`:ys[0];
   $('osSub').textContent=t?`${span}${n>1?' (averages per year)':''}: ${os.by==='two'?`the busiest pair is ${nm[t.f]} and ${nm[t.t]}, with about ${av(t.tot)} moves a year between them`:`the most lopsided pair is ${nm[t.f]} → ${nm[t.t]}: about ${av(t.big)} moved that way and ${av(t.small)} the other way${per}, ${t.ratio.toFixed(1)} for each one who came back`}.`:''}
+let IRP=null,MV=null;const mn={y:localStorage.wacMnY||'1',by:localStorage.wacMnB||'net',me:localStorage.wacMnM==='1'};
+const fmtA=v=>{const a=Math.abs(v)*1000,sg=v<0?'−':'';return a>=1e9?`${sg}$${(a/1e9).toFixed(1)}B`:a>=1e6?`${sg}$${Math.round(a/1e6)}M`:`${sg}$${fmt(Math.round(a/1e3))}k`};
+function drawMoney(){if(!$('mnTbl'))return;if(!IRP){$('mnSub').textContent='Loading…';return}const nm=F.states,me=st.s,ys=mn.y==='1'?IRP.py.slice(-1):IRP.py,n=ys.length;
+  for(const[id,v]of[['mnY',mn.y],['mnBy',mn.by]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);$('mnMe').checked=mn.me;$('mnMeL').textContent=`Only pairs with ${nm[me]}`;
+  const R=new Float64Array(51*51),A=new Float64Array(51*51);for(const y of ys)for(const[d,o,n1,,agi]of IRP.p[y])if(d<51&&o<51&&d!==o){R[o*51+d]+=n1;A[o*51+d]+=agi}
+  let P=[];for(let a=0;a<51;a++)for(let b=a+1;b<51;b++){const ab=A[a*51+b],ba=A[b*51+a];if(!ab&&!ba)continue;const[f,t]=ab>=ba?[a,b]:[b,a],k1=f*51+t,k2=t*51+f;
+    const pr1=R[k1]?A[k1]/R[k1]:0,pr2=R[k2]?A[k2]/R[k2]:0;P.push({f,t,a1:A[k1],a2:A[k2],r1:R[k1],r2:R[k2],pr1,pr2,net:A[k1]-A[k2]})}
+  if(mn.me)P=P.filter(p=>p.f===me||p.t===me);
+  if(mn.by==='net')P.sort((a,b)=>b.net-a.net);else{P=P.filter(p=>p.r1/n>=1000&&p.r2/n>=1000).map(p=>p.pr1>=p.pr2?p:{...p,f:p.t,t:p.f,a1:p.a2,a2:p.a1,r1:p.r2,r2:p.r1,pr1:p.pr2,pr2:p.pr1,net:-p.net});P.sort((a,b)=>b.pr1/b.pr2-a.pr1/a.pr2)}
+  const T=P.slice(0,25),av=v=>fmtA(v/n),pr=v=>'$'+fmt(Math.round(v))+'k';
+  mapSvg('mnMap',()=>css('--grid'),i=>`<b>${nm[i]}</b>`,i=>{st.s=i;save();all()});
+  const mx=d3.max(T.slice(0,15),p=>mn.by==='net'?p.net:p.pr1/p.pr2-1)||1;arrows('mnMap',T.slice(0,15).map(p=>[p.f,p.t,1.5+10*(mn.by==='net'?p.net:p.pr1/p.pr2-1)/mx,p.f===me||p.t===me?css('--s1'):'#1d9a6c']));
+  $('mnTbl').innerHTML=`<thead><tr><th class="n">#</th><th>From → to</th><th class="n">${mn.by==='net'?`Net income${n>1?' a year':''}`:'AGI per return'}</th><th class="n">Returns${n>1?' a year':''}</th><th class="n">${mn.by==='net'?'AGI per return':'Back the other way'}</th></tr></thead><tbody>${T.map((p,k)=>`<tr${p.f===me||p.t===me?' style="font-weight:700"':''}><td class="n">${k+1}</td><td>${nm[p.f]} → ${nm[p.t]}</td><td class="n">${mn.by==='net'?'+'+av(p.net):pr(p.pr1)}</td><td class="n">${fmt(Math.round(p.r1/n))} / ${fmt(Math.round(p.r2/n))}</td><td class="n">${mn.by==='net'?`${pr(p.pr1)} / ${pr(p.pr2)}`:pr(p.pr2)}</td></tr>`).join('')||'<tr><td colspan="5">No pairs meet the bar.</td></tr>'}</tbody>`;
+  const t=T[0],span=n>1?`${ys[0]} to ${ys[n-1]}`:ys[0];let tin=0,tout=0;for(let o=0;o<51;o++)if(o!==me){tin+=A[o*51+me];tout+=A[me*51+o]}
+  $('mnSub').textContent=(t?`${span}${n>1?' (a year on average)':''}: ${mn.by==='net'?`the biggest net flow of income is ${nm[t.f]} → ${nm[t.t]}, ${av(t.net)}: ${fmt(Math.round(t.r1/n))} returns with ${av(t.a1)} went that way and ${fmt(Math.round(t.r2/n))} with ${av(t.a2)} came back.`:`movers from ${nm[t.f]} to ${nm[t.t]} had ${pr(t.pr1)} of AGI per return, against ${pr(t.pr2)} for those moving the other way.`} `:'')+`${nm[me]}: ${av(tin)} of income moved in from other states and ${av(tout)} moved out${n>1?' a year':''} (net ${tin>=tout?'+':''}${av(tin-tout)}).`}
+const whS={by:localStorage.wacWhB||'grad'};
+function drawWho(){if(!$('whC'))return;if(!MV){$('whSub').textContent='Loading…';return}const i=st.s,nm=F.states[i],S=MV.s[i],W=Math.max(320,$('whC').clientWidth||700),svg=d3.select('#whC');
+  const C=[css('--mute'),'#2f6fd0','#d45d00'],K=['All residents','Moved in from another state','Moved out to another state'],secs=[['age','Age',MV.age],['edu','Schooling (25 and older)',MV.edu],['inc','Own income (15 and older)',MV.inc]];
+  const rh=13,lw=Math.min(210,W*.38),gap=8;let y=0;svg.selectAll('*').remove();const g=svg.append('g');
+  for(const[k,t,names]of secs){g.append('text').attr('x',0).attr('y',y+14).attr('font-size',13).attr('font-weight',700).attr('fill',css('--ink')).text(t);y+=22;
+    const sh=S[k].map(r=>{const s=d3.sum(r)||1;return r.map(v=>v/s)}),mx=d3.max(sh.flat()),xs=d3.scaleLinear([0,mx],[0,W-lw-60]);
+    names.forEach((nmG,j)=>{g.append('text').attr('x',lw-8).attr('y',y+rh*1.5+4).attr('text-anchor','end').attr('font-size',12).attr('fill',css('--ink')).text(nmG);
+      sh.forEach((r,c)=>{g.append('rect').attr('x',lw).attr('y',y+c*rh).attr('width',Math.max(1,xs(r[j]))).attr('height',rh-2).attr('fill',C[c]).attr('opacity',c?1:.55)
+        .on('mousemove',e=>showTip(e,`<b>${nm}: ${nmG}</b><br>${K.map((kk,cc)=>`${kk}: ${p1(sh[cc][j])} (${fmt(S[k][cc][j])})`).join('<br>')}`)).on('mouseleave',hideTip);
+        g.append('text').attr('x',lw+xs(r[j])+4).attr('y',y+c*rh+rh-3).attr('font-size',10.5).attr('fill',css('--mute')).attr('pointer-events','none').text(Math.round(r[j]*100)+'%')});y+=rh*3+gap});y+=6}
+  let lx=lw;K.forEach((kk,c)=>{g.append('rect').attr('x',lx).attr('y',y).attr('width',10).attr('height',10).attr('fill',C[c]).attr('opacity',c?1:.55);g.append('text').attr('x',lx+14).attr('y',y+9).attr('font-size',11.5).attr('fill',css('--mute')).text(kk);lx+=kk.length*6.3+30});
+  svg.attr('viewBox',`0 0 ${W} ${y+16}`);
+  const sum=(k,c,js)=>js.reduce((s,j)=>s+S[k][c][j],0),gIn=sum('edu',1,[3,4]),gOut=sum('edu',2,[3,4]),tin=d3.sum(S.age[1]),tout=d3.sum(S.age[2]),bIn=gIn/d3.sum(S.edu[1]),bOut=gOut/d3.sum(S.edu[2]),bAll=sum('edu',0,[3,4])/d3.sum(S.edu[0]);
+  $('whH').textContent=`Who moves in and who moves out: ${nm}, ${MV.year}`;
+  $('whSub').textContent=`In ${MV.year}, about ${fmt(tin)} people moved to ${nm} from another state and ${fmt(tout)} moved away to one. ${p1(bIn)} of the adults moving in had a bachelor’s degree or more, against ${p1(bOut)} of those leaving and ${p1(bAll)} of all adult residents: a net ${gIn>=gOut?'gain':'loss'} of about ${fmt(Math.abs(gIn-gOut))} college graduates.`;
+  const D={grad:['edu',[3,4],'college graduates'],young:['age',[2],'people 25–34'],old:['age',[5],'people 65 and older'],rich:['inc',[4],'people making $75,000 or more']}[whS.by];
+  for(const b of $('whBy').children)b.setAttribute('aria-pressed',b.dataset.v===whS.by);
+  const V=MV.s.map(s=>{const g=js=>js.reduce((a,j)=>a+s[D[0]][1][j]-s[D[0]][2][j],0),base=D[1].reduce((a,j)=>a+s[D[0]][0][j],0);return{net:g(D[1]),rate:base?g(D[1])/base*1000:0}});
+  const ext=d3.max(V,v=>Math.abs(v.rate))||1,col=d3.scaleDiverging(d3.interpolateRdBu).domain([-ext,0,ext]),ord=d3.range(51).sort((a,b)=>V[b].rate-V[a].rate);
+  mapSvg('whMap',j=>col(V[j].rate),j=>`<b>${F.states[j]}</b><br>Net ${V[j].net>=0?'gain':'loss'} of ${fmt(Math.abs(V[j].net))} ${D[2]}<br>${V[j].rate>=0?'+':''}${V[j].rate.toFixed(1)} per 1,000`,j=>{st.s=j;save();all()});
+  d3.select('#whMap').selectAll('path').filter(p=>p&&p.i===i).raise().attr('stroke',css('--ink')).attr('stroke-width',2);
+  $('whRamp').innerHTML=`<span>−${ext.toFixed(0)}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(-ext+2*ext*q)).join(',')})"></i><span>+${ext.toFixed(0)} per 1,000 ${D[2]}</span>`;
+  $('whTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">Net</th><th class="n">Per 1,000</th></tr></thead><tbody>${ord.map((j,k)=>`<tr data-s="${j}" style="cursor:pointer${j===i?';font-weight:700;background:var(--mid)':''}"><td class="n">${k+1}</td><td>${F.states[j]}</td><td class="n">${V[j].net>=0?'+':'−'}${fmt(Math.abs(V[j].net))}</td><td class="n">${V[j].rate>=0?'+':''}${V[j].rate.toFixed(1)}</td></tr>`).join('')}</tbody>`;
+  $('whTbl').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r){st.s=+r.dataset.s;save();all()}}}
+const twS={by:localStorage.wacTwB||'b'};
+function twVecs(){const n=51;if(twS.by==='f'){const ys=F.yl.slice(-5),M=d3.range(n).map(()=>new Float64Array(n));for(const y of ys)for(const[c,o,e]of F.years[y].f)if(c<n&&o<n&&c!==o)M[c][o]+=e;return M.map(r=>{const s=d3.sum(r)||1;return Array.from(r,v=>v/s)})}
+  const Y=Object.keys(B.years).sort().pop(),S=rkStats(Y);if(twS.by==='d')return S.map(x=>x&&x.left?Array.from(x.dest,v=>v/x.left):null);
+  const V=d3.range(n).map(()=>new Float64Array(n+2));for(const[r,b,v]of B.years[Y]){if(r>50)continue;if(b===r)V[r][n]+=v;else if(b<51)V[r][b]+=v;else V[r][n+1]+=v}
+  return V.map(r=>{const s=d3.sum(r);return s?Array.from(r,v=>v/s):null})}
+function drawTwins(){if(!$('twTbl')||!B)return;for(const b of $('twBy').children)b.setAttribute('aria-pressed',b.dataset.v===twS.by);const V=twVecs(),me=st.s,nm=F.states;
+  if(!V[me]){$('twSub').textContent='No figures for this state and year.';return}
+  const sim=d3.range(51).map(j=>j===me||!V[j]?null:1-d3.sum(V[me],(v,k)=>twS.by==='b'||twS.by==='f'?(k===me||k===j?0:Math.abs(v-V[j][k])):(k===me||k===j?0:Math.abs(v-V[j][k])))/2);
+  const ord=d3.range(51).filter(j=>sim[j]!=null).sort((a,b)=>sim[b]-sim[a]),ext=d3.extent(ord,j=>sim[j]),col=d3.scaleSequential(d3.interpolatePurples).domain([ext[0]-(ext[1]-ext[0])*.1,ext[1]]);
+  mapSvg('twMap',j=>j===me?css('--s1'):sim[j]==null?css('--grid'):col(sim[j]),j=>`<b>${nm[j]}</b>${sim[j]!=null?`<br>${p1(sim[j])} alike`:''}`,j=>{st.s=j;save();all()});
+  $('twRamp').innerHTML=`<span>${p1(ext[0])}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(ext[0]+(ext[1]-ext[0])*q)).join(',')})"></i><span>${p1(ext[1])} alike</span>`;
+  const lab={b:'where their residents were born',d:'where their natives living elsewhere went',f:'where their new arrivals came from'}[twS.by];
+  $('twH').textContent=`Migration twins: ${nm[me]}`;
+  $('twSub').textContent=`States most like ${nm[me]} in ${lab}: ${ord.slice(0,3).map(j=>`${nm[j]} (${p1(sim[j])})`).join(', ')}. Least alike: ${ord.slice(-2).reverse().map(j=>`${nm[j]} (${p1(sim[j])})`).join(', ')}.${twS.by==='f'?'':` (${Object.keys(B.years).sort().pop()})`}`;
+  $('twTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">How alike</th></tr></thead><tbody>${ord.map((j,k)=>`<tr data-s="${j}" style="cursor:pointer"><td class="n">${k+1}</td><td>${nm[j]}</td><td class="n">${p1(sim[j])}</td></tr>`).join('')}</tbody>`;
+  $('twTbl').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r){st.s=+r.dataset.s;save();all()}}}
+const CF={},ct={f:localStorage.wacCtF||null,mode:localStorage.wacCtM||'i'};let ctBuilt=false;
+function drawCounty(){if(!$('ctMap'))return;if(!H||!H.paths){$('ctSub').textContent='Loading the county map…';return}const sf=SFIPS[st.s];
+  if(!CF[sf]){$('ctSub').textContent='Loading…';CF[sf]=d3.json(`countyflows/${sf}.json?v=1`).then(d=>{CF[sf]=d;drawCounty()});return}if(CF[sf].then)return;
+  const D=CF[sf].c,ids=Object.keys(D).sort((a,b)=>D[b].t[2]-D[a].t[2]);if(!ct.f||!D[ct.f])ct.f=ids[0];localStorage.wacCtF=ct.f;
+  const sel=$('ctSel');if(sel.dataset.st!==sf){sel.innerHTML=ids.slice().sort((a,b)=>D[a].n.localeCompare(D[b].n)).map(f=>`<option value="${f}">${D[f].n}</option>`).join('');sel.dataset.st=sf}sel.value=ct.f;
+  for(const b of $('ctMode').children)b.setAttribute('aria-pressed',b.dataset.v===ct.mode);
+  const c=D[ct.f],NM=Object.fromEntries(H.paths.map(p=>[p.id,p.name])),lbl=f=>`${NM[f]||D[f]?.n||f}, ${sAb(f)}`;
+  const I=new Map(c.i.map(([f,n,a])=>[f,[n,a]])),O=new Map(c.o.map(([f,n,a])=>[f,[n,a]])),val=f=>ct.mode==='i'?(I.get(f)||[0])[0]:ct.mode==='o'?(O.get(f)||[0])[0]:(I.get(f)||[0])[0]-(O.get(f)||[0])[0];
+  const all=new Set([...I.keys(),...O.keys()]),vals=[...all].map(val).filter(v=>v),mx=d3.max(vals,Math.abs)||1;
+  const col=ct.mode==='n'?d3.scaleDivergingSymlog(d3.interpolateRdBu).domain([-mx,0,mx]).constant(20):d3.scaleSequentialLog(ct.mode==='i'?d3.interpolateBlues:d3.interpolateOranges).domain([20,Math.max(21,mx)]);
+  const svg=d3.select('#ctMap');if(!ctBuilt){svg.attr('viewBox','0 0 960 580').selectAll('*').remove();svg.append('g').attr('class','cp').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d).attr('stroke','none')
+      .on('mousemove',(e,p)=>showTip(e,ctTip(p.id))).on('mouseleave',hideTip).on('click',(e,p)=>{const s=SFIPS.indexOf(p.id.slice(0,2));if(s<0)return;ct.f=p.id;if(s!==st.s){st.s=s;save();all()}else drawCounty()});
+ctBuilt=true}
+  svg.select('.cp').selectAll('path').attr('fill',p=>p.id===ct.f?css('--s1'):(v=>v?col(v):css('--grid'))(val(p.id))).attr('stroke',p=>p.id===ct.f?css('--ink'):'none').attr('stroke-width',1.5);
+  svg.select('.cp').selectAll('path').filter(p=>p.id===ct.f).raise();
+  window.ctTip=f=>{const i=I.get(f),o=O.get(f),pp=x=>x&&x[0]?` (${'$'+fmt(Math.round(x[1]*1000/x[0]))} a person)`:'';return f===ct.f?`<b>${c.n}, ${sAb(f)}</b><br>Selected`:`<b>${lbl(f)}</b><br>Came from here: ${i?fmt(i[0]):'under 20 returns'}${pp(i)}<br>Went here: ${o?fmt(o[0]):'under 20 returns'}${pp(o)}`};
+  $('ctRamp').innerHTML=ct.mode==='n'?`<span>−${fmt(mx)}</span><i style="background:linear-gradient(90deg,${[-mx,-mx/10,0,mx/10,mx].map(v=>col(v)).join(',')})"></i><span>+${fmt(mx)} people</span>`:`<span>20</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(20*Math.pow(Math.max(21,mx)/20,q))).join(',')})"></i><span>${fmt(mx)} people</span>`;
+  const rows=[...all].map(f=>[f,val(f)]).filter(r=>r[1]).sort((a,b)=>ct.mode==='n'?Math.abs(b[1])-Math.abs(a[1]):b[1]-a[1]).slice(0,30),pa=x=>x&&x[0]?'$'+fmt(Math.round(x[1]*1000/x[0])):'–';
+  $('ctTbl').innerHTML=`<thead><tr><th class="n">#</th><th>County</th><th class="n">${ct.mode==='i'?'Came from':ct.mode==='o'?'Went to':'Net'}</th><th class="n">Income a person</th></tr></thead><tbody>${rows.map(([f,v],k)=>`<tr data-f="${f}" style="cursor:pointer"><td class="n">${k+1}</td><td>${lbl(f)}</td><td class="n">${ct.mode==='n'&&v>0?'+':''}${v<0?'−':''}${fmt(Math.abs(v))}</td><td class="n">${pa(ct.mode==='o'?O.get(f):I.get(f)||O.get(f))}</td></tr>`).join('')}</tbody>`;
+  $('ctTbl').onclick=e=>{const r=e.target.closest('tr[data-f]');if(!r)return;const f=r.dataset.f,s=SFIPS.indexOf(f.slice(0,2));ct.f=f;if(s!==st.s){st.s=s;save();all()}else drawCounty()};
+  const[tin,tout,stay,ain,aout]=c.t,pc=(a,n)=>n?'$'+fmt(Math.round(a*1000/n)):'–',top=(m)=>[...m].sort((a,b)=>b[1][0]-a[1][0])[0];
+  const ti=top(I),to=top(O);$('ctH').textContent=`County to county: ${c.n}, ${sAb(ct.f)}`;
+  $('ctSub').textContent=`2023–24: about ${fmt(tin)} people moved to ${c.n} from other U.S. counties and ${fmt(tout)} moved away to them (net ${tin>=tout?'+':'−'}${fmt(Math.abs(tin-tout))}); ${fmt(stay)} stayed. Income a person: ${pc(ain,tin)} for those arriving, ${pc(aout,tout)} for those leaving, ${pc(c.t[5],stay)} for those who stayed.${ti?` The most came from ${lbl(ti[0])} (${fmt(ti[1][0])})`:''}${to?` and the most went to ${lbl(to[0])} (${fmt(to[1][0])}).`:''}`}
 function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
   if(!B){$('bSub').textContent='';$('bBody').innerHTML=`<div class="empty">Birthplace data is on its way: every state’s residents by state of birth, 1900–2024.</div>`;return}
   const yl=Object.keys(B.years).sort(),RK=['West','South','Midwest','Northeast'];
@@ -1022,6 +1144,7 @@ Promise.all([d3.json('history.json'),d3.json('https://cdn.jsdelivr.net/npm/us-at
   H=h;const feats=topojson.feature(t,t.objects.counties).features.filter(f=>SFIPS.includes(f.id.slice(0,2)));
   const gp=d3.geoPath(d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats}));H.gp=gp;
   H.paths=feats.map(f=>({id:f.id,name:f.properties.name,d:gp(f)})).filter(p=>p.d);
+  setTimeout(()=>{if(typeof drawCounty==='function')drawCounty()});
   H.sarea={};for(const [f,a] of Object.entries(H.area))H.sarea[f.slice(0,2)]=(H.sarea[f.slice(0,2)]||0)+a;
   for(const c of H.cities){c.k=ckey(c);if(c.lat!=null)c.xy=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats})([c.lon,c.lat])}
   $('hY').max=H.years.length-1;if(hs.i>=H.years.length)hs.i=H.years.length-1;
@@ -2347,6 +2470,6 @@ function laMore2(city){const svgC=id=>{const svg=d3.select('#'+id);svg.selectAll
     else $('laPayS').textContent='No metro price level or earnings figure matches this metro area.'}}
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>
-<script src="extras.js?v=10"></script>
+<script src="extras.js?v=11"></script>
 </body>
 </html>

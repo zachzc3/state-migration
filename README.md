@@ -16,6 +16,15 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   residents by age and birthplace (2024). Click a state to chart it above.
 - **Where each state's natives end up:** for one state, where its natives living in other states live (map with arrows,
   ranked table); or every state's top destination at once.
+- **Where the money moves:** state pairs ranked by the net income (IRS adjusted gross income) that moved between them,
+  or by how much richer the movers going one way were than those coming back, with arrows on a map.
+- **Who moves in and who moves out:** for any state, the age, schooling and income of people who moved in from another
+  state and of those who left, next to all its residents (2024); and every state ranked by its net gain of college
+  graduates, people 25–34, people 65 and older, or people making $75,000 or more.
+- **Migration twins:** the states most alike in where their residents were born, where their natives went, or where
+  their new arrivals came from.
+- **County to county:** for any county, where people moving in came from and where those leaving went, county by
+  county on a map, with income per person (IRS, 2023–24).
 - **One-sided moves between states:** state pairs ranked by net flow, by how many moved for each one who moved back, or
   by total moves both ways, over the latest year, the last five or all years, with arrows on a map.
 - **Where Americans lived, census by census:** a map from 1790 to 2020, plus the 2024 estimates, with a play button. It shades every county by
@@ -73,6 +82,8 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 - **Health** (eighth tab, `#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a **1900–2024** U.S. historical life expectancy chart highlighting both the 1918 flu and 2020–21 COVID-19 pandemics with toggles for **by sex**, **by race (1900–2024)**, and **all race & Hispanic origin groups (2019–2024)**, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
 - **Politics** (ninth tab, `#politics`): Cook-style Partisan Voting Index (PVI, 75% 2024 + 25% 2020 relative two-party presidential share) for all 51 jurisdictions and 3,104 counties, 2024 margin and 2020 → 2024 shift maps, Red vs. Blue domestic migration (`2005–2024`) and IRS AGI flows (`2011–2024`), Huntington–Hill 2030 Electoral College reapportionment projections, and a 3,104-county scatter explorer correlating PVI/shift with 12 demographic, economic, housing, and commuting traits.
 - **Compare & find** (tenth tab, `#compare`):
+  - **State at a glance:** one state's headline figures from every tab, each with its rank among the 50 states and D.C.;
+    click a tile to open that topic, or copy a link (`?state=CO#compare`).
   - **Head-to-head comparison:** compare any two **states**, **metro areas (100)**, **cities/towns (2,840)**, or **neighborhoods (2,044 across 19 major cities)** side by side (with tailored rivalry presets and deep links into the Typical Person view).
   - **Find your state, county, city, or neighborhood:** interactive range sliders across key traits that highlight matching states (51), counties (3,140), cities (2,840 on the U.S. map), or neighborhoods (2,044 across 19 cities, with a per-city Rent vs. Income scatter plot) in real time.
 - **Universal quick search & shareable URLs:** jump directly to any state, county, metro area, city, or neighborhood from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
@@ -122,6 +133,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   ACS 1-year estimates 2005–2024 (no 2020 release). Public domain. A mover lived in a different state a year earlier.
   `scripts/build_flows.py <folder of the downloaded tables> flows.json` parses every single-year table (old wide
   layouts and the 2023+ long layout) into `flows.json`.
+- Who moves (`movers.json`, built by `scripts/build_movers.py <folder> movers.json`): American Community Survey 2024
+  1-year, tables B07001, B07009, B07010, B07401, B07409 and B07410, by state.
+- County to county (`countyflows/<state FIPS>.json`, built by `scripts/build_county_flows.py countyinflow2324.csv
+  countyoutflow2324.csv countyflows`): IRS Statistics of Income county-to-county migration data, 2023–24.
 - Birthplace by age (`births_age.json`, built by `scripts/build_births_age.py <acsdt1y2024-b06001.dat> births_age.json`):
   American Community Survey 2024 1-year, table B06001 (place of birth by age), by state.
 - Birthplace, 1850–2000: census samples from IPUMS USA (Steven Ruggles, Sarah Flood, Matthew Sobek et al., *IPUMS USA*,
