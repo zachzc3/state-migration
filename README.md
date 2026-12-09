@@ -72,7 +72,11 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   fills with everyone on the way, up to the day's busiest moment (gold heading to work, blue heading home); a clock, a play button and a time slider run
   the day, and tiles give the morning and evening peaks, when work overtakes home, and the busiest spot. Below the map,
   *Who works here*: jobs by industry against all 100 metros, the 8 biggest job sites (numbered on the map; click to zoom),
-  and the big organizations headquartered in the area.
+  and the big organizations headquartered in the area,
+  plus pay bands against all 100 metros, the industry mix every other year since 2002, the areas that gain and lose the
+  most people by day, where the residents of any neighborhood or town work, and the share working from home. A *Map shows*
+  menu switches the map between the workday, working from home (by block group), busier by day or by night, and where an
+  area's residents work (click an area).
 
 ## Data
 - Labor, who works here (`employers.json`, built by `scripts/build_employers.py <LODES folder> cb_2020_us_bg_500k.zip
@@ -82,6 +86,12 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   businesses, universities and hospitals with a current headquarters in the metro's counties, not dissolved, subsidiaries of
   a listed parent dropped; employee counts are company-wide and only as current as Wikidata (the build script corrects headquarters moves
   Wikidata has missed: Boeing, Chicago to Arlington, Virginia, 2022). Basemap tiles: © OpenStreetMap contributors.
+- Labor, more (`labor/<metro>.json` and `labor/all.json`, built by `scripts/build_labor.py <pl folder> <ACS folder> <LODES folder>
+  <older LODES folder> rush/_cache history.json dots areas labor [metro index ...]`, about 15 minutes): working from home from
+  ACS 2020–2024 table B08301 by block group; day and night and where residents work from the block-group home-to-work counts
+  `build_rushhour.py` caches (LODES 8 primary jobs), summed to neighborhoods (in the 19 cities that have them) or else the
+  largest places, each block group going to the nearest; industry over time from LODES 8 workplace files (JT01) for 2002,
+  2004, … 2022 and the newest year, by county; pay from the same files' three monthly earnings bands (not adjusted for inflation).
 - Labor, the workday map (`rush/<metro>.json`, built by `scripts/build_rushhour.py <LODES folder> <ACS folder>
   cb_2020_us_bg_500k.zip history.json dots areas rush [metro index ...]`, all 100 by default, about 15 minutes): Census Bureau LEHD Origin-Destination
   Employment Statistics (LODES 8) 2024 (Michigan: 2021, its newest year), primary jobs, home and work block summed to block groups; American Community

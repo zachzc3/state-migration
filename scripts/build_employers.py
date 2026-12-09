@@ -2,7 +2,8 @@
 Usage: python -I build_employers.py <lodes folder> <cb_2020_us_bg_500k.zip> history.json <dots folder> <areas folder> <out employers.json> [<wikidata cache folder>]
 - Jobs by industry and job sites: Census Bureau LEHD Origin-Destination Employment Statistics (LODES 8) workplace area
   characteristics, primary jobs (JT01), 2024 (Michigan: 2021), <st>_wac_S000_JT01_<year>.csv.gz, by census block, summed to block
-  groups. Federal statistics never name employers, so a job site is a block group with its two biggest industries.
+  groups. Federal statistics never name employers, so a job site is a block group with its two biggest industries and the
+  share of its jobs paying over $3,333 a month (CE03).
   Workplace blocks reporting 10,000+ jobs that are 90%+ schools or public administration are head offices reporting for staff
   who work all over (see build_rushhour.py); they are left out of the job sites but kept in the industry totals.
 - Organizations: Wikidata (CC0), organizations that are businesses, universities or hospitals, headquartered inside the metro
@@ -48,7 +49,7 @@ def wacfile(s):
 WAC = {}
 def wac(s):
     if s not in WAC:
-        d = pd.read_csv(wacfile(s), usecols=['w_geocode', 'C000', *CNS], dtype={'w_geocode': str})
+        d = pd.read_csv(wacfile(s), usecols=['w_geocode', 'C000', 'CE03', *CNS], dtype={'w_geocode': str})
         admin = (d.C000 >= 10000) & ((d.CNS15 + d.CNS20) >= .9 * d.C000)
         d['bg'] = d.w_geocode.str[:12]; d['cty'] = d.w_geocode.str[:5]; d['admin'] = admin
         WAC[s] = d
@@ -102,13 +103,13 @@ for mi, m in enumerate(H['metros']):
     d = pd.concat([wac(s) for s in sorted({c[:2] for c in cs})]); d = d[d.cty.isin(cs)]
     ind = d[CNS].sum().values; tot = int(d.C000.sum())
     # job sites: block groups, head-office blocks left out
-    g = d[~d.admin].groupby('bg')[['C000', *CNS]].sum().sort_values('C000', ascending=False).head(12)
+    g = d[~d.admin].groupby('bg')[['C000', 'CE03', *CNS]].sum().sort_values('C000', ascending=False).head(12)
     sites = []
     for bg, r in g.iterrows():
         v = r[CNS].values; top = np.argsort(-v)[:2]; c = CEN.get(bg)
         if not c: continue
         x, y = fromLL(*c)
-        sites.append([near(x, y), round(x), round(y), int(r.C000), [[int(k), round(float(v[k] / r.C000), 2)] for k in top]])
+        sites.append([near(x, y), round(x), round(y), int(r.C000), [[int(k), round(float(v[k] / r.C000), 2)] for k in top], round(float(r.CE03 / r.C000), 2)])
     rec = {'jobs': tot, 'ind': [int(x) for x in ind], 'sites': sites, 'year': max(YEAR[s] for s in {c[:2] for c in cs})}
     # Wikidata organizations headquartered within the metro
     (w0, n0), (e0, s0) = toLL(0, 0), toLL(dz['w'], dz['h'])
