@@ -67,12 +67,22 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   - **Find your state, county, city, or neighborhood:** interactive range sliders across key traits that highlight matching states (51), counties (3,140), cities (2,840 on the U.S. map), or neighborhoods (2,044 across 19 cities, with a per-city Rent vs. Income scatter plot) in real time.
 - **Universal quick search & shareable URLs:** jump directly to any state, county, metro area, city, or neighborhood from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
 
-- **Rush hour** (eleventh tab, `#rush`), all 100 metro areas: one modelled weekday of each metro's commuters.
-  Blue terraces show commuters at home, gold at work, and white lights people on the way; a clock, a play button and a
-  time slider run the day, and tiles give the morning and evening peaks, when work overtakes home, and the busiest spot.
+- **Labor** (eleventh tab, `#labor`; old `#rush` links still work), all 100 metro areas: one modelled weekday of each
+  metro's commuters on a dark OpenStreetMap street map. Blue terraces show commuters at home, gold at work, and short
+  streaks people on the way (gold to work, blue heading home, can be hidden); a clock, a play button and a time slider run
+  the day, and tiles give the morning and evening peaks, when work overtakes home, and the busiest spot. Below the map,
+  *Who works here*: jobs by industry against all 100 metros, the 8 biggest job sites (numbered on the map; click to zoom),
+  and the big organizations headquartered in the area.
 
 ## Data
-- Rush hour (`rush/<metro>.json`, built by `scripts/build_rushhour.py <LODES folder> <ACS folder>
+- Labor, who works here (`employers.json`, built by `scripts/build_employers.py <LODES folder> cb_2020_us_bg_500k.zip
+  history.json dots areas employers.json [wikidata cache folder]`, about 30 minutes): LODES 8 workplace area characteristics,
+  primary jobs (JT01), by 2-digit NAICS sector, summed over the metro's counties and by block group for job sites (federal
+  statistics never name employers; head-office blocks as below are left out of the sites). Organizations: Wikidata (CC0)
+  businesses, universities and hospitals with a current headquarters in the metro's counties, not dissolved, subsidiaries of
+  a listed parent dropped; employee counts are company-wide and only as current as Wikidata (e.g. it still places Boeing in
+  Chicago). Basemap tiles: © OpenStreetMap contributors.
+- Labor, the workday map (`rush/<metro>.json`, built by `scripts/build_rushhour.py <LODES folder> <ACS folder>
   cb_2020_us_bg_500k.zip history.json dots areas rush [metro index ...]`, all 100 by default, about 15 minutes): Census Bureau LEHD Origin-Destination
   Employment Statistics (LODES 8) 2024 (Michigan: 2021, its newest year), primary jobs, home and work block summed to block groups; American Community
   Survey 2020–2024 tables B08301 (to leave out people working from home), B08302 (time leaving home) and B08303 (travel

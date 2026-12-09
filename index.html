@@ -107,7 +107,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="qsearch"><span class="qic" aria-hidden="true">⌕</span><input type="search" id="qSearch" placeholder="Jump to any state, county, metro, city, or neighborhood…" autocomplete="off" aria-label="Search states, counties, metros, cities, or neighborhoods"><div class="qdrop" id="qDrop" hidden></div></div>
   <button class="qshare" id="qShare" title="Copy a link to this exact tab and state">Copy shareable link</button>
 </div>
-<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education &amp; income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home &amp; commute</button><button data-t="vice" role="tab">Vices &amp; safety</button><button data-t="health" role="tab">Health</button><button data-t="pol" role="tab">Politics</button><button data-t="cmp" role="tab">Compare &amp; find</button><button data-t="rush" role="tab">Rush hour</button></nav>
+<nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">People and moves</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education &amp; income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home &amp; commute</button><button data-t="vice" role="tab">Vices &amp; safety</button><button data-t="health" role="tab">Health</button><button data-t="pol" role="tab">Politics</button><button data-t="cmp" role="tab">Compare &amp; find</button><button data-t="rush" role="tab">Labor</button></nav>
 <main>
 <div class="pane" id="tabPeople">
 <section class="card" id="bCard">
@@ -610,20 +610,31 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 </div>
 <div class="pane" id="tabRush" hidden>
 <section class="card">
-  <h2 id="rhH">Rush hour</h2>
+  <h2 id="rhH">Labor: a workday</h2>
   <p class="sub" id="rhSub">Loading…</p>
   <div class="ctl"><div><label for="rhM">Metro area</label><select id="rhM"></select></div>
     <div><label>Play</label><div style="display:flex;gap:6px"><button class="play" id="rhPlay" aria-label="Play">▶</button><div class="seg" id="rhSpd"><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="8">8×</button></div></div></div>
+    <div><label>Trips</label><label style="display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px"><input type="checkbox" id="rhTrips" checked> Show</label></div>
     <div style="flex:1;min-width:220px"><label for="rhT">Time of day</label><input type="range" id="rhT" min="0" max="1435" step="5" style="width:100%"></div>
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="rhIn" aria-label="Zoom in">+</button><button class="play" id="rhOut" aria-label="Zoom out">−</button><button class="play" id="rhReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
   <div id="rhWrap" style="position:relative;border-radius:10px;overflow:hidden;background:#0a0f1a">
     <canvas id="rhCan" style="display:block;width:100%;height:min(680px,78vh);touch-action:none;cursor:grab"></canvas>
     <div id="rhHud" style="position:absolute;left:0;right:0;top:0;padding:14px 18px 0;color:#fff;pointer-events:none;font-variant-numeric:tabular-nums"></div>
+    <div style="position:absolute;right:0;bottom:0;font-size:11px;padding:1px 6px;background:rgba(10,15,26,.8);color:#9fb0c8">© <a style="color:#c9d3e3" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
     <div id="rhLeg" style="position:absolute;left:10px;bottom:8px;background:rgba(10,15,26,.8);padding:4px 8px;border-radius:6px;color:#c9d3e3;font-size:12px;pointer-events:none"></div>
   </div>
   <div class="tiles" id="rhStats" style="margin-top:14px"></div>
-  <p class="note">The height shows how many commuters are in a place: each plate stands for <span id="rhUnit">900</span> commuters per km² (fewer in smaller metros), up to 11 plates; above that each plate means about 40% more, so the busiest downtown blocks fit. Blue: commuters at home. Gold: at work. White lights: on the way, each one about <span id="rhPer"></span> commuters, drawn as straight lines between home and work, not real routes. Scroll with Ctrl (or ⌘) held, or pinch, to zoom; drag to move; hover for the numbers.</p>
+  <p class="note">The height shows how many commuters are in a place: each plate stands for <span id="rhUnit">900</span> commuters per km² (fewer in smaller metros), up to 11 plates; above that each plate means about 40% more, so the busiest downtown blocks fit. Blue: commuters at home. Gold: at work. Short streaks: commuters on the way (gold toward work, blue toward home), each about <span id="rhPer"></span> people, drawn straight from home to work rather than along real roads. Numbered rings: the biggest job sites, listed below. Scroll with Ctrl (or ⌘) held, or pinch, to zoom; drag to move; hover for the numbers.</p>
   <p class="note">How it is made: the home and workplace of every primary job come from the Census Bureau’s LEHD Origin-Destination Employment Statistics (LODES 8) for 2024, by census block, summed to block groups. People who work from home are left out, tract by tract, using the American Community Survey 2020–2024 (table B08301). When people leave home and how long the trip takes follow the same survey for each home census tract (B08302, B08303), treated as independent. Time at the workplace is an assumption: shifts of 4 to 12 hours, about 8 on average (the Bureau of Labor Statistics’ American Time Use Survey files couldn’t be downloaded). The way home takes as long as the way there. Trips over 100 km are left out. Workplaces reporting 10,000+ jobs that are nearly all school or government jobs are treated as head offices reporting for staff who work all over, and those workers are placed near their homes (<span id="rhAdm"></span>). Outlines: Census Bureau 2020 cartographic boundaries. It shows a modelled typical weekday, not counted people.</p>
+</section>
+<section class="card" id="laCard" style="margin-top:16px">
+  <h2 id="laH">Who works here</h2>
+  <p class="sub" id="laSub"></p>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Jobs by industry</h3><svg id="laInd"></svg><p class="note">Bars: share of the metro area’s jobs. Lines: all 100 metro areas together.</p></div>
+    <div><h3 style="font-size:15px;margin:4px 0 6px">Biggest job sites</h3><div style="overflow:auto"><table id="laSites"></table></div><p class="note">A job site is a census block group, named for the neighborhood or town nearest its center. Click one to find it on the map.</p></div></div>
+  <h3 style="font-size:15px;margin:18px 0 6px">Big organizations based here</h3>
+  <div style="overflow:auto"><table id="laOrg"></table></div>
+  <p class="note" id="laNote">Jobs by industry and job sites: Census Bureau, LEHD Origin-Destination Employment Statistics (LODES 8), workplace area characteristics, primary jobs, by census block. Federal job statistics never name employers, so job sites are shown by place and industry; head-office addresses that report school-district or government staff working all over the area are left out of the job sites. Organizations: Wikidata (CC0), businesses, universities and hospitals whose headquarters are in the metro area’s counties. Employee counts are for the whole organization, wherever its people work, as last recorded on Wikidata, and can be out of date or missing; organizations without a count are ranked by how many Wikipedia language editions have an article about them.</p>
 </section>
 </div>
 </main>
@@ -977,7 +988,7 @@ function eVal(A,m,y,si){const k=E.iy.indexOf(y),g=E.gy.indexOf(y),U=E.us;
     case 'gdppc':return A.gdp[g]==null||!A.pop[k]?null:A.gdp[g]*1e6/A.pop[k];case 'gdp':return A.gdp[g]==null?null:A.gdp[g]*1e6;
     case 'growth':return g<1||A.rgdp[g]==null||A.rgdp[g-1]==null?null:(A.rgdp[g]/A.rgdp[g-1]-1)*100;case 'share':return A.gdp[g]==null?null:A.gdp[g]/U.gdp[g]*100}}
 const eFmt=(m,v)=>v==null?'–':m==='pcirel'?`${Math.round(v)}%`:m==='rpp'?v.toFixed(1):m==='growth'?`${v>=0?'+':'−'}${Math.abs(v).toFixed(1)}%`:m==='share'?`${v.toFixed(v<1?2:1)}%`:m==='gdp'?big(v):usd(v);
-const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home',vice:'#vices',rush:'#rush',health:'#health',pol:'#politics',cmp:'#compare'},tabOf=h=>Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
+const TABS={people:'',econ:'#economy',demo:'#demographics',soc:'#social',fam:'#family',home:'#home',vice:'#vices',rush:'#labor',health:'#health',pol:'#politics',cmp:'#compare'},tabOf=h=>h==='#rush'?'rush':Object.keys(TABS).find(k=>h&&TABS[k]===h)||'people';
 let curTab='people';
 function showTab(t){const was=$('tabPeople').hidden;curTab=t;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===t);$('tabPeople').hidden=t!=='people';$('tabEcon').hidden=t!=='econ';$('tabDemo').hidden=t!=='demo';$('tabSoc').hidden=t!=='soc';$('tabFam').hidden=t!=='fam';$('tabHome').hidden=t!=='home';$('tabVice').hidden=t!=='vice';$('tabRush').hidden=t!=='rush';if(t==='rush')loadRush();$('tabHealth').hidden=t!=='health';$('tabPol').hidden=t!=='pol';$('tabCmp').hidden=t!=='cmp';if(t==='vice')loadVice();if(t==='soc'||t==='fam'||t==='home')$({soc:'soPickH',fam:'faPickH',home:'hoPickH'}[t]).append($('soPick'));if(t==='soc')loadSoc();if(t==='fam')loadFam();if(t==='home')loadHome();
   syncUrl(t);
@@ -1679,7 +1690,7 @@ function drawPyramid(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,t=S[0]
   $('soPyrS').textContent=`Median age ${S[SX.ma]??'–'}${us?'':` (U.S. ${U[SX.ma]})`}; ${Math.round(S[0]/S[1]*100)} men for every 100 women${us?'':` (U.S. ${Math.round(U[0]/U[1]*100)})`}; ${p1(sumI(S,[...[13,14,15,16,17].map(i=>SX.am+i),...[13,14,15,16,17].map(i=>SX.af+i)])/t)} are 65 or older.${us?'':' Black lines: the U.S.'}`}
 
 /* education and income for the place against the U.S., and every county's degrees against its income */
-function bars(id,labels,vals,uvals,fmtV){const W=Math.max(260,$(id).clientWidth||400),n=labels.length,rh=26,Hh=n*rh+6,lw=Math.min(W*.5,d3.max(labels,l=>l.length)*6.7+12);
+function bars(id,labels,vals,uvals,fmtV,ulab='U.S.'){const W=Math.max(260,$(id).clientWidth||400),n=labels.length,rh=26,Hh=n*rh+6,lw=Math.min(W*.5,d3.max(labels,l=>l.length)*6.7+12);
   const mx=d3.max([...vals,...(uvals||[])])*1.08,x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-44]);
   const svg=d3.select('#'+id).attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
   labels.forEach((l,i)=>{const y=3+i*rh,g=svg.append('g');
@@ -1687,7 +1698,7 @@ function bars(id,labels,vals,uvals,fmtV){const W=Math.max(260,$(id).clientWidth|
     g.append('rect').attr('x',lw).attr('y',y+3).attr('width',x(vals[i])).attr('height',rh-8).attr('fill',css('--s1')).attr('opacity',.85);
     if(uvals)g.append('line').attr('x1',lw+x(uvals[i])).attr('x2',lw+x(uvals[i])).attr('y1',y).attr('y2',y+rh-2).attr('stroke',css('--ink')).attr('stroke-width',1.8);
     g.append('text').attr('x',lw+Math.max(x(vals[i]),uvals?x(uvals[i]):0)+5).attr('y',y+15).attr('font-size',12).attr('fill',css('--mute')).text(fmtV(vals[i]));
-    g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill','transparent').on('mousemove',e=>showTip(e,`<b>${l}</b><br>${p1(vals[i])}${uvals?`<br><span class="m">U.S.: ${p1(uvals[i])}</span>`:''}`)).on('mouseleave',hideTip)})}
+    g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill','transparent').on('mousemove',e=>showTip(e,`<b>${l}</b><br>${p1(vals[i])}${uvals?`<br><span class="m">${ulab}: ${p1(uvals[i])}</span>`:''}`)).on('mouseleave',hideTip)})}
 function drawEduInc(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,us=so.p==='us';
   const ed=S.slice(SX.edu,SX.edu+6),et=d3.sum(ed)||1,ued=U.slice(SX.edu,SX.edu+6),uet=d3.sum(ued);
   const inc=INC_G.map(g=>sumI(S,g.map(i=>SX.inc+i))),it=d3.sum(inc)||1,uinc=INC_G.map(g=>sumI(U,g.map(i=>SX.inc+i))),uit=d3.sum(uinc);
@@ -1980,7 +1991,7 @@ let RHM=null,RH=null,rhT=d3.zoomIdentity,rhZ=null,rhRAF=0,rhLast=0;const rh={m:+
 const rhTH=u=>[...d3.range(1,12).map(i=>i*u),...d3.range(1,14).map(i=>Math.round(11*u*Math.pow(1.4,i)))];
 const rhClock=t=>{t=((Math.round(t)%1440)+1440)%1440;const h=Math.floor(t/60),m=t%60;return[`${(h+11)%12+1}:${String(m).padStart(2,'0')}`,h<12?'AM':'PM']};
 function loadRush(){if(RH&&RH.m===rh.m){rhSize();rhDraw();return}$('rhSub').textContent='Loading…';
-  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw()})
+  (RHM?Promise.resolve():d3.json('rush/index.json?v=1').then(x=>{RHM=x;if(!RHM.some(r=>r[0]===rh.m))rh.m=2})).then(()=>Promise.all([d3.json(`rush/${rh.m}.json?v=2`),d3.json(`dots/${rh.m}.json?v=2`)])).then(([c,d])=>{RH=rhPrep(c,d);RH.m=rh.m;rh.site=-1;rhB=null;RH.unit=c.commuters>=1e6?900:c.commuters>=4e5?450:300;RH.th=rhTH(RH.unit);rhSetup();rhSize(true);rhStats();rhDraw();(EMP?Promise.resolve():d3.json('employers.json?v=1').catch(()=>null).then(x=>{if(!x)return;EMP=x;const S=d3.range(20).map(i=>d3.sum(Object.keys(x).filter(k=>k!=='ind'),k=>x[k].ind[i]));EMP.all=S.map(v=>v/d3.sum(S))})).then(()=>{drawLabor();rhDraw()})})
     .catch(()=>{$('rhSub').textContent='The commuter data couldn’t be loaded.'})}
 function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.ceil(d.w/cell)+1,gh=Math.ceil(d.h/cell)+1;
   const ring=a=>{const p=new Path2D();let x=a[0],y=a[1];p.moveTo(x,y);for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.lineTo(x,y)}p.closePath();return p};
@@ -1989,7 +2000,7 @@ function rhPrep(c,d){const K=c.hB.length,np=c.xy.length,cell=500/d.u,gw=Math.cei
   const hc=Float32Array.from(c.hc.flat()),wc=Float32Array.from(c.wc.flat()),tr=Int32Array.from(c.trips);
   return{...c,d,K,np,cell,gw,gh,land,cty,ci,hc,wc,tr,Gh:new Float64Array(gw*gh),Gw:new Float64Array(gw*gh),tmp:new Float64Array(gw*gh),nT:c.hB[0].length}}
 function rhSetup(){$('rhM').innerHTML=[...RHM].sort((a,b)=>a[1].localeCompare(b[1])).map(([i,n,c])=>`<option value="${i}">${n.split(', ')[0].split('-')[0]}, ${n.split(', ')[1]} (${(c/1e6).toFixed(c<1e6?2:1)} M)</option>`).join('');$('rhM').value=rh.m;$('rhM').onchange=e=>{rh.m=+e.target.value;localStorage.wacRM=rh.m;rh.play=false;$('rhPlay').textContent='▶';loadRush()};
-  $('rhT').value=rh.t;$('rhT').oninput=e=>{rh.t=+e.target.value;localStorage.wacRT=rh.t;rhDraw()};
+  $('rhTrips').onchange=()=>rhDraw();$('rhT').value=rh.t;$('rhT').oninput=e=>{rh.t=+e.target.value;localStorage.wacRT=rh.t;rhDraw()};
   $('rhPlay').onclick=()=>{rh.play=!rh.play;$('rhPlay').textContent=rh.play?'❚❚':'▶';$('rhPlay').setAttribute('aria-label',rh.play?'Pause':'Play');rhLast=0;if(rh.play)requestAnimationFrame(rhTick)};
   for(const b of $('rhSpd').children){b.setAttribute('aria-pressed',+b.dataset.v===rh.spd);b.onclick=()=>{rh.spd=+b.dataset.v;localStorage.wacRS=rh.spd;for(const x of $('rhSpd').children)x.setAttribute('aria-pressed',x===b)}}
   if(rhZ)return;const can=d3.select('#rhCan');
@@ -2014,25 +2025,30 @@ function rhGrid(t){const{K,np:n,ci,hc,wc,Gh,Gw}=RH,wh=rhW(RH.hB,t),ww=rhW(RH.wB,
   rhBlur(Gh);rhBlur(Gw)}
 function rhTot(t){const T=RH.tot,f=((t/RH.step)%RH.nT+RH.nT)%RH.nT,i=Math.floor(f),j=(i+1)%RH.nT,a=f-i,g=r=>r[i]*(1-a)+r[j]*a,way=g(T[0])+g(T[2]),work=g(T[1]);return{way,work,home:RH.commuters-way-work}}
 function rhDraw(){if(!RH||$('tabRush').hidden)return;const c=$('rhCan'),ctx=c.getContext('2d'),{dpr}=RH,W=c.width,Hc=c.height,k=rhT.k,{sc,tx,ty}=rhScr(),t=rh.t;
-  $('rhT').value=Math.round(t/5)*5;rhGrid(t);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0a0f1a';ctx.fillRect(0,0,W,Hc);
-  ctx.setTransform(sc,0,0,sc,tx,ty);ctx.fillStyle='#18202e';ctx.fill(RH.land);ctx.lineWidth=1*dpr/sc;ctx.strokeStyle='#2b3850';ctx.stroke(RH.cty);
+  $('rhT').value=Math.round(t/5)*5;rhGrid(t);const BM=rhTiles(W,Hc,sc,tx,ty);ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(BM.c,0,0);
   const lift=dpr*Math.min(4,1.1+0.9*Math.sqrt(k)),cs=RH.cell*sc,geo=d3.geoPath(d3.geoTransform({point(x,y){this.stream.point(x*cs+tx,y*cs+ty)}}),ctx),cont=d3.contours().size([RH.gw,RH.gh]).smooth(true).thresholds(RH.th);
   ctx.setTransform(1,0,0,1,0,0);
   const layer=(G,c0,c1)=>{const L=cont(G);L.forEach((g,j)=>{if(!g.coordinates.length)return;ctx.save();ctx.translate(-cs*.5,-cs*.5-j*lift);ctx.beginPath();geo(g);
-    ctx.fillStyle=d3.interpolateRgb(c0,c1)(Math.min(1,j/14));ctx.globalAlpha=j?1:.7;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=.8*dpr;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();ctx.restore()})};
+    ctx.fillStyle=d3.interpolateRgb(c0,c1)(Math.min(1,j/14));ctx.globalAlpha=j?.8:.35;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=.8*dpr;ctx.strokeStyle='rgba(0,0,0,.45)';ctx.stroke();ctx.restore()})};
   layer(RH.Gh,'#1d4a96','#7ab4ff');layer(RH.Gw,'#9a6512','#ffd98a');
-  // lights
-  ctx.globalCompositeOperation='lighter';const tr=RH.tr,r=Math.max(1,1.3*dpr*Math.min(2,Math.sqrt(k)/1.6));
+  // trips: short streaks, gold toward work, blue toward home
+  if($('rhTrips').checked){const tr=RH.tr,r=Math.max(1,dpr*Math.min(2,.7+.35*Math.sqrt(k))),ease=p=>p*p*(3-2*p);ctx.lineCap='round';ctx.lineWidth=r;
   for(let q=0;q<tr.length;q+=7){const dep=tr[q+4],tt=Math.max(1,tr[q+5]),wd=tr[q+6];let p=-1,back=false;
     for(const s of[t,t+1440,t-1440]){const u=s-dep;if(u>=0&&u<tt){p=u/tt;break}const v=u-tt-wd;if(v>=0&&v<tt){p=1-v/tt;back=true;break}}
-    if(p<0)continue;p=p*p*(3-2*p);const x=(tr[q]+(tr[q+2]-tr[q])*p)*sc+tx,y=(tr[q+1]+(tr[q+3]-tr[q+1])*p)*sc+ty;if(x<0||y<0||x>W||y>Hc)continue;
-    ctx.fillStyle='rgba(255,244,214,.16)';ctx.beginPath();ctx.arc(x,y,r*3,0,7);ctx.fill();ctx.fillStyle=back?'rgba(255,236,200,.95)':'rgba(240,248,255,.95)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
-  ctx.globalCompositeOperation='source-over';
+    if(p<0)continue;const hx=tr[q],hy=tr[q+1],dx=tr[q+2]-hx,dy=tr[q+3]-hy,e=ease(p);
+    const x=(hx+dx*e)*sc+tx,y=(hy+dy*e)*sc+ty;if(x<0||y<0||x>W||y>Hc)continue;const L=Math.hypot(dx,dy)*sc||1,f=Math.min(L*.12,9*dpr)/L*(back?-1:1);
+    ctx.strokeStyle=back?'rgba(120,175,255,.6)':'rgba(255,200,110,.6)';ctx.beginPath();ctx.moveTo(x-dx*sc*f,y-dy*sc*f);ctx.lineTo(x,y);ctx.stroke();
+    ctx.fillStyle=back?'#d6e6ff':'#fff1d6';ctx.fillRect(x-r*.6,y-r*.6,r*1.2,r*1.2)}}
   // place names
   ctx.font=`700 ${Math.round(11*dpr)}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[];
   const LB=[...RH.d.pl.slice(0,6+Math.round(k*1.5)),...(k>=4?RH.nb.map(([n,x,y])=>[n,0,x,y]):[])];let nl=0;
   for(const[n,p,x,y]of LB){const sx=x*sc+tx,sy=y*sc+ty,w=ctx.measureText(n).width+10*dpr;if(sx<0||sy<($('rhHud').offsetHeight+12)*dpr||sx>W||sy>Hc-30*dpr||nl>=14+k)continue;if(boxes.some(b=>Math.abs(b[0]-sx)<(b[2]+w)/2+8*dpr&&Math.abs(b[1]-sy)<26*dpr))continue;boxes.push([sx,sy,w]);nl++;
     ctx.lineWidth=3*dpr;ctx.strokeStyle='rgba(10,15,26,.85)';ctx.strokeText(n.toUpperCase(),sx,sy);ctx.fillStyle='#e8eef8';ctx.fillText(n.toUpperCase(),sx,sy)}
+  // the biggest job sites
+  const E=EMP&&EMP[rh.m];if(E){ctx.font=`700 ${Math.round(10*dpr)}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    E.sites.slice(0,8).forEach(([n,x,y],i)=>{const sx=x*sc+tx,sy=y*sc+ty;if(sx<0||sy<0||sx>W||sy>Hc)return;const rr=8*dpr;
+      ctx.beginPath();ctx.arc(sx,sy,rr,0,7);ctx.fillStyle=i===rh.site?'#ffffff':'rgba(10,15,26,.85)';ctx.fill();ctx.lineWidth=1.6*dpr;ctx.strokeStyle='#ffffff';ctx.stroke();
+      ctx.fillStyle=i===rh.site?'#0a0f1a':'#ffffff';ctx.fillText(i+1,sx,sy+.5*dpr)})}
   rhHud()}
 function rhHud(){const T=rhTot(rh.t),[c,ap]=rhClock(rh.t),N=RH.commuters,city=RH.d.pl[0][0],M=v=>(v/1e6).toFixed(v<1e6?2:1)+' M';
   $('rhHud').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:.5px;line-height:1">${city.toUpperCase()}</div><div style="font-size:12px;font-weight:600;letter-spacing:.6px;margin-top:4px;opacity:.9">WHERE ${(N/1e6).toFixed(1)} MILLION COMMUTERS ARE</div></div>
@@ -2047,8 +2063,30 @@ function rhStats(){const T=RH.tot,n=RH.nT,st=RH.step,N=RH.commuters,way=d3.range
     +tile(x1!=null?tm(x1):'–','more at work than at home','from about this time')+tile(p1(T[1][noon]/N),'at work at noon',`${(T[1][noon]/1e6).toFixed(1)} million people`)
     +tile(fmt(Math.round(RH.Gw[j]/1000)*1000),'commuters per km² at work at 1 PM',`at the busiest spot (${pl[0]})`)+tile(x2!=null?tm(x2):'–','more back home than at work','from about this time')+tile(tm(pm),'evening peak',`${(way[pm]/1e6).toFixed(2)} million on the way at once`);
   $('rhSub').textContent=`One modelled weekday of the ${fmt(Math.round(N/1e4)*1e4)} people in the ${RH.n} metro area who travel to work: where they are at each moment, from the Census Bureau’s job records and commuting survey. Press play, or drag the time.${RH.years&&RH.years.some(y=>y<2024)?` Job records for Michigan stop at ${d3.min(RH.years)}, so that year is used for jobs there.`:''}`;
-  $('rhPer').textContent=fmt(RH.per_trip);$('rhUnit').textContent=fmt(RH.unit);$('rhAdm').textContent=`${fmt(RH.admin[1])} jobs here`;
-  $('rhLeg').innerHTML=`<span class="sw" style="background:#4d8ef0"></span>At home &nbsp;<span class="sw" style="background:#f4f7fb"></span>On the way &nbsp;<span class="sw" style="background:#f0b43c"></span>At work · height: commuters per km²`}
+  $('rhPer').textContent=fmt(RH.per_trip);$('rhH').textContent=`Labor: a workday in the ${RH.d.pl[0][0]} area`;$('rhUnit').textContent=fmt(RH.unit);$('rhAdm').textContent=`${fmt(RH.admin[1])} jobs here`;
+  $('rhLeg').innerHTML=`<span class="sw" style="background:#4d8ef0"></span>At home &nbsp;<span class="sw" style="background:#ffc86e"></span>To work &nbsp;<span class="sw" style="background:#78afff"></span>Heading home &nbsp;<span class="sw" style="background:#f0b43c"></span>At work · height: commuters per km²`}
+const RHTL={};let rhB=null,EMP=null;
+function rhTileImg(z,i,j){const u=`https://tile.openstreetmap.org/${z}/${i}/${j}.png`;let im=RHTL[u];
+  if(!im){im=RHTL[u]=new Image();im.onload=()=>{rhB=null;if(!rh.play&&!rhRAF)rhRAF=requestAnimationFrame(()=>{rhRAF=0;rhDraw()})};im.src=u}return im.complete&&im.naturalWidth?im:null}
+function rhTiles(W,Hc,sc,tx,ty){const key=[W,Hc,sc.toFixed(6),tx.toFixed(1),ty.toFixed(1),rh.m].join();if(rhB&&rhB.key===key)return rhB;
+  const B={key,c:document.createElement('canvas')};B.c.width=W;B.c.height=Hc;const a=B.c.getContext('2d');a.fillStyle='#0a0f1a';a.fillRect(0,0,W,Hc);a.filter='grayscale(1) invert(1) brightness(.85) contrast(1.2) sepia(.25) hue-rotate(180deg)';
+  const d=RH.d,[lon0,lat0]=d.o,kx=Math.cos(lat0*Math.PI/180)*111320/d.u,ky=110574/d.u,toLL=(x,y)=>[lon0+(x+d.x0)/kx,lat0-(y+d.y0)/ky],fromLL=(lon,lat)=>[(lon-lon0)*kx-d.x0,(lat0-lat)*ky-d.y0];
+  const[lA,bA]=toLL(-tx/sc,-ty/sc),[lB,bB]=toLL((W-tx)/sc,(Hc-ty)/sc),mpp=d.u/(sc/RH.dpr),z=Math.max(3,Math.min(18,Math.round(Math.log2(40075016*Math.cos(lat0*Math.PI/180)/(256*mpp))))),n=2**z;
+  const tX=lon=>(lon+180)/360*n,tY=lat=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n},lonT=i=>i/n*360-180,latT=j=>Math.atan(Math.sinh(Math.PI*(1-2*j/n)))*180/Math.PI;
+  let miss=false;
+  for(let i=Math.floor(tX(lA));i<=Math.floor(tX(lB));i++)for(let j=Math.max(0,Math.floor(tY(bA)));j<=Math.min(n-1,Math.floor(tY(bB)));j++){
+    const[x0,y0]=fromLL(lonT(i),latT(j)),[x1,y1]=fromLL(lonT(i+1),latT(j+1)),X=Math.floor(x0*sc+tx),Y=Math.floor(y0*sc+ty),w=Math.ceil((x1-x0)*sc)+1,h=Math.ceil((y1-y0)*sc)+1;
+    const t1=rhTileImg(z,i,j);if(t1)a.drawImage(t1,X,Y,w,h);else miss=true}
+  a.filter='none';a.fillStyle='rgba(10,20,40,.2)';a.fillRect(0,0,W,Hc);if(miss)B.key=null;rhB=B;return B}
+function drawLabor(){const E=EMP&&EMP[rh.m];if(!E||!RH)return;const city=RH.d.pl[0][0],I=EMP.ind,tot=d3.sum(E.ind);
+  $('laH').textContent=`Who works in the ${city} area`;
+  $('laSub').textContent=`${fmt(E.jobs)} primary jobs are based in the metro area’s counties (Census job records, ${E.year}). Below: what kind of work they are, where the biggest clusters of jobs are, and the big organizations headquartered here.`;
+  const ord=d3.range(I.length).sort((a,b)=>E.ind[b]-E.ind[a]).filter(i=>E.ind[i]/tot>=.004);
+  bars('laInd',ord.map(i=>I[i]),ord.map(i=>E.ind[i]/tot),ord.map(i=>EMP.all[i]),p1,'All 100 metros');
+  $('laSites').innerHTML=`<thead><tr><th class="n">#</th><th>Where</th><th class="n">Jobs</th><th>Mostly</th></tr></thead><tbody>${E.sites.slice(0,8).map(([n,x,y,j,top],i)=>`<tr data-i="${i}" style="cursor:pointer${i===rh.site?';font-weight:700;background:var(--mid)':''}"><td class="n">${i+1}</td><td>${n}</td><td class="n">${fmt(j)}</td><td>${top.map(([k,sh])=>`${I[k]} ${Math.round(sh*100)}%`).join(', ')}</td></tr>`).join('')}</tbody>`;
+  $('laSites').onclick=e=>{const r=e.target.closest('tr[data-i]');if(!r)return;rh.site=+r.dataset.i;const[n,x,y]=E.sites[rh.site],k=Math.max(rhT.k,6);
+    d3.select('#rhCan').transition().duration(600).call(rhZ.transform,d3.zoomIdentity.translate(RH.cw/2-k*(RH.ox+x*RH.s0),RH.ch*.58-k*(RH.oy+y*RH.s0)).scale(k));$('rhWrap').scrollIntoView({behavior:'smooth',block:'nearest'});drawLabor()};
+  $('laOrg').innerHTML=E.orgs.length?`<thead><tr><th>Organization</th><th>What it does</th><th class="n">Employees (all locations)</th><th>Based in</th></tr></thead><tbody>${E.orgs.map(([n,emp,l,hq,what,q])=>`<tr><td><a href="https://www.wikidata.org/wiki/${q}" target="_blank" rel="noopener">${n}</a></td><td>${what||''}</td><td class="n">${emp==null?'–':fmt(emp)}</td><td>${hq||''}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Wikidata lists no large organizations headquartered here.</td></tr></tbody>'}
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>
 <script src="extras.js?v=9"></script>
