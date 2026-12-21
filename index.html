@@ -255,7 +255,6 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div id="pkLeg" role="group" aria-label="Peak year" style="display:flex;flex-wrap:wrap;gap:0 2px;margin:4px 0 8px -6px"></div>
   <div style="position:relative"><svg id="pkMap" role="img" aria-label="Map of U.S. counties colored by the census year each held its largest share of the U.S. population"></svg>
     <div class="zb"><button class="play" id="pkIn" aria-label="Zoom in">+</button><button class="play" id="pkOut" aria-label="Zoom out">−</button></div></div>
-  <div style="display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:13px;margin-top:6px"><label style="display:flex;gap:6px;align-items:center;min-height:32px"><input type="checkbox" id="pkBk"> Books and movies</label><span id="pkBkN" style="color:var(--mute)"></span></div>
   <div class="two" style="margin-top:16px"><div><div class="ctl"><div><label for="pkSel">Chart a county</label><select id="pkSel" style="max-width:min(320px,80vw)"></select></div></div>
     <h3 style="font-size:15px;margin:4px 0 0" id="pkCH"></h3><p class="sub" id="pkCS" style="margin:2px 0 6px"></p><svg id="pkLine"></svg></div>
     <div style="max-height:400px;overflow:auto" tabindex="0" role="region" aria-label="Counties by peak year"><table id="pkTbl"></table></div></div>
@@ -2574,6 +2573,6 @@ function laMore2(city){const svgC=id=>{const svg=d3.select('#'+id);svg.selectAll
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>
 <script src="extras.js?v=13"></script>
-<script src="peak.js?v=2"></script>
+<script src="peak.js?v=3"></script>
 </body>
 </html>

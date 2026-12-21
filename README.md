@@ -36,7 +36,7 @@ load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
 - **When did your county peak?** every county colored by the census year (1790–2020, plus 2025 estimates) when it held its
-  largest share of the U.S. population, with books and movies set in those places and times. Click years in the legend to show
+  largest share of the U.S. population. Click years in the legend to show
   only those counties, zoom in, or click a county to chart its share of the country since 1790.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
   and the net with every other state, plus the year-by-year totals. A play button steps through the survey years.

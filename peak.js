@@ -3,30 +3,7 @@
 (function(){
   'use strict';
   let P=null,loading=false,zoom=null,cols=[],byF={};
-  const pk={on:new Set(),f:localStorage.wacPkF||null,s:null,bk:localStorage.wacPkB!=='0'};
-  // books, films and shows set where and when a place was near its height: [title, when, lat, lon, label lines, dx, dy, anchor]
-  const BOOKS=[
-    ['Beezus and Ramona','1950s',45.53,-122.65,['Beezus and','Ramona'],8,-20,'start'],
-    ['Legends of the Fall','1910s',47.8,-112.2,['Legends','of the Fall'],8,4,'start'],
-    ['Little Town on the Prairie','1880s',44.39,-97.55,['Little Town','on the Prairie'],0,-34,'middle'],
-    ['them','1937–67',42.35,-83.1,['them'],8,-14,'start'],
-    ['The Adventures of Tom Sawyer','1840s',39.71,-91.37,['The Adventures','of Tom Sawyer'],0,-34,'middle'],
-    ['O Pioneers!','c. 1900',40.09,-98.52,['O Pioneers!'],0,-20,'middle'],
-    ['Daughter of Fortune','1840s',38.58,-121.3,['Daughter','of Fortune'],8,-30,'start'],
-    ['Kit Carson’s Autobiography','1840s–50s',36.41,-105.57,['Kit Carson’s','Autobiography'],6,-34,'start'],
-    ['The O.C.','2000s',33.62,-117.9,['The O.C.'],6,-20,'start'],
-    ['Breaking Bad','c. 2010',35.08,-106.65,['Breaking Bad'],0,16,'middle'],
-    ['Killers of the Flower Moon','1920s',36.67,-96.33,['Killers of the','Flower Moon'],0,16,'middle'],
-    ['October Sky','1950s',37.38,-81.65,['October Sky'],0,-20,'middle'],
-    ['Little Bitty Lies','2000s',33.75,-84.39,['Little Bitty Lies'],0,-20,'middle'],
-    ['Uncle Tom’s Cabin','c. 1850',29.97,-90.1,['Uncle Tom’s','Cabin'],0,-34,'middle'],
-    ['Lonesome Dove','1870s',29.4,-100.9,['Lonesome Dove'],0,-20,'middle'],
-    ['The Florida Project','2010s',28.3,-81.42,['The Florida','Project'],12,-24,'start'],
-    ['Moby-Dick','1840s',41.28,-70.08,['Moby-Dick'],14,17,'end'],
-    ['Rip Van Winkle','c. 1789',42.2,-74.1,['Rip Van','Winkle'],-6,-30,'middle'],
-    ['Farmer Boy','1860s',44.85,-74.29,['Farmer Boy'],-6,-20,'end'],
-    ['The Call of the Wild','1890s',59.46,-135.3,['The Call','of the Wild'],-2,-34,'middle'],
-    ['North Shore','1980s',21.6,-158.1,['North Shore'],-8,14,'end']];
+  const pk={on:new Set(),f:localStorage.wacPkF||null,s:null};
   const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
   const palette=()=>{const a=dark()?['#7a66d6','#5f7fe0','#3f9bd8','#2bb0ae','#3dba7c','#74c04f','#b3bd35','#e6b422','#ee8a22','#e9602a','#e23b30']
       :['#2d1a66','#2f4aa3','#2272b2','#1f9aa3','#2fae7c','#62b94f','#a9bf35','#f0b51e','#ee8420','#e25a22','#d72a20'];
@@ -42,7 +19,6 @@
   function build(){
     $('pkLeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;toggle(+b.dataset.i)};
     $('pkClr').onclick=()=>{pk.on.clear();paint()};
-    $('pkBk').checked=pk.bk;$('pkBk').onchange=e=>{pk.bk=e.target.checked;localStorage.wacPkB=pk.bk?'1':'0';labels()};
     const groups=d3.group(H.paths.filter(p=>P.p[p.id]),p=>p.id.slice(0,2));
     $('pkSel').innerHTML=SFIPS.map((s,i)=>`<optgroup label="${F.states[i]}">${(groups.get(s)||[]).slice().sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(p=>`<option value="${p.id}">${nm(p.id)}</option>`).join('')}</optgroup>`).join('');
     $('pkSel').onchange=e=>pick(e.target.value);
@@ -51,18 +27,17 @@
       .on('mousemove',(e,p)=>showTip(e,tipHtml(p.id))).on('mouseleave',hideTip).on('click',(e,p)=>pick(p.id));
     g.append('path').attr('class','pks').attr('d',H.smesh).attr('fill','none').attr('stroke-width',1.3).attr('vector-effect','non-scaling-stroke').style('pointer-events','none');
     g.append('path').attr('class','pkh').attr('fill','none').attr('stroke-width',2.2).attr('vector-effect','non-scaling-stroke').style('pointer-events','none');
-    svg.append('g').attr('class','pkb');
     // the page keeps scrolling over the map: wheel zooms only with Ctrl, and one finger pans only once zoomed in
     zoom=d3.zoom().scaleExtent([1,12]).translateExtent([[0,0],[960,580]])
       .filter(e=>{const k=d3.zoomTransform(svg.node()).k;if(e.type==='wheel')return e.ctrlKey;if(e.touches)return k>1||e.touches.length>1;return !e.button&&(k>1||e.type==='dblclick')})
-      .on('zoom',e=>{g.attr('transform',e.transform);place(e.transform);svg.style('touch-action',e.transform.k>1?'none':'pan-y');$('pkOut').disabled=e.transform.k<=1;$('pkIn').disabled=e.transform.k>=12;hideTip()});
+      .on('zoom',e=>{g.attr('transform',e.transform);svg.style('touch-action',e.transform.k>1?'none':'pan-y');$('pkOut').disabled=e.transform.k<=1;$('pkIn').disabled=e.transform.k>=12;hideTip()});
     svg.call(zoom).style('touch-action','pan-y');
     $('pkIn').onclick=()=>svg.transition().duration(250).call(zoom.scaleBy,2);
     $('pkOut').onclick=()=>svg.transition().duration(250).call(zoom.scaleBy,.5);
     $('pkOut').disabled=true;
     $('pkTbl').onclick=e=>{const b=e.target.closest('button');if(b)toggle(+b.dataset.i)};
-    let t=null,w0=innerWidth;addEventListener('resize',()=>{if(innerWidth===w0)return;w0=innerWidth;clearTimeout(t);t=setTimeout(()=>{labels();line()},150)});
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{paint();labels();line()});
+    let t=null,w0=innerWidth;addEventListener('resize',()=>{if(innerWidth===w0)return;w0=innerWidth;clearTimeout(t);t=setTimeout(line,150)});
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{paint();line()});
   }
   function toggle(i){pk.on.has(i)?pk.on.delete(i):pk.on.add(i);paint()}
   function pick(f){pk.f=f;localStorage.wacPkF=f;outline();line()}
@@ -84,16 +59,6 @@
     $('pkTbl').innerHTML='<thead><tr><th>Peak year</th><th class="n">Counties</th><th>Largest of them, then</th></tr></thead><tbody>'+P.y.map((y,i)=>{const top=cnt[i].slice().sort((a,b)=>P.c[b][i]-P.c[a][i]).slice(0,3);
       return `<tr${pk.on.has(i)?' style="font-weight:700"':''}><td><button class="xg" data-i="${i}" aria-pressed="${pk.on.has(i)}" style="font-weight:inherit;padding-left:0"><span class="sw" style="background:${cols[i]};margin:0"></span>${y}</button></td><td class="n">${fmt(cnt[i].length)}</td><td>${top.map(nm).join('; ')}</td></tr>`}).join('')+'</tbody>';
   }
-  function labels(){const L=d3.select('#pkMap .pkb');L.selectAll('*').remove();$('pkBkN').hidden=!pk.bk;if(!pk.bk)return;
-    const wide=$('pkMap').clientWidth>=700;
-    $('pkBkN').textContent=wide?'White dots: books, films and shows set there, with when they take place.':'White dots: books, films and shows set there. Tap one for its title.';
-    const g=L.selectAll('g').data(BOOKS.map(b=>({b,xy:H.proj([b[3],b[2]])})).filter(d=>d.xy)).join('g');
-    g.append('circle').attr('r',wide?3.6:7).attr('fill','#fff').attr('stroke','#222').attr('stroke-width',1.2).style('cursor','help')
-      .on('mousemove click',(e,d)=>showTip(e,`<b>${d.b[0]}</b><br>${d.b[1]}`)).on('mouseleave',hideTip);
-    if(wide)g.append('text').attr('class','band-l').style('font-size','12px').style('font-weight',600).attr('text-anchor',d=>d.b[7]).each(function(d){
-      const t=d3.select(this),x=d.b[5];[...d.b[4],`(${d.b[1]})`].forEach((l,i)=>t.append('tspan').attr('x',x).attr('y',d.b[6]+i*12.5).text(l))});
-    place(d3.zoomTransform($('pkMap')))}
-  function place(z){d3.select('#pkMap .pkb').selectAll('g').attr('transform',d=>`translate(${z.apply(d.xy)})`)}
   function line(){const f=pk.f,[k,firm]=P.p[f],now=P.y.length-1,el=$('pkLine');
     const D=P.y.map((y,i)=>({y,i,v:share(f,i)})),W=Math.max(300,el.clientWidth||520),Hh=250,mg={l:56,r:18,t:26,b:26};
     $('pkCH').textContent=`${nm(f)}: share of the U.S. population`;
@@ -115,7 +80,7 @@
   // the county charted: the last one picked, or the state's largest whenever the page's state changes
   function follow(){const s=SFIPS[st.s];if(!pk.f||!P.p[pk.f]||pk.s!==s&&pk.f.slice(0,2)!==s){const now=P.y.length-1;pk.f=Object.keys(P.p).filter(f=>f.slice(0,2)===s).sort((a,b)=>P.c[b][now]-P.c[a][now])[0]}pk.s=s}
   window.drawPeak=function(){if(!P||!H||!H.paths||!F||$('tabHist').hidden)return;
-    if(!zoom){byF=Object.fromEntries(H.paths.map(p=>[p.id,p]));build();follow();paint();labels();outline();line();return}
+    if(!zoom){byF=Object.fromEntries(H.paths.map(p=>[p.id,p]));build();follow();paint();outline();line();return}
     follow();paint();outline();line()};
   function load(){if(loading)return;loading=true;
     Promise.all([d3.json('peak.json?v=1'),needH()]).then(([p])=>{if(!H||!H.paths)throw new Error('no county outlines');P=p;
