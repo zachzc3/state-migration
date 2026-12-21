@@ -114,11 +114,11 @@
   }
   // the county charted: the last one picked, or the state's largest whenever the page's state changes
   function follow(){const s=SFIPS[st.s];if(!pk.f||!P.p[pk.f]||pk.s!==s&&pk.f.slice(0,2)!==s){const now=P.y.length-1;pk.f=Object.keys(P.p).filter(f=>f.slice(0,2)===s).sort((a,b)=>P.c[b][now]-P.c[a][now])[0]}pk.s=s}
-  window.drawPeak=function(){if(!P||!H||!H.paths||!F||$('tabPeople').hidden)return;
+  window.drawPeak=function(){if(!P||!H||!H.paths||!F||$('tabHist').hidden)return;
     if(!zoom){byF=Object.fromEntries(H.paths.map(p=>[p.id,p]));build();follow();paint();labels();outline();line();return}
     follow();paint();outline();line()};
   function load(){if(loading)return;loading=true;
-    Promise.all([d3.json('peak.json?v=1'),window.histReady]).then(([p])=>{if(!H||!H.paths)throw new Error('no county outlines');P=p;
+    Promise.all([d3.json('peak.json?v=1'),needH()]).then(([p])=>{if(!H||!H.paths)throw new Error('no county outlines');P=p;
       const go=()=>F&&F.states?drawPeak():setTimeout(go,100);go()})
     .catch(e=>{console.error(e);$('pkSub').textContent='';$('pkBody').innerHTML='<div class="empty">The county peak map couldn’t be loaded.</div>'})}
   const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();load()}},{rootMargin:'1200px'});io.observe($('pkCard'));

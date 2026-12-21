@@ -3,7 +3,7 @@ Usage: python -I build_history.py <folder of downloaded files> history.json
 The folder holds (public domain unless noted; the Wikipedia tables' numbers are census counts and estimates):
   wp27_tab02.txt ... wp27_tab23.txt  Census Working Paper 27 (Gibson 1998), the 100 largest urban places 1790-1990:
       https://www2.census.gov/library/working-papers/1998/demo/pop-twps0027/tabNN.txt
-  1900-90.txt          Forstall, Population of Counties by Decennial Census 1900-1990 (Census Bureau; archived copy of
+  1900-90.txt          Forstall, Population of Counties by Decennial Census 1900-1990, state totals only (Census Bureau; archived copy of
       http://www.census.gov/population/www/censusdata/cencounts/files/1900-90.txt)
   co-est00int-tot.csv, co-est2020-alldata.csv, co-est2024-alldata.csv   Census county population estimates files
       (2000 estimates base, 2010 census, 2020 estimates base, 2024 estimate; Connecticut 2020 from the vintage-2020 estimate, since
@@ -14,12 +14,12 @@ The folder holds (public domain unless noted; the Wikipedia tables' numbers are 
   2020_Gaz_counties_national.zip, 2020_Gaz_place_national.zip (as gaz_county.zip, gaz_place.zip)  land areas, coordinates
   county2010_hist_pops.xlsx  Jonathan P. Schroeder (2016), Historical Population Estimates for 2010 U.S. States,
       Counties and Metro/Micro Areas, 1790-2010, DRUM, http://doi.org/10.13020/D6XW2H (CC BY 4.0): county estimates for
-      1790-1890 on 2010 county borders (0 = no one counted there yet)
+      1790-1990 on 2010 county borders (0 = no one counted there yet; a whole number is an exact count, decimals an estimate)
   sub-est2024.csv      Census places and Connecticut towns, 2024 estimates; gaz_cousub.zip (2020 Gazetteer county
       subdivisions) puts each Connecticut town in its old county, since the 2024 county file uses planning regions
   list1_2020.xls       Census metro area delineation, March 2020 (counties in each metropolitan statistical area)
 history.json: {"years": [...decennial years...], "cy": [county years], "c": {county fips: [people per cy year or null]},
-  "area": {county fips: land sq mi}, "sp": {state fips: [people per year in "years"]}, "cities": [{n, st, lat, lon,
+  "e": {county fips: bitmask of the cy years whose count is an estimate, because borders changed}, "area": {county fips: land sq mi}, "sp": {state fips: [people per year in "years"]}, "cities": [{n, st, lat, lon,
   p: {year: people}, r: {year: rank}}], "metros": [{n, c: [county fips], p: [people per cy year]}]}
 """
 import csv, io, json, os, re, sys, zipfile
@@ -39,18 +39,17 @@ num = lambda s: int(s.replace(',', ''))
 nint = lambda s: int(s) if (s or '').strip().isdigit() else None
 
 # ---- counties ----
-RENAME = {'12025': '12086', '46113': '46102', '02270': '02158', '02280': '02195', '02201': '02198', '02231': '02230'}  # FIPS changed since 1990
-C = {}; STOT = {}
+# as us-atlas draws them: renamed counties, Bedford city back in Bedford County, Valdez-Cordova not yet split
+RENAME = {'46113': '46102', '02270': '02158', '51515': '51019', '02063': '02261', '02066': '02261'}
+C = {}; EST = {}; STOT = {}
 for line in open(P('1900-90.txt'), encoding='latin1'):
     m = re.match(r'^(\d{5})\s+((?:(?:\d+|---)\s+){10})[A-Z]{2} ', line)
     if not m: continue
     v = [int(x) if x.isdigit() else None for x in m.group(2).split()][::-1]   # file runs 1990..1900; --- = no county yet
-    if m.group(1).endswith('000'): STOT[m.group(1)[:2]] = v; continue
-    f = RENAME.get(m.group(1), m.group(1))
-    C.setdefault(f, [None] * len(CY))
-    for i, x in enumerate(v): k = CY.index(1900) + i; C[f][k] = (C[f][k] or 0) + x if x else C[f][k]
+    if m.group(1).endswith('000'): STOT[m.group(1)[:2]] = v         # its counties follow each census's own borders, so they aren't used
 def put(f, y, v):
-    f = RENAME.get(f, f); C.setdefault(f, [None] * len(CY)); C[f][CY.index(y)] = v
+    f = RENAME.get(f, f); k = CY.index(y); C.setdefault(f, [None] * len(CY))
+    if v is not None: C[f][k] = (C[f][k] or 0) + v
 for r in csv.DictReader(open(P('co-est00int-tot.csv'), encoding='latin1')):
     if int(r['SUMLEV']) == 50: put(f"{int(r['STATE']):02d}{int(r['COUNTY']):03d}", 2000, nint(r['ESTIMATESBASE2000']))
 for r in csv.DictReader(open(P('co-est2020-alldata.csv'), encoding='latin1')):
@@ -59,15 +58,18 @@ for r in csv.DictReader(open(P('co-est2020-alldata.csv'), encoding='latin1')):
     if f.startswith('09'): put(f, 2020, nint(r['POPESTIMATE2020']))
 for r in csv.DictReader(open(P('co-est2024-alldata.csv'), encoding='latin1')):
     if int(r['SUMLEV']) == 50 and not r['STATE'].zfill(2) == '09': put(f"{int(r['STATE']):02d}{int(r['COUNTY']):03d}", 2020, nint(r['ESTIMATESBASE2020']))
-import openpyxl                                                  # 1790-1890: Schroeder's estimates on 2010 county borders
+import openpyxl                                                  # 1790-1990: Schroeder's estimates on 2010 county borders
 ws = openpyxl.load_workbook(P('county2010_hist_pops.xlsx'), read_only=True)['c2010_hist_pops']
 rows = ws.iter_rows(values_only=True); hd = next(rows)
 for r in rows:
     d = dict(zip(hd, r))
     if not d.get('GEOID10'): continue
-    for y in range(1790, 1900, 10):
-        v = d.get(f'epop{y}')
-        if v is not None: put(str(d['GEOID10']).zfill(5), y, round(v))
+    for y in range(1790, 2000, 10):
+        v = d.get(f'epop{y}'); f = str(d['GEOID10']).zfill(5)
+        if v is None: continue
+        put(f, y, round(v)); f = RENAME.get(f, f)
+        if abs(v - round(v)) > 1e-6: EST[f] = EST.get(f, 0) | 1 << CY.index(y)
+    if str(d['GEOID10']).zfill(5) in ('51515', '02261'): put(str(d['GEOID10']).zfill(5), 2010, d['pop2010'])   # not in the 2020 file
 def gaz(z):
     f = zipfile.ZipFile(P(z)); return list(csv.DictReader(io.StringIO(f.read(f.namelist()[0]).decode('latin1')), delimiter='\t'))
 for r in csv.DictReader(open(P('co-est2024-alldata.csv'), encoding='latin1')):      # 2024 estimates
@@ -83,7 +85,7 @@ for r in SUB24:
 for c, v in ct.items(): put(c, 2024, v)
 AREA = {}
 for r in gaz('gaz_county.zip'):
-    r = {k.strip(): v.strip() for k, v in r.items()}; AREA[r['GEOID']] = round(float(r['ALAND_SQMI']), 1)
+    r = {k.strip(): v.strip() for k, v in r.items()}; f = RENAME.get(r['GEOID'], r['GEOID']); AREA[f] = round(AREA.get(f, 0) + float(r['ALAND_SQMI']), 1)
 C = {f: v for f, v in C.items() if f[:2] in ABBR and any(v)}
 
 # ---- states: Wikipedia table for 1790-1890, county sums from 1900 ----
@@ -211,7 +213,7 @@ for n, cs in M.items():
     metros.append({'n': n, 'c': sorted(cs), 'p': p})
 metros = sorted(metros, key=lambda m: -(m['p'][-1] or 0))[:100]
 
-out = {'years': YEARS, 'cy': CY, 'c': dict(sorted(C.items())), 'area': {f: AREA[f] for f in sorted(C) if f in AREA},
+out = {'years': YEARS, 'cy': CY, 'c': dict(sorted(C.items())), 'e': dict(sorted(EST.items())), 'area': {f: AREA[f] for f in sorted(C) if f in AREA},
        'sp': SP, 'cities': cities, 'metros': metros}
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 print(f'{len(C)} counties, {len(cities)} cities, {len(metros)} metros; {os.path.getsize(OUT):,} bytes')

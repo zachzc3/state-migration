@@ -19,7 +19,7 @@
   function loadIRS(){
     if(IRS){drawIRS();return}
     $('irsSub').innerHTML='<div class="skel" style="width:72%;height:16px"></div>';
-    d3.json('irs.json').then(d=>{
+    J('irs.json').then(d=>{
       IRS=d;
       setupIRS();
       drawIRS();
@@ -136,7 +136,7 @@
   function loadCommute(){
     if(CO){drawCommute();return}
     $('coSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
-    Promise.all([d3.json('commute.json'),d3.json('commute_cty.json')]).then(([a,b])=>{
+    Promise.all([J('commute.json'),J('commute_cty.json')]).then(([a,b])=>{
       CO=a;COC=b;COC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));
       $('coM').innerHTML=Object.entries(COM).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('');
       $('coM').value=coSt.m;
@@ -241,7 +241,7 @@
   function loadHealth(silent){
     if(HL){window._HL=HL;if(!silent&&!$('tabHealth').hidden)drawHealth();if(VI&&!$('tabVice').hidden)drawVice();return Promise.resolve(HL)}
     if(!silent)$('hlSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
-    return d3.json('health.json').then(d=>{
+    return J('health.json').then(d=>{
       HL=d;window._HL=d;setupHealth();
       if(!silent&&!$('tabHealth').hidden)drawHealth();
       if(VI&&!$('tabVice').hidden)drawVice();
@@ -536,12 +536,12 @@
   const pviCol=(v,lim=25)=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,v/lim))):d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,-v/lim)));
   function loadPolData(){
     if(POL)return Promise.resolve(POL);
-    if(!POL_PROM)POL_PROM=d3.json('politics.json').then(d=>{d.ix=Object.fromEntries(d.cf.map((f,i)=>[f,i]));POL=d;return d});
+    if(!POL_PROM)POL_PROM=J('politics.json').then(d=>{d.ix=Object.fromEntries(d.cf.map((f,i)=>[f,i]));POL=d;return d});
     return POL_PROM;
   }
   function loadPlaces(){
     if(PL)return Promise.resolve(PL);
-    if(!PL_PROM)PL_PROM=d3.json('places.json').then(d=>{PL=d;buildSearchIndex();return d});
+    if(!PL_PROM)PL_PROM=J('places.json').then(d=>{PL=d;buildSearchIndex();return d});
     return PL_PROM;
   }
   function unpackPlace(v,isNb){
@@ -568,21 +568,21 @@
     $('cmpBody').innerHTML='<div class="skel" style="height:260px"></div>';
     $('matCount').textContent='Loading datasets…';
     const reqs=[
-      E?Promise.resolve(E):d3.json('econ.json').then(d=>(E=d)),
-      RPP?Promise.resolve(RPP):d3.json('rpp.json').then(d=>(RPP=d)),
-      IRS?Promise.resolve(IRS):d3.json('irs.json').then(d=>(IRS=d)),
-      SO?Promise.resolve(SO):d3.json('social.json').then(d=>(SO=d)),
-      SOC?Promise.resolve(SOC):d3.json('social_cty.json').then(d=>{SOC=d;SOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
-      FA?Promise.resolve(FA):d3.json('family.json').then(d=>(FA=d)),
-      HO?Promise.resolve(HO):d3.json('home.json').then(d=>(HO=d)),
-      HOC?Promise.resolve(HOC):d3.json('home_cty.json').then(d=>{HOC=d;HOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
-      CO?Promise.resolve(CO):d3.json('commute.json').then(d=>(CO=d)),
-      COC?Promise.resolve(COC):d3.json('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
-      VI?Promise.resolve(VI):d3.json('vices.json').then(d=>(VI=d)),
+      E?Promise.resolve(E):J('econ.json').then(d=>(E=d)),
+      RPP?Promise.resolve(RPP):J('rpp.json').then(d=>(RPP=d)),
+      IRS?Promise.resolve(IRS):J('irs.json').then(d=>(IRS=d)),
+      SO?Promise.resolve(SO):J('social.json').then(d=>(SO=d)),
+      SOC?Promise.resolve(SOC):J('social_cty.json').then(d=>{SOC=d;SOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      FA?Promise.resolve(FA):J('family.json').then(d=>(FA=d)),
+      HO?Promise.resolve(HO):J('home.json').then(d=>(HO=d)),
+      HOC?Promise.resolve(HOC):J('home_cty.json').then(d=>{HOC=d;HOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      CO?Promise.resolve(CO):J('commute.json').then(d=>(CO=d)),
+      COC?Promise.resolve(COC):J('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      VI?Promise.resolve(VI):J('vices.json').then(d=>(VI=d)),
       loadHealth(true),
       loadPlaces(),
       loadPolData(),
-      LM?Promise.resolve(LM):d3.json('labor/metrics.json?v=1').then(d=>(LM=d)).catch(()=>null)
+      LM?Promise.resolve(LM):J('labor/metrics.json?v=1').then(d=>(LM=d)).catch(()=>null)
     ];
     return Promise.all(reqs).then(()=>{
       CMP_READY=true;
@@ -623,8 +623,8 @@
   const GL=[
     ['People','Transplants','share of residents born in another state',m=>m.tp,p0,1,'people','rkCard'],
     ['People','Keeps its people','share of its natives still living there',m=>m.kp,p0,1,'people','rkCard'],
-    ['People','Net migration','people a year per 1,000 residents, moves from other states minus moves to them (last 5 years)',m=>m.rate,v=>(v>=0?'+':'')+v.toFixed(1),1,'people','mCard'],
-    ['People','Net income from moves','AGI moving in minus moving out, latest IRS year',m=>m.netAgi,fmtB,1,'people','mnCard'],
+    ['People','Net migration','people a year per 1,000 residents, moves from other states minus moves to them (last 5 years)',m=>m.rate,v=>(v>=0?'+':'')+v.toFixed(1),1,'moves','mCard'],
+    ['People','Net income from moves','AGI moving in minus moving out, latest IRS year',m=>m.netAgi,fmtB,1,'moves','mnCard'],
     ['People','Born abroad','share of residents',m=>m.ab,p0,1,'people','rkCard'],
     ['Money','Income per person, cost-adjusted','personal income ÷ regional price parity, 2024',m=>m.pcirpp,fmtD,1,'econ',null],
     ['Money','Cost of living','regional price parity, U.S. = 100',m=>m.rpp,v=>v.toFixed(1),1,'econ',null],
@@ -652,7 +652,7 @@
         <span style="position:relative;height:6px;border-radius:3px;background:var(--grid);margin-top:4px"><i style="position:absolute;left:calc(${(q*100).toFixed(1)}% - 4px);top:-2px;width:8px;height:10px;border-radius:3px;background:var(--s1)"></i></span></div>`}).join('');
     let dest='';if(M.dest&&M.left){const j=d3.range(51).filter(k=>k!==i).sort((a,b)=>M.dest[b]-M.dest[a])[0];dest=`<div class="tile" data-tab="people" data-card="deCard" style="cursor:pointer"><span class="m" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.04em">People</span><b style="font-size:13.5px">Where its natives go</b><span style="font-size:22px;font-weight:700">${F.states[j]}</span><span class="m" style="font-size:12px">${p0(M.dest[j]/M.left)} of natives living in other states</span></div>`}
     $('glTiles').innerHTML=tiles+dest;
-    $('glTiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;showTab(t.dataset.tab);history.replaceState(null,'',location.pathname+location.search+(TABS[t.dataset.tab]||''));if(t.dataset.card)setTimeout(()=>$(t.dataset.card).scrollIntoView({behavior:'smooth'}),60)};
+    $('glTiles').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;if(t.dataset.card)openCard($(t.dataset.card));else showTab(t.dataset.tab)};
     const top=GL.map(g=>{const vs=GLM.map(g[3]).filter(v=>v!=null),v=g[3](M);return v==null?null:[g[1],1+vs.filter(x=>x>v).length,vs.length,g[5]]}).filter(x=>x&&x[3]===1);
     const best=top.filter(t=>t[1]<=3),worst=top.filter(t=>t[1]>=t[2]-2);
     $('glH').textContent=`${F.states[i]} at a glance`;
@@ -1225,7 +1225,7 @@
         openPlaceInSoc('nb',it.mi,it.ak);
       }
     };
-    inp.onfocus=()=>{if(!PL)loadPlaces()};
+    inp.onfocus=()=>{if(!PL)loadPlaces();needH().then(()=>{buildSearchIndex();if(inp.value.trim())render()})};
     inp.oninput=render;
     inp.onkeydown=e=>{
       if(drop.hidden||!cur.length)return;
@@ -1258,11 +1258,11 @@
     }
     if(!PR){
       $('prSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
-      d3.json('prices.json').then(d=>{PR=d;setupPrices();drawPrices()}).catch(()=>{$('prSub').textContent='The prices dataset couldn’t be loaded.'});
+      J('prices.json').then(d=>{PR=d;setupPrices();drawPrices()}).catch(()=>{$('prSub').textContent='The prices dataset couldn’t be loaded.'});
     } else drawPrices();
     if(!WL){
       $('wlSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
-      d3.json('wealth.json').then(d=>{WL=d;setupWealth();drawWealth()}).catch(()=>{$('wlSub').textContent='The wealth dataset couldn’t be loaded.'});
+      J('wealth.json').then(d=>{WL=d;setupWealth();drawWealth()}).catch(()=>{$('wlSub').textContent='The wealth dataset couldn’t be loaded.'});
     } else drawWealth();
   }
 
@@ -1514,10 +1514,10 @@
     $('polSub').innerHTML='<div class="skel" style="width:65%;height:16px"></div>';
     Promise.all([
       loadPolData(),
-      IRS?Promise.resolve(IRS):d3.json('irs.json').then(d=>(IRS=d)),
-      SOC?Promise.resolve(SOC):d3.json('social_cty.json').then(d=>{SOC=d;SOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
-      HOC?Promise.resolve(HOC):d3.json('home_cty.json').then(d=>{HOC=d;HOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
-      COC?Promise.resolve(COC):d3.json('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d})
+      IRS?Promise.resolve(IRS):J('irs.json').then(d=>(IRS=d)),
+      SOC?Promise.resolve(SOC):J('social_cty.json').then(d=>{SOC=d;SOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      HOC?Promise.resolve(HOC):J('home_cty.json').then(d=>{HOC=d;HOC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d}),
+      COC?Promise.resolve(COC):J('commute_cty.json').then(d=>{COC=d;COC.ix=Object.fromEntries(d.f.map((f,i)=>[f,i]));return d})
     ]).then(()=>{
       POL_READY=true;
       setupPolTab();
@@ -1746,21 +1746,19 @@
   window.onInitReady=function(){
     buildSearchIndex();
     setupSearch();
-    loadIRS();
-    const waitH=setInterval(()=>{if(H&&H.paths){clearInterval(waitH);buildSearchIndex()}},400);
   };
   window.onAllDraw=function(){
-    if(IRS&&!$('tabPeople').hidden)drawIRS();
+    if(IRS&&!$('tabMoves').hidden)drawIRS();
     if(HL&&!$('tabHealth').hidden)drawHealth();
     if(POL_READY&&!$('tabPol').hidden)drawPolAll();
   };
   window.onStateChange=function(s){
-    if(IRS&&!$('tabPeople').hidden)drawIRS();
+    if(IRS&&!$('tabMoves').hidden)drawIRS();
     if(HL&&!$('tabHealth').hidden)drawHealth();
     if(POL_READY&&!$('tabPol').hidden)drawPolAll();
   };
   window.onTabChange=function(t){
-    if(t==='people')loadIRS();
+    if(t==='moves')loadIRS();
     if(t==='econ')loadEconExtras();
     if(t==='home')loadCommute();
     if(t==='health')loadHealth(false);
@@ -1770,7 +1768,7 @@
   addEventListener('resize',()=>{
     clearTimeout(window._rext);
     window._rext=setTimeout(()=>{
-      if(IRS&&!$('tabPeople').hidden)drawIRS();
+      if(IRS&&!$('tabMoves').hidden)drawIRS();
       if(CO&&!$('tabHome').hidden)drawCommute();
       if(HL&&!$('tabHealth').hidden)drawHealth();
       if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);
@@ -1780,7 +1778,7 @@
     },180);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
-    if(IRS&&!$('tabPeople').hidden)drawIRS();
+    if(IRS&&!$('tabMoves').hidden)drawIRS();
     if(CO&&!$('tabHome').hidden)drawCommute();
     if(HL&&!$('tabHealth').hidden)drawHealth();
     if(E&&!$('tabEcon').hidden&&es.indv==='bub'&&bubCtx)renderBubbles(false);

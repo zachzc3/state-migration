@@ -8,7 +8,6 @@ The folder holds:
       https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/counties/totals/co-est2025-alldata.csv
 2020 comes from history.json (2020 estimates base), except Connecticut's old counties, whose 2020 census counts are below. The 2025
 file has only Connecticut's new planning regions, so its old counties are their 2024 figures times the state's 2024-25 growth.
-history.json's own 1900-1990 counts are not used: they follow each census's borders, and 300+ counties were created after 1900.
 peak.json: {"y": [years], "us": [people per year], "c": {county fips as in us-atlas: [people per year]}, "e": {fips: bitmask of the
   years whose count is an estimate}, "p": {fips: [index of the peak year, 1 if firm else 0]}}
 Firm: the peak year's count is exact, and no estimated year's share comes within 10% of it.
