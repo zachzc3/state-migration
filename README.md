@@ -30,6 +30,9 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 - **Where Americans lived, census by census:** a map from 1790 to 2020, plus the 2024 estimates, with a play button. It shades every county by
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
+- **When did your county peak?** every county colored by the census year (1790–2020, plus 2025 estimates) when it held its
+  largest share of the U.S. population, with books and movies set in those places and times. Click years in the legend to show
+  only those counties, zoom in, or click a county to chart its share of the country since 1790.
 - **Moves between states:** for any state and any span of years, where its newcomers came from, where its leavers went,
   and the net with every other state, plus the year-by-year totals. A play button steps through the survey years.
 - **Who's gaining and losing:** net domestic moves per 1,000 residents for every state, as a map for the years picked
@@ -162,6 +165,10 @@ tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
   Census as listed in Wikipedia's "List of United States cities by population"; land areas and city locations from the
   2020 Census Gazetteer; metro areas are the Census Bureau's 2020 metropolitan statistical areas, summed from their
   counties back to 1790. County outlines are today's, from us-atlas `counties-10m.json`.
+- County peaks (`peak.json`, drawn by `peak.js`, built by `scripts/build_peak.py <folder of downloads> history.json peak.json`): the
+  same Schroeder file for every census 1790–2010 on fixed 2010 county borders (`history.json` uses it only through 1890; its
+  1900–1990 counts follow each census's own borders), 2020 from `history.json`, 2025 from the Census Bureau's vintage-2025 county
+  estimates. A peak is "firm" when its count needed no splitting between counties and no estimated year comes within 10% of it.
 - Economy (`econ.json`, built by `scripts/build_econ.py <folder of downloads> history.json econ.json`): U.S. Bureau of
   Economic Analysis [regional data](https://apps.bea.gov/regional/downloadzip.htm), public domain: state GDP and GDP by
   industry (SAGDP, 1997–2025), state personal income and population (SAINC, 1929–2025), county GDP (CAGDP1, 2001–2025)

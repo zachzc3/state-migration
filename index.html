@@ -52,6 +52,7 @@ tr[data-s]{cursor:pointer}
 .axis text{fill:var(--mute);font-size:11.5px}.axis line,.axis path{stroke:var(--axis)}
 .gl line{stroke:var(--grid)}.gl path{display:none}
 .band-l{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;pointer-events:none}.band-l.big{font-size:20px}.band-v{font-size:12px;fill:var(--ink);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px;pointer-events:none}.rg-l{font-size:48px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;pointer-events:none}.bwrap{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:start}@media(max-width:820px){.bwrap{grid-template-columns:1fr}}
+.zb{position:absolute;right:0;bottom:0;display:flex;flex-direction:column;gap:4px}@media(max-width:700px){.zb{position:static;flex-direction:row;justify-content:flex-end}}
 .play{font:inherit;font-size:14px;width:38px;height:36px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
 input[type=range]{accent-color:var(--ink)}
 .pane{display:grid;gap:20px}.pane>*{min-width:0}.ctl>div{min-width:0;max-width:100%}select{max-width:100%}
@@ -204,6 +205,22 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div id="hBody"><div class="two"><div><svg id="hMap"></svg><div class="ramp" id="hRamp"></div><p class="note" id="hNote"></p></div><div style="max-height:560px;overflow:auto"><table id="hTbl"></table></div></div>
   <div class="ctl" style="margin-top:20px"><div><label for="hC">Chart a city or metro area</label><select id="hC"></select></div></div>
   <h3 style="font-size:15px;margin:4px 0 0" id="hCH"></h3><div class="legend" id="hLeg"></div><svg id="hLine"></svg><p class="note" id="hLNote"></p></div>
+</section>
+
+<section class="card" id="pkCard">
+  <h2>When did your county peak?</h2>
+  <p class="sub" id="pkSub">Loading…</p>
+  <div id="pkBody">
+  <div style="font-size:12.5px;color:var(--mute)">Peak year. Click a year to show only those counties; click more to add them. <button class="xg" id="pkClr" hidden style="text-decoration:underline">Show all</button></div>
+  <div id="pkLeg" role="group" aria-label="Peak year" style="display:flex;flex-wrap:wrap;gap:0 2px;margin:4px 0 8px -6px"></div>
+  <div style="position:relative"><svg id="pkMap" role="img" aria-label="Map of U.S. counties colored by the census year each held its largest share of the U.S. population"></svg>
+    <div class="zb"><button class="play" id="pkIn" aria-label="Zoom in">+</button><button class="play" id="pkOut" aria-label="Zoom out">−</button></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:13px;margin-top:6px"><label style="display:flex;gap:6px;align-items:center;min-height:32px"><input type="checkbox" id="pkBk"> Books and movies</label><span id="pkBkN" style="color:var(--mute)"></span></div>
+  <div class="two" style="margin-top:16px"><div><div class="ctl"><div><label for="pkSel">Chart a county</label><select id="pkSel" style="max-width:min(320px,80vw)"></select></div></div>
+    <h3 style="font-size:15px;margin:4px 0 0" id="pkCH"></h3><p class="sub" id="pkCS" style="margin:2px 0 6px"></p><svg id="pkLine"></svg></div>
+    <div style="max-height:400px;overflow:auto" tabindex="0" role="region" aria-label="Counties by peak year"><table id="pkTbl"></table></div></div>
+  </div>
+  <p class="note">A county can keep growing long after its peak: this is its share of the country, not its headcount. All years are on 2010 county borders. Where borders changed, earlier counts are Jonathan P. Schroeder’s estimates (University of Minnesota, 1790–2010, CC BY 4.0), and a peak that depends on them is marked as a best estimate. American Indian nations outside U.S. jurisdiction weren’t counted until 1890. 2020 (the count, as slightly adjusted in the estimates files) and 2025 (estimates): Census Bureau (for 2025, Connecticut’s old counties: 2024 estimates scaled to the state’s 2025 total). Puerto Rico isn’t included. Modeled on “When did your county peak?”, a map made with Datawrapper.</p>
 </section>
 
 <section class="card" id="mCard">
@@ -795,7 +812,7 @@ Promise.all([d3.json('flows.json'),d3.json('states.json'),d3.json('births.json')
   addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawRank();drawOneSided();drawMoney();drawWho();drawTwins();drawCounty();if(window.drawGlance)drawGlance();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);drawBirth();drawRank();drawOneSided();drawMoney();drawWho();drawTwins();drawCounty();if(window.drawPeak)drawPeak();if(window.drawGlance)drawGlance();drawMoves();drawNation();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -1151,9 +1168,9 @@ const hSave=()=>{localStorage.wacHY=hs.i;localStorage.wacHL=hs.list;localStorage
 const ckey=c=>c.n+'|'+c.st, sAb=f=>ABBR[SFIPS.indexOf(f.slice(0,2))];
 const metroOf=c=>H.metros.find(m=>{const [pl,sts]=m.n.split(', ');return pl.split(/[-–]/).includes(c.n)&&sts.split('-').includes(c.st)});
 const cityOf=m=>{const [pl,sts]=m.n.split(', ');return H.cities.find(c=>c.n===pl.split(/[-–]/)[0]&&sts.split('-').includes(c.st))};
-Promise.all([d3.json('history.json'),d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json')]).then(([h,t])=>{
+window.histReady=Promise.all([d3.json('history.json'),d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json')]).then(([h,t])=>{
   H=h;const feats=topojson.feature(t,t.objects.counties).features.filter(f=>SFIPS.includes(f.id.slice(0,2)));
-  const gp=d3.geoPath(d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats}));H.gp=gp;
+  H.proj=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats});const gp=d3.geoPath(H.proj);H.gp=gp;H.smesh=gp(topojson.mesh(t,t.objects.states,(a,b)=>a!==b));
   H.paths=feats.map(f=>({id:f.id,name:f.properties.name,d:gp(f)})).filter(p=>p.d);
   setTimeout(()=>{if(typeof drawCounty==='function')drawCounty()});
   H.sarea={};for(const [f,a] of Object.entries(H.area))H.sarea[f.slice(0,2)]=(H.sarea[f.slice(0,2)]||0)+a;
@@ -2482,5 +2499,6 @@ function laMore2(city){const svgC=id=>{const svg=d3.select('#'+id);svg.selectAll
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>
 <script src="extras.js?v=11"></script>
+<script src="peak.js?v=1"></script>
 </body>
 </html>
