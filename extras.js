@@ -59,29 +59,29 @@
     const myRank=1+rkNet.findIndex(x=>x.i===s);
 
     $('irsH').textContent=`Follow the money: ${name}’s income migration (${lbl})`;
-    $('irsSub').textContent=`${name} ${me.netA>=0?'gained':'lost'} ${fmtB(me.netA).replace(/^[+−]/,'')} in Adjusted Gross Income${n>1?' a year':''} from domestic moves (#${myRank} of 51). People moving in averaged ${fmtK(me.avgIn)} per tax return vs. ${fmtK(me.avgOut)} for those leaving.`;
+    $('irsSub').textContent=`${name} ${me.netA>=0?'gained':'lost'} ${fmtB(me.netA).replace(/^[+−]/,'')} of income${n>1?' a year':''} from people moving between states (#${myRank} of 51). People moving in averaged ${fmtK(me.avgIn)} per tax return vs. ${fmtK(me.avgOut)} for those leaving.`;
     $('irsTiles').innerHTML=[
-      [fmtB(me.netA),`Net AGI ${me.netA>=0?'gained':'lost'}${n>1?' / yr':''}`,`#${myRank} of 51 states`],
-      [fmtK(me.avgIn),'Avg AGI of newcomers','per moving-in tax return'],
-      [fmtK(me.avgOut),'Avg AGI of leavers','per moving-out tax return'],
-      [fmtK(me.avgStay),'Avg AGI of stayers','non-migrant tax returns']
+      [fmtB(me.netA),`Net income ${me.netA>=0?'gained':'lost'}${n>1?' a year':''}`,`#${myRank} of 51 states`],
+      [fmtK(me.avgIn),'Average income of people moving in','per tax return'],
+      [fmtK(me.avgOut),'Average income of people moving out','per tax return'],
+      [fmtK(me.avgStay),'Average income of people who stayed','per tax return']
     ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
 
     const pick=i=>{st.s=i;save();all()};
     if(irsSt.mode==='nat'){
       const mx=d3.quantile(allA.map(x=>Math.abs(x.netA)).sort(d3.ascending),.96)||1;
       const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
-      mapSvg('irsMap',i=>col(allA[i].netA),i=>{const x=allA[i];return`<b>${F.states[i]}</b> (${lbl})<br>Net AGI: <b>${fmtB(x.netA)}</b><br>Avg incomer: ${fmtK(x.avgIn)} · Leaver: ${fmtK(x.avgOut)}<br><span class="m">Click to inspect</span>`},pick);
+      mapSvg('irsMap',i=>col(allA[i].netA),i=>{const x=allA[i];return`<b>${F.states[i]}</b> (${lbl})<br>Net income: <b>${fmtB(x.netA)}</b><br>Moving in: ${fmtK(x.avgIn)} a return · Moving out: ${fmtK(x.avgOut)}<br><span class="m">Click to inspect</span>`},pick);
       ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`${fmtB(-mx)} or less`,`${fmtB(mx)} or more`);
-      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Net AGI</th><th class="n">In avg</th><th class="n">Out avg</th></tr></thead><tbody>`+
+      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Net income</th><th class="n">Moving in, average</th><th class="n">Moving out, average</th></tr></thead><tbody>`+
         rkNet.map((x,k)=>`<tr data-s="${x.i}"${x.i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[x.i]}</td><td class="n">${fmtB(x.netA)}</td><td class="n">${fmtK(x.avgIn)}</td><td class="n">${fmtK(x.avgOut)}</td></tr>`).join('')+'</tbody>';
     } else if(irsSt.mode==='gap'){
       const mx=d3.quantile(allA.map(x=>Math.abs(x.gap||0)).sort(d3.ascending),.95)||1;
       const col=v=>v==null?css('--grid'):v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
-      mapSvg('irsMap',i=>col(allA[i].gap),i=>{const x=allA[i];return`<b>${F.states[i]}</b> (${lbl})<br>Incomers vs. leavers: <b>${x.gap>=0?'+':'−'}${fmtK(Math.abs(x.gap)).slice(1)}</b> per return<br>In: ${fmtK(x.avgIn)} · Out: ${fmtK(x.avgOut)}`},pick);
-      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`Leavers richer (−$${Math.round(mx)}k)`,`Incomers richer (+$${Math.round(mx)}k)`);
+      mapSvg('irsMap',i=>col(allA[i].gap),i=>{const x=allA[i];return`<b>${F.states[i]}</b> (${lbl})<br>People moving in vs. out: <b>${x.gap>=0?'+':'−'}${fmtK(Math.abs(x.gap)).slice(1)}</b> per return<br>In: ${fmtK(x.avgIn)} · Out: ${fmtK(x.avgOut)}`},pick);
+      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`People leaving earn more (−$${Math.round(mx)}k)`,`People arriving earn more (+$${Math.round(mx)}k)`);
       const rkG=allA.slice().sort((a,b)=>(b.gap??-1e9)-(a.gap??-1e9));
-      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">In − Out</th><th class="n">In avg</th><th class="n">Out avg</th></tr></thead><tbody>`+
+      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">Difference</th><th class="n">Moving in, average</th><th class="n">Moving out, average</th></tr></thead><tbody>`+
         rkG.map((x,k)=>`<tr data-s="${x.i}"${x.i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[x.i]}</td><td class="n">${x.gap>=0?'+':'−'}$${Math.round(Math.abs(x.gap))}k</td><td class="n">${fmtK(x.avgIn)}</td><td class="n">${fmtK(x.avgOut)}</td></tr>`).join('')+'</tbody>';
     } else {
       // Selected state's pairwise net AGI corridors
@@ -95,17 +95,17 @@
       const mx=d3.max(rows,r=>Math.abs(r.net))||1;
       const col=v=>v>=0?d3.interpolateRgb(css('--mid'),css('--blue'))(Math.sqrt(Math.min(1,v/mx))):d3.interpolateRgb(css('--mid'),css('--red'))(Math.sqrt(Math.min(1,-v/mx)));
       const byI=Object.fromEntries(rows.map(r=>[r.i,r]));
-      mapSvg('irsMap',i=>i===s?css('--ink'):col(byI[i].net),i=>{if(i===s)return`<b>${name}</b>`;const r=byI[i];return`<b>${F.states[i]} ↔ ${name}</b><br>Net AGI for ${ABBR[s]}: <b>${fmtB(r.net)}</b><br>From ${ABBR[i]}: ${fmtB(r.inA).replace(/^\+/,'')} (${fmtK(r.avgIn)}/ret)<br>To ${ABBR[i]}: ${fmtB(r.outA).replace(/^\+/,'')} (${fmtK(r.avgOut)}/ret)`},pick);
-      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`${ABBR[s]} loses AGI`,`${ABBR[s]} gains AGI`);
+      mapSvg('irsMap',i=>i===s?css('--ink'):col(byI[i].net),i=>{if(i===s)return`<b>${name}</b>`;const r=byI[i];return`<b>${F.states[i]} ↔ ${name}</b><br>Net income for ${ABBR[s]}: <b>${fmtB(r.net)}</b><br>From ${ABBR[i]}: ${fmtB(r.inA).replace(/^\+/,'')} (${fmtK(r.avgIn)} a return)<br>To ${ABBR[i]}: ${fmtB(r.outA).replace(/^\+/,'')} (${fmtK(r.avgOut)} a return)`},pick);
+      ramp('irsRamp',[css('--red'),css('--mid'),css('--blue')],`${ABBR[s]} loses income`,`${ABBR[s]} gains income`);
       rows.sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
-      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>Partner state</th><th class="n">Net for ${ABBR[s]}</th><th class="n">From avg</th><th class="n">To avg</th></tr></thead><tbody>`+
+      $('irsTbl').innerHTML=`<thead><tr><th>#</th><th>Partner state</th><th class="n">Net for ${ABBR[s]}</th><th class="n">Arrivals’ average</th><th class="n">Leavers’ average</th></tr></thead><tbody>`+
         rows.slice(0,20).map((r,k)=>`<tr data-s="${r.i}"><td>${k+1}</td><td>${F.states[r.i]}</td><td class="n">${fmtB(r.net)}</td><td class="n">${fmtK(r.avgIn)}</td><td class="n">${fmtK(r.avgOut)}</td></tr>`).join('')+'</tbody>';
     }
     $('irsTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
 
     // Annual net AGI bar chart (2011-12 through 2023-24)
     const S=IRS.s[s], D=IRS.y.map((y,k)=>({y,net:(S.in_agi[k]-S.out_agi[k])/1e6,inAvg:S.in_n1[k]?S.in_agi[k]/S.in_n1[k]:null,outAvg:S.out_n1[k]?S.out_agi[k]/S.out_n1[k]:null}));
-    $('irsTH').textContent=`${name}’s annual net AGI from state-to-state moves, ${IRS.y[0]} to ${IRS.y[IRS.y.length-1]}`;
+    $('irsTH').textContent=`${name}’s income gained or lost each year from state-to-state moves, ${IRS.y[0]} to ${IRS.y[IRS.y.length-1]}`;
     const W=Math.max(320,$('irsTrend').clientWidth||900), Hh=210, mg={l:62,r:16,t:12,b:28};
     const x=d3.scaleBand().domain(D.map(d=>d.y)).range([mg.l,W-mg.r]).padding(.22);
     const lim=d3.max(D,d=>Math.abs(d.net))||1;
@@ -119,7 +119,7 @@
       .attr('x',d=>x(d.y)).attr('width',x.bandwidth())
       .attr('y',d=>d.net>=0?y(d.net):y(0)).attr('height',d=>Math.max(1.5,Math.abs(y(d.net)-y(0))))
       .attr('rx',2).attr('fill',d=>d.net>=0?css('--blue'):css('--red')).attr('opacity',d=>d.y===irsSt.y||irsSt.y==='5yr'&&IRS.py.includes(d.y)?1:.65)
-      .on('mousemove',(e,d)=>showTip(e,`<b>${name}, ${d.y}</b><br>Net AGI: <b>${fmtB(d.net*1e6)}</b><br>Avg incomer: ${fmtK(d.inAvg)} · Leaver: ${fmtK(d.outAvg)}`))
+      .on('mousemove',(e,d)=>showTip(e,`<b>${name}, ${d.y}</b><br>Net income: <b>${fmtB(d.net*1e6)}</b><br>Moving in: ${fmtK(d.inAvg)} a return · Moving out: ${fmtK(d.outAvg)}`))
       .on('mouseleave',hideTip);
   }
 
@@ -208,7 +208,7 @@
     if(sW){
       svg.append('path').datum(sW).attr('fill','none').attr('stroke',css('--s1')).attr('stroke-width',2.6).attr('d',ln);
       svg.selectAll('circle.s').data(sW).join('circle').attr('cx',(d,i)=>x(yrs[i])).attr('cy',d=>y(d)).attr('r',4).attr('fill',css('--s1'));
-      svg.selectAll('text.sl').data(sW).join('text').attr('x',(d,i)=>x(yrs[i])).attr('y',(d,i)=>d<uW[i]?y(d)+15:y(d)-8).attr('text-anchor','middle').attr('font-size',11.5).attr('font-weight',600).attr('fill',css('--s1')).text(p1x);
+      svg.selectAll('text.sl').data(sW).join('text').attr('x',(d,i)=>x(yrs[i])+(i?0:7)).attr('y',(d,i)=>d<uW[i]?y(d)+16:y(d)-8).attr('text-anchor',(d,i)=>i?'middle':'start').attr('font-size',11.5).attr('font-weight',600).attr('fill',css('--s1')).text(p1x);
     }
     svg.append('rect').attr('x',mg.l).attr('y',mg.t).attr('width',W-mg.l-mg.r).attr('height',Hh-mg.t-mg.b).attr('fill','transparent')
       .on('mousemove',e=>{const [px]=d3.pointer(e),yr=yrs.reduce((a,b)=>Math.abs(x(b)-px)<Math.abs(x(a)-px)?b:a),j=yrs.indexOf(yr);
@@ -282,11 +282,11 @@
     ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
 
     const lo=d3.min(vals), hi=d3.max(vals);
-    const col=d3.scaleSequential(d3.interpolateRgb(css('--red'),css('--blue'))).domain([lo,hi]);
+    const lim=Math.max(hi-usv,usv-lo), col=v=>d3.interpolateRgb(css('--mid'),css(v>=usv?'--blue':'--red'))(Math.min(1,Math.abs(v-usv)/lim));
     const pick=i=>{st.s=i;save();drawHealth()};
     mapSvg('hlMap',i=>col(vals[i]),i=>`<b>${F.states[i]} (${yr})</b><br>Life expectancy (${sxL}): <b>${vals[i].toFixed(1)} yrs</b> (#${1+rk.indexOf(i)})<br>2019: ${HL.le.st[i][sx][1].toFixed(1)} → 2021: ${HL.le.st[i][sx][3].toFixed(1)}`,pick);
-    ramp('hlRamp',[css('--red'),d3.interpolateRgb(css('--red'),css('--blue'))(.5),css('--blue')],`${lo.toFixed(1)} yrs`,`${hi.toFixed(1)} yrs`);
-    $('hlTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">${yr}</th><th class="n">19→21</th></tr></thead><tbody>`+
+    ramp('hlRamp',[css('--red'),css('--mid'),css('--blue')],`${(usv-lim).toFixed(1)} yrs`,`${(usv+lim).toFixed(1)} yrs (gray: near the U.S. figure, ${usv.toFixed(1)})`);
+    $('hlTbl').innerHTML=`<thead><tr><th>#</th><th>State</th><th class="n">${yr}</th><th class="n">2019–21 change</th></tr></thead><tbody>`+
       rk.map((i,k)=>{const ch=HL.le.st[i][sx][3]-HL.le.st[i][sx][1];return`<tr data-s="${i}"${i===s?' style="font-weight:700;background:var(--mid)"':''}><td>${k+1}</td><td>${F.states[i]}</td><td class="n">${vals[i].toFixed(1)}</td><td class="n">${ch>=0?'+':'−'}${Math.abs(ch).toFixed(1)}</td></tr>`}).join('')+'</tbody>';
     $('hlTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr)pick(+tr.dataset.s)};
     drawHealthHist();
@@ -371,14 +371,14 @@
     const vals=HL.lc.map(x=>x.st[s]||0), uvals=HL.lc.map(x=>x.us||0);
     // Custom clickable bars
     const W=Math.max(260,$('hlBars').clientWidth||440), n=HL.ck.length, rh=26, Hh=n*rh+6, lw=Math.min(W*.48,175);
-    const mx=d3.max([...vals,...uvals])*1.08||1, x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-48]);
+    const mx=d3.max([...vals,...uvals])*1.08||1, x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-(W>=330?124:48)]);
     const svg=d3.select('#hlBars').attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
     HL.ck.forEach((l,i)=>{const y=3+i*rh, g=svg.append('g').style('cursor','pointer').on('click',()=>{hlSt.c=i;drawHealthCauses()});
       if(i===ci)g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill',css('--grid')).attr('rx',4);
       g.append('text').attr('x',lw-8).attr('y',y+15).attr('text-anchor','end').attr('font-size',12.5).attr('font-weight',i===ci?700:400).attr('fill',css('--ink')).text(l);
       g.append('rect').attr('x',lw).attr('y',y+3).attr('width',x(vals[i])).attr('height',rh-8).attr('fill',css(i===ci?'--s2':'--s1')).attr('opacity',.85);
       g.append('line').attr('x1',lw+x(uvals[i])).attr('x2',lw+x(uvals[i])).attr('y1',y).attr('y2',y+rh-2).attr('stroke',css('--ink')).attr('stroke-width',1.8);
-      g.append('text').attr('x',lw+Math.max(x(vals[i]),x(uvals[i]))+6).attr('y',y+15).attr('font-size',12).attr('fill',css('--mute')).text(vals[i].toFixed(1));
+      barVal(g,lw+Math.max(x(vals[i]),x(uvals[i]))+6,y+15,vals[i].toFixed(1),W>=330?`U.S. ${uvals[i].toFixed(1)}`:'');
       g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill','transparent')
         .on('mousemove',e=>showTip(e,`<b>${l}</b><br>${name}: ${vals[i].toFixed(1)} per 100k<br>U.S.: ${uvals[i].toFixed(1)} per 100k<br><span class="m">Click to map across states</span>`)).on('mouseleave',hideTip);
     });
@@ -624,7 +624,7 @@
     ['People','Transplants','share of residents born in another state',m=>m.tp,p0,1,'people','rkCard'],
     ['People','Keeps its people','share of its natives still living there',m=>m.kp,p0,1,'people','rkCard'],
     ['People','Net migration','people a year per 1,000 residents, moves from other states minus moves to them (last 5 years)',m=>m.rate,v=>(v>=0?'+':'')+v.toFixed(1),1,'moves','mCard'],
-    ['People','Net income from moves','AGI moving in minus moving out, latest IRS year',m=>m.netAgi,fmtB,1,'moves','mnCard'],
+    ['People','Net income from moves','income moving in minus moving out, latest tax year',m=>m.netAgi,fmtB,1,'moves','mnCard'],
     ['People','Born abroad','share of residents',m=>m.ab,p0,1,'people','rkCard'],
     ['Money','Income per person, cost-adjusted','personal income ÷ regional price parity, 2024',m=>m.pcirpp,fmtD,1,'econ',null],
     ['Money','Cost of living','regional price parity, U.S. = 100',m=>m.rpp,v=>v.toFixed(1),1,'econ',null],
@@ -636,7 +636,7 @@
     ['People','Bachelor’s degree or more','adults 25 and older',m=>m.ba,p0,1,'soc',null],
     ['Health','Life expectancy','years at birth',m=>m.le,v=>v.toFixed(1),1,'health',null],
     ['Health','Violent crime','per 100,000 people',m=>m.vio,v=>fmt(Math.round(v)),1,'vice',null],
-    ['Politics','Partisan lean','Cook-style PVI',m=>m.pvi,fmtPvi,0,'pol',null]];
+    ['Politics','Partisan lean','points more Republican (R) or Democratic (D) than the U.S.',m=>m.pvi,fmtPvi,0,'pol',null]];
   let GLM=null;
   function drawGlance(){
     if(!CMP_READY||!$('glTiles'))return;
@@ -848,8 +848,8 @@
         ['Migration & income flow'],
         ['Net domestic moves / yr (2019–24)',A.net,B.net,v=>(v>=0?'+':'−')+fmt(Math.round(Math.abs(v))),1,dInt],
         ['Net domestic moves per 1,000 residents',A.rate,B.rate,v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1),1,d1],
-        ['IRS net AGI moved (2023–24)',A.netAgi,B.netAgi,fmtB,1,fmtB],
-        ['Avg AGI of newcomers (per return)',A.inAvg,B.inAvg,fmtK,0,dK0],
+        ['Net income gained from moves (IRS, 2023–24)',A.netAgi,B.netAgi,fmtB,1,fmtB],
+        ['Average income of people moving in (per return)',A.inAvg,B.inAvg,fmtK,0,dK0],
         ['Economy & cost of living (2024)'],
         ['Personal income per person',A.pci,B.pci,fmtD,1,dUsd],
         ['Cost of living index (BEA RPP, U.S. = 100)',A.rpp,B.rpp,v=>v.toFixed(1),-1,d1],
@@ -877,7 +877,7 @@
         ['Marijuana law (mid-2026)',A.mj,B.mj,v=>v,0,null],
         ['Sports betting law (mid-2026)',A.sb,B.sb,v=>v,0,null],
         ['Politics & Electoral College (2020–2024)'],
-        ['Cook-style Partisan Voting Index (PVI)',A.pvi,B.pvi,fmtPvi,0,d=>(d>0?'R+':'D+')+Math.abs(d).toFixed(1)+' pts'],
+        ['Lean compared with the U.S. (PVI)',A.pvi,B.pvi,fmtPvi,0,d=>(d>0?'R+':'D+')+Math.abs(d).toFixed(1)+' pts'],
         ['2024 Presidential margin',A.m24,B.m24,fmtMar,0,d=>(d>0?'R+':'D+')+Math.abs(d).toFixed(1)+' pts'],
         ['2020 → 2024 presidential shift',A.m24!=null&&A.m20!=null?A.m24-A.m20:null,B.m24!=null&&B.m20!=null?B.m24-B.m20:null,v=>(v>=0?'R+':'D+')+Math.abs(v).toFixed(1)+' pts',0,d1],
         ['Electoral Votes (2024 → 2030 est.)',A.ev24!=null?`${A.ev24} → ${A.ev30} (${A.ev30-A.ev24>=0?'+':'−'}${Math.abs(A.ev30-A.ev24)})`:'–',B.ev24!=null?`${B.ev24} → ${B.ev30} (${B.ev30-B.ev24>=0?'+':'−'}${Math.abs(B.ev30-B.ev24)})`:'–',v=>v,0,null]
@@ -958,14 +958,14 @@
 
   /* ---- Find Your State, County, City, or Neighborhood Matcher ---- */
   const ST_FILTERS=[
-    {k:'rpp',l:'Max cost of living (RPP)',min:85,max:116,step:1,def:116,cmp:'le',f:v=>v>=116?'Any':v.toFixed(0)},
+    {k:'rpp',l:'Max cost of living (U.S. = 100)',min:85,max:116,step:1,def:116,cmp:'le',f:v=>v>=116?'Any':v.toFixed(0)},
     {k:'pcirpp',l:'Min cost-adjusted income',min:55000,max:90000,step:1000,def:55000,cmp:'ge',f:v=>v<=55000?'Any':fmtD(v)},
     {k:'rent',l:'Max median rent',min:900,max:2300,step:50,def:2300,cmp:'le',f:v=>v>=2300?'Any':fmtD(v)},
     {k:'ba',l:'Min bachelor’s degree %',min:20,max:55,step:1,def:20,cmp:'ge',f:v=>v<=20?'Any':v+'%',scale:100},
     {k:'le',l:'Min life expectancy (yrs)',min:70,max:80,step:.5,def:70,cmp:'ge',f:v=>v<=70?'Any':v.toFixed(1)+' yrs'},
-    {k:'vio',l:'Max violent crime / 100k',min:150,max:1000,step:25,def:1000,cmp:'le',f:v=>v>=1000?'Any':'≤'+v},
+    {k:'vio',l:'Max violent crimes per 100,000',min:150,max:1000,step:25,def:1000,cmp:'le',f:v=>v>=1000?'Any':'≤'+v},
     {k:'wfh',l:'Min remote work %',min:5,max:25,step:1,def:5,cmp:'ge',f:v=>v<=5?'Any':v+'%',scale:100},
-    {k:'rate',l:'Min net migration / 1k',min:-12,max:12,step:1,def:-12,cmp:'ge',f:v=>v<=-12?'Any':(v>=0?'+':'')+v}
+    {k:'rate',l:'Min net moves in per 1,000',min:-12,max:12,step:1,def:-12,cmp:'ge',f:v=>v<=-12?'Any':(v>=0?'+':'')+v}
   ];
   const CTY_FILTERS=[
     {k:'val',l:'Max median home value',min:150000,max:1200000,step:25000,def:1200000,cmp:'le',f:v=>v>=1200000?'Any':'$'+(v/1000)+'k'},
@@ -1054,10 +1054,10 @@
 
     if(lv==='st'){
       const set=new Set(matched.map(x=>x.i));
-      mapSvg('matMap',i=>set.has(i)?css('--s1'):css('--grid'),i=>{const x=CMP_DATA.states[i];return`<b>${x.name}</b> ${set.has(i)?'✓':'·'} <span class="m">PVI ${fmtPvi(x.pvi)}</span><br>Cost idx: ${x.rpp.toFixed(1)} · Adj. inc: ${fmtD(x.pcirpp)}<br>Rent: ${fmtD(x.rent)} · BA+: ${p1x(x.ba)} · LE: ${x.le.toFixed(1)} yrs<br><span class="m">Click to open in People &amp; moves</span>`},
+      mapSvg('matMap',i=>set.has(i)?css('--s1'):css('--grid'),i=>{const x=CMP_DATA.states[i];return`<b>${x.name}</b> ${set.has(i)?'✓':'·'} <span class="m">PVI ${fmtPvi(x.pvi)}</span><br>Cost of living: ${x.rpp.toFixed(1)} (U.S. = 100) · Cost-adjusted income: ${fmtD(x.pcirpp)}<br>Rent: ${fmtD(x.rent)} · Bachelor’s degree: ${p1x(x.ba)} · Life expectancy: ${x.le.toFixed(1)}<br><span class="m">Click to open in People &amp; moves</span>`},
         i=>{st.s=i;save();showTab('people')});
       const sorted=matched.slice().sort((a,b)=>b.pcirpp-a.pcirpp);
-      $('matTbl').innerHTML=`<thead><tr><th>State</th><th class="n">PVI</th><th class="n">RPP</th><th class="n">Adj. inc</th><th class="n">Rent</th></tr></thead><tbody>`+
+      $('matTbl').innerHTML=`<thead><tr><th>State</th><th class="n">Political lean</th><th class="n">Cost of living</th><th class="n">Income, cost-adjusted</th><th class="n">Rent</th></tr></thead><tbody>`+
         (sorted.length?sorted.map(x=>`<tr data-s="${x.i}"><td>${x.name}</td><td class="n" style="color:${x.pvi>0.5?'var(--red)':x.pvi<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(x.pvi)}</td><td class="n">${x.rpp.toFixed(1)}</td><td class="n">${fmtD(x.pcirpp)}</td><td class="n">${fmtD(x.rent)}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No states match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(tr){st.s=+tr.dataset.s;save();showTab('people')}};
     } else if(lv==='cty'){
@@ -1066,12 +1066,12 @@
       const byId=Object.fromEntries(CMP_DATA.counties.map(c=>[c.id,c]));
       svg.append('g').selectAll('path').data(H.paths).join('path').attr('d',p=>p.d)
         .attr('fill',p=>set.has(p.id)?css('--s1'):css('--grid')).attr('stroke',css('--surface')).attr('stroke-width',.2).style('cursor','pointer')
-        .on('mousemove',(e,p)=>{const c=byId[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b> ${set.has(p.id)?'✓':''}${c&&c.pvi!=null?` · <b>PVI ${fmtPvi(c.pvi)}</b>`:''}<br>`+(c?`Pop: ${fmt(c.pop)} · Med. inc: ${fmtD(c.medInc)}<br>Home: $${fmt(Math.round(c.val/1000))}k · Rent: ${fmtD(c.rent)}<br>BA+: ${p1x(c.ba)} · WFH: ${p1x(c.wfh)} · Commute: ${c.cmin.toFixed(1)} min<br><span class="m">Click to inspect county</span>`:'No figure'))})
+        .on('mousemove',(e,p)=>{const c=byId[p.id];showTip(e,`<b>${p.name}, ${sAb(p.id)}</b> ${set.has(p.id)?'✓':''}${c&&c.pvi!=null?` · <b>PVI ${fmtPvi(c.pvi)}</b>`:''}<br>`+(c?`Pop: ${fmt(c.pop)} · Median income: ${fmtD(c.medInc)}<br>Home: $${fmt(Math.round(c.val/1000))}k · Rent: ${fmtD(c.rent)}<br>Bachelor’s degree: ${p1x(c.ba)} · Work from home: ${p1x(c.wfh)} · Commute: ${c.cmin.toFixed(1)} min<br><span class="m">Click to inspect county</span>`:'No figure'))})
         .on('mouseleave',hideTip)
         .on('click',(e,p)=>{if(!byId[p.id])return;showTab('soc');setTimeout(()=>soGo('st','c:'+p.id),250)});
       svg.append('g').selectAll('path').data(paths).join('path').attr('d',p=>p.d).attr('fill','none').attr('stroke',css('--ink')).attr('stroke-width',.6).attr('stroke-opacity',.55).style('pointer-events','none');
       const sorted=matched.slice().sort((a,b)=>b.pop-a.pop).slice(0,100);
-      $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100)':''}</th><th class="n">PVI</th><th class="n">Home</th><th class="n">Rent</th><th class="n">Inc</th></tr></thead><tbody>`+
+      $('matTbl').innerHTML=`<thead><tr><th>County${matched.length>100?' (top 100)':''}</th><th class="n">Political lean</th><th class="n">Home value</th><th class="n">Rent</th><th class="n">Income</th></tr></thead><tbody>`+
         (sorted.length?sorted.map(c=>`<tr data-c="${c.id}" style="cursor:pointer"><td>${c.name}</td><td class="n" style="color:${c.pvi>0.5?'var(--red)':c.pvi<-0.5?'var(--blue)':'var(--mute)'};font-weight:600">${fmtPvi(c.pvi)}</td><td class="n">$${fmt(Math.round(c.val/1000))}k</td><td class="n">${fmtD(c.rent)}</td><td class="n">$${Math.round(c.medInc/1000)}k</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:20px">No counties match — try loosening a slider.</td></tr>')+'</tbody>';
       $('matTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){showTab('soc');setTimeout(()=>soGo('st','c:'+tr.dataset.c),250)}};
     } else if(lv==='mt'){
@@ -1348,6 +1348,7 @@
     // Global Big Mac Index bars
     const bm=PR.bm_world, usBm=bm.find(x=>x[0]==='United States'), usP=usBm?usBm[1]:6;
     $('prBmH').textContent=`Global Big Mac Index (${PR.bm_date.slice(0,7)}): price of a Big Mac in U.S. dollars`;
+    $('prBmK').innerHTML=[['--s1','Costs more than in the U.S.'],['--s2','United States'],['--s3','Costs less']].map(([c,l])=>`<span><span class="sw" style="background:${css(c)}"></span>${l}</span>`).join('')+'<span>One month’s price, so the U.S. figure can differ from the yearly average above.</span>';
     const bw=Math.max(320,$('prBm').clientWidth||900), lw=Math.min(155,bw*.32), rh=21, bh=bm.length*rh+10;
     const bx=d3.scaleLinear().domain([0,d3.max(bm,d=>d[1])*1.1]).range([lw,bw-60]);
     const bsvg=d3.select('#prBm').attr('viewBox',`0 0 ${bw} ${bh}`);bsvg.selectAll('*').remove();
@@ -1374,6 +1375,8 @@
     for(const b of $('wlGrp').children)b.setAttribute('aria-pressed',b.dataset.v===wlSt.grp);
     for(const b of $('wlMode').children)b.setAttribute('aria-pressed',b.dataset.v===wlSt.mode);
 
+    const PL=s=>({'99th–99.9th %':'Next 0.9%','90th–99th %':'Next 9%','50th–90th %':'Middle 40%','80th–99th %':'Next 19%','60th–80th %':'Upper-middle fifth','40th–60th %':'Middle fifth','20th–40th %':'Lower-middle fifth','Bottom 20%':'Bottom fifth'})[s]||s;
+    for(const g of [WL.nw,WL.inc])g.k=g.k.map(PL);
     const G=WL[wlSt.grp], qs=WL.q, nq=qs.length, K=G.k;
     const cols=['--s8','--s2','--s4','--s1','--s3','--s7'];
     const qYear=q=>+q.slice(0,4)+((+q.slice(6)-1)/4);
@@ -1388,7 +1391,7 @@
     $('wlTiles').innerHTML=[
       [`$${totL.toFixed(1)}T`,`Total U.S. net worth (${qs[nq-1]})`,`up from $${tot0.toFixed(1)}T in 1989 (real)`],
       [`${top1Sh.toFixed(1)}%`,`Top 1% share ($${top1R.toFixed(1)}T)`,`Top 0.1% alone: ${WL.nw.sh[0][nq-1].toFixed(1)}% ($${WL.nw.real[0][nq-1].toFixed(1)}T)`],
-      [`${midSh.toFixed(1)}%`,`Middle 40% (50–90th, $${midR.toFixed(1)}T)`,`was ${WL.nw.sh[3][0].toFixed(1)}% ($${WL.nw.real[3][0].toFixed(1)}T) in 1989`],
+      [`${midSh.toFixed(1)}%`,`Middle 40% ($${midR.toFixed(1)}T): between the bottom half and the top 10%`,`was ${WL.nw.sh[3][0].toFixed(1)}% ($${WL.nw.real[3][0].toFixed(1)}T) in 1989`],
       [`${botSh.toFixed(1)}%`,`Bottom 50% ($${botR.toFixed(1)}T)`,`was ${WL.nw.sh[4][0].toFixed(1)}% ($${WL.nw.real[4][0].toFixed(1)}T) in 1989`]
     ].map(([v,l,m])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${m}</span></div>`).join('');
 
@@ -1442,7 +1445,7 @@
         showTip(e,`<b>${qs[j]}</b> <span class="m">Total: $${totJ.toFixed(1)}T (2026 $)</span><br>`+
           K.map((nm,i)=>`<span class="sw" style="background:${css(cols[i%cols.length])}"></span>${nm}: <b>${G.sh[i][j].toFixed(1)}%</b> ($${G.real[i][j].toFixed(1)}T)`).join('<br>'))})
       .on('mouseleave',()=>{cross.attr('opacity',0);hideTip()});
-    $('wlNote').textContent=isSh?`Each band shows that group’s percentage share of all U.S. household net worth (${qs[0]}–${qs[nq-1]}).`:isLine?`Percentage share of U.S. household net worth for each group (${qs[0]}–${qs[nq-1]}).`:`Inflation-adjusted net worth in 2026 dollars ($ trillions), showing how much the total pie expanded since 1989.`;
+    $('wlNote').textContent=(wlSt.grp==='nw'?'Households lined up by wealth. Next 0.9%: the rest of the top 1%. Next 9%: the rest of the top 10%. Middle 40%: from there down to the halfway point. ':wlSt.grp==='inc'?'Households lined up by income. Next 19%: the rest of the top 20%. ':'')+(isSh?`Each band shows that group’s percentage share of all U.S. household net worth (${qs[0]}–${qs[nq-1]}).`:isLine?`Percentage share of U.S. household net worth for each group (${qs[0]}–${qs[nq-1]}).`:`Inflation-adjusted net worth in 2026 dollars ($ trillions), showing how much the total pie expanded since 1989.`);
 
     // Asset mix stacked horizontal bars (latest quarter)
     const ML=['Stocks & funds','Private business','Real estate','Pensions & other'];
@@ -1454,14 +1457,14 @@
     // Top marginal tax rate chart (1913-2026)
     const TD=WL.tax_top, tw=Math.max(280,$('wlTax').clientWidth||480), th=220, tm={l:42,r:14,t:12,b:26};
     const tx=d3.scaleLinear().domain([TD[0][0],TD[TD.length-1][0]]).range([tm.l,tw-tm.r]);
-    const ty=d3.scaleLinear().domain([0,100]).range([th-tm.b,tm.t]);
+    const ty=d3.scaleLinear().domain([0,110]).range([th-tm.b,tm.t]);
     const tsvg=d3.select('#wlTax').attr('viewBox',`0 0 ${tw} ${th}`);tsvg.selectAll('*').remove();
     tsvg.append('g').attr('class','gl').attr('transform',`translate(${tm.l},0)`).call(d3.axisLeft(ty).ticks(5).tickSize(-(tw-tm.l-tm.r)).tickFormat(''));
     tsvg.append('g').attr('class','axis').attr('transform',`translate(${tm.l},0)`).call(d3.axisLeft(ty).ticks(5).tickFormat(d=>d+'%').tickSize(0)).call(g=>g.select('path').remove());
     tsvg.append('g').attr('class','axis').attr('transform',`translate(0,${th-tm.b})`).call(d3.axisBottom(tx).ticks(6).tickFormat(d3.format('d')));
     tsvg.append('path').datum(TD).attr('fill',css('--s2')).attr('fill-opacity',.14).attr('d',d3.area().curve(d3.curveStepAfter).x(d=>tx(d[0])).y0(th-tm.b).y1(d=>ty(d[1])));
     tsvg.append('path').datum(TD).attr('fill','none').attr('stroke',css('--s2')).attr('stroke-width',2.2).attr('d',d3.line().curve(d3.curveStepAfter).x(d=>tx(d[0])).y(d=>ty(d[1])));
-    tsvg.append('text').attr('x',tx(1945)).attr('y',ty(94)-4).attr('text-anchor','middle').attr('font-size',10.5).attr('fill',css('--mute')).text('WWII peak: 94%');
+    tsvg.append('text').attr('x',tx(1945)).attr('y',ty(94)-6).attr('text-anchor','middle').attr('font-size',10.5).attr('fill',css('--mute')).attr('stroke',css('--surface')).attr('stroke-width',4).attr('paint-order','stroke').text('WWII peak: 94%');
     tsvg.append('text').attr('x',tx(2025)).attr('y',ty(37)-6).attr('text-anchor','end').attr('font-size',11).attr('font-weight',650).attr('fill',css('--s2')).text('37%');
     const tcross=tsvg.append('line').attr('y1',tm.t).attr('y2',th-tm.b).attr('stroke',css('--ink')).attr('opacity',0);
     tsvg.append('rect').attr('x',tm.l).attr('y',tm.t).attr('width',tw-tm.l-tm.r).attr('height',th-tm.t-tm.b).attr('fill','transparent')
@@ -1553,12 +1556,12 @@
     const sv=POL.s[s], sh=sv[1]-sv[2], evD=sv[5]-sv[4];
     const rkP=d3.range(51).sort((a,b)=>POL.s[b][0]-POL.s[a][0]);
     $('polH').textContent=lv==='st'?`Partisan Voting Index (PVI): ${name} (${fmtPvi(sv[0])})`:`County Partisan Voting Index (3,104 counties)`;
-    $('polSub').textContent=`${name}: Cook-style PVI ${fmtPvi(sv[0])} (2024: ${fmtMar(sv[1])}; 2020: ${fmtMar(sv[2])}; shift ${sh>=0?'R+':'D+'}${Math.abs(sh).toFixed(1)} pts). National 2-party R share: ${POL.nat.r20}% (2020) → ${POL.nat.r24}% (2024).`;
+    $('polSub').textContent=`${name} ${Math.abs(sv[0])<.5?'votes about like the country as a whole':`votes about ${Math.max(1,Math.round(Math.abs(sv[0])))} point${Math.round(Math.abs(sv[0]))>1?'s':''} more ${sv[0]>0?'Republican':'Democratic'} than the country as a whole`} (${fmtPvi(sv[0])}). That is its lean, not its result: its margin was ${fmtMar(sv[1])} in 2024 and ${fmtMar(sv[2])} in 2020. R is Republican, D is Democratic.`;
     $('polTiles').innerHTML=[
-      [fmtPvi(sv[0]),`${name} Cook-style PVI`,`exact: ${sv[0]>=0?'R+':'D+'}${Math.abs(sv[0]).toFixed(1)}`],
+      [fmtPvi(sv[0]),`${name}’s lean compared with the U.S.`,`exact: ${sv[0]>=0?'R+':'D+'}${Math.abs(sv[0]).toFixed(1)}`],
       [fmtMar(sv[1]),'2024 Presidential margin',`${fmt(sv[3])} total votes`],
       [`${sh>=0?'R+':'D+'}${Math.abs(sh).toFixed(1)} pts`,'2020 → 2024 shift',`2020 margin: ${fmtMar(sv[2])}`],
-      [`${sv[4]} → ${sv[5]} EVs`,'2030 projected Electoral Votes',evD===0?'no projected change':`${evD>0?'+':'−'}${Math.abs(evD)} seat${Math.abs(evD)===1?'':'s'} from migration`]
+      [`${sv[4]} → ${sv[5]}`,'Electoral votes, now and projected for 2030',evD===0?'no projected change':`${evD>0?'+':'−'}${Math.abs(evD)} seat${Math.abs(evD)===1?'':'s'} from migration`]
     ].map(([v,l,mt])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${mt}</span></div>`).join('');
 
     const valOf=arr=>m==='pvi'?arr[0]:m==='m24'?arr[1]:arr[1]-arr[2];
@@ -1629,8 +1632,8 @@
     $('polSortTiles').innerHTML=[
       [`${redPop>=0?'+':'−'}${fmt(Math.round(Math.abs(redPop)))} / yr`,'Net moves into 2024 Red states','2019–24 annual average (Census)'],
       [`${bluePop>=0?'+':'−'}${fmt(Math.round(Math.abs(bluePop)))} / yr`,'Net moves into 2024 Blue states','2019–24 annual average (Census)'],
-      [fmtB(redAgi),'Net IRS AGI into 2024 Red states',`Blue states: ${fmtB(blueAgi)} (2023–24)`],
-      [`${redEvShift>=0?'+':'−'}${Math.abs(redEvShift)} EVs`,'2030 Electoral College shift to Red states','based on 2020–25 Census population trend']
+      [fmtB(redAgi),'Net income moving into 2024 Red states',`Blue states: ${fmtB(blueAgi)} (2023–24)`],
+      [`${redEvShift>=0?'+':'−'}${Math.abs(redEvShift)}`,'Electoral votes Red states would gain in 2030','based on 2020–25 Census population trend']
     ].map(([v,l,mt])=>`<div class="tile"><b>${v}</b><span>${l}</span><span class="m">${mt}</span></div>`).join('');
 
     const W=Math.max(320,$('polSortChart').clientWidth||900);
@@ -1710,7 +1713,7 @@
       return dx&&dy?num/Math.sqrt(dx*dy):0;
     };
     const rUnw=corr(pts,()=>1), rPop=corr(pts,d=>d.pop);
-    $('polCorr').textContent=`r = ${rUnw.toFixed(2)} (pop-weighted r = ${rPop.toFixed(2)})`;
+    const ra=Math.abs(rUnw);$('polCorr').textContent=ra<.1?`Almost no link (correlation ${rUnw.toFixed(2)})`:`Higher = ${isShift?'moved ':''}more ${rUnw>0?'Republican':'Democratic'} · ${ra<.3?'weak':ra<.5?'moderate':'strong'} link (correlation ${rUnw.toFixed(2).replace('-','−')})`;$('polCorr').title=`0 is no link, 1 or −1 a perfect one. Counting big counties for more: ${rPop.toFixed(2)}`;
 
     const W=Math.max(320,$('polSc').clientWidth||900), Hh=390, mg={t:16,r:20,b:40,l:56};
     const xExt=d3.extent(pts,d=>d.x);

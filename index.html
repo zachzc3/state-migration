@@ -96,6 +96,7 @@ input[type=range]{accent-color:var(--ink)}
 .empty{padding:30px;text-align:center;color:var(--mute);border:1px dashed var(--axis);border-radius:10px}
 a{color:var(--s1)}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:13px}
+[style*="max-height"] thead th{position:sticky;top:0;background:var(--surface);z-index:1}
 </style>
 <meta name="description" content="An atlas of the states: where residents were born since 1850, how people and income move, and how states, counties and metros compare on cost, health, housing and more.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232340c4'/><text x='16' y='22.5' font-family='Arial,sans-serif' font-size='18' font-weight='800' text-anchor='middle' fill='%23fff'>Sm</text></svg>">
@@ -227,7 +228,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl">
     <div><label for="irsSt">State</label><select id="irsSt"></select></div>
     <div><label for="irsY">Tax years</label><select id="irsY"></select></div>
-    <div><label>Map</label><div class="seg" id="irsMode"><button data-v="nat">All states (net AGI)</button><button data-v="pair">State’s top corridors</button><button data-v="gap">Incomer vs. leaver income</button></div></div>
+    <div><label>Map</label><div class="seg" id="irsMode"><button data-v="nat">All states</button><button data-v="pair">One state and the others</button><button data-v="gap">Who earns more: arriving or leaving</button></div></div>
   </div>
   <div class="tiles" id="irsTiles" style="margin-bottom:14px"></div>
   <div class="two"><div><svg id="irsMap"></svg><div class="ramp" id="irsRamp"></div></div><div style="max-height:460px;overflow:auto"><table id="irsTbl"></table></div></div>
@@ -328,6 +329,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <svg id="prChart"></svg>
   <p class="note" id="prItemNote"></p>
   <h3 id="prBmH" style="font-size:15px;margin:22px 0 6px">Global Big Mac Index (U.S. dollars)</h3>
+  <div class="legend" id="prBmK"></div>
   <svg id="prBm"></svg>
   <p class="note">Everyday prices: Federal Reserve Economic Data (FRED / Bureau of Labor Statistics average price series, Census median home sales, Freddie Mac 30-year mortgage rate; public domain). Work time divides nominal price by average hourly earnings of production &amp; nonsupervisory workers (FRED AHETPI). Big Mac Index: The Economist (2000–2026).</p>
 </section>
@@ -627,7 +629,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl"><div><label for="hlCause">Map a cause of death</label><select id="hlCause"></select></div></div>
   <div class="two"><div><h3 id="hlBarH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="hlBars"></svg></div>
     <div><h3 id="hlCMapH" style="font-size:15px;margin:4px 0 6px"></h3><svg id="hlCMap"></svg><div class="ramp" id="hlCRamp"></div></div></div>
-  <p class="note">CDC NCHS Leading Causes of Death by State (age-adjusted death rate per 100,000 standard population, 2017; black ticks show the U.S. rate). Age adjustment removes differences in state age profiles so Florida’s retirees and Utah’s young families can be compared fairly.</p>
+  <p class="note">CDC NCHS Leading Causes of Death by State (age-adjusted death rate per 100,000 standard population, 2017; thin lines show the U.S. rate). Age adjustment removes differences in state age profiles so Florida’s retirees and Utah’s young families can be compared fairly.</p>
 </section>
 </div>
 <div class="pane" id="tabPol" hidden>
@@ -639,7 +641,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub" id="polSub">Loading 2020 &amp; 2024 election data…</p>
   <div class="ctl">
     <div><label>Level</label><div class="seg" id="polLv"><button data-v="st">States (51)</button><button data-v="cty">Counties (3,104)</button></div></div>
-    <div><label>Measure</label><div class="seg" id="polM"><button data-v="pvi">Cook-style PVI</button><button data-v="m24">2024 margin</button><button data-v="sh">2020 → 2024 shift</button></div></div>
+    <div><label>Measure</label><div class="seg" id="polM"><button data-v="pvi">Lean vs. the U.S. (PVI)</button><button data-v="m24">2024 margin</button><button data-v="sh">2020 → 2024 shift</button></div></div>
     <div><label for="polSt">State</label><select id="polSt"></select></div>
     <div id="polCSortW" hidden><label for="polCSort">County table</label><select id="polCSort"><option value="swing">Closest to EVEN (purple)</option><option value="st">Only selected state</option><option value="dem">Most Democratic</option><option value="rep">Most Republican</option></select></div>
   </div>
@@ -663,12 +665,12 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p class="sub" id="polScSub">Plot county Partisan Voting Index (PVI) or 2020 → 2024 shift against any demographic, economic, housing, or commuting trait in this atlas.</p>
   <div class="ctl">
     <div><label for="polX">Horizontal axis (trait)</label><select id="polX"></select></div>
-    <div><label>Vertical axis</label><div class="seg" id="polY"><button data-v="pvi">County PVI</button><button data-v="sh">2020 → 2024 shift</button></div></div>
+    <div><label>Vertical axis</label><div class="seg" id="polY"><button data-v="pvi">Lean vs. the U.S. (PVI)</button><button data-v="sh">2020 → 2024 shift</button></div></div>
     <div><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;margin:0"><input type="checkbox" id="polHlSt"><span id="polHlStL">Highlight state</span></label></div>
     <div style="margin-left:auto"><span class="mbadge" id="polCorr">Correlation…</span></div>
   </div>
   <svg id="polSc"></svg>
-  <p class="note" id="polScNote">Each circle is a U.S. county sized by population and colored by its Cook-style PVI (blue = D+, red = R+). Click any county to inspect its full profile.</p>
+  <p class="note" id="polScNote">Each circle is a county, sized by population: blue leans Democratic, red leans Republican, compared with the country. Correlation runs from 0 (no link) to 1 or −1 (a perfect one); a link doesn’t show that one causes the other. Click any county to inspect its full profile.</p>
 </section>
 </div>
 <div class="pane" id="tabCmp" hidden>
@@ -733,7 +735,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
 <section class="card" data-l="jobs" id="laCard" style="margin-top:16px">
   <h2 id="laH">Who works here</h2>
   <p class="sub" id="laSub"></p>
-  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Jobs by industry</h3><svg id="laInd"></svg><p class="note">Bars: share of the metro area’s jobs. Lines: all 100 metro areas together.</p></div>
+  <div class="two"><div><h3 style="font-size:15px;margin:4px 0 6px">Jobs by industry</h3><svg id="laInd"></svg><p class="note">Bars: share of the metro area’s jobs. Thin lines, and the gray figures: all 100 metro areas together.</p></div>
     <div><h3 style="font-size:15px;margin:4px 0 6px">Biggest job sites</h3><div style="overflow:auto"><table id="laSites"></table></div><p class="note">A job site is a census block group, named for the neighborhood or town nearest its center. Click one to find it on the map.</p></div></div>
   <h3 style="font-size:15px;margin:18px 0 6px">Pay</h3>
   <svg id="laPay" style="width:100%"></svg>
@@ -783,7 +785,7 @@ const urlSt=new URLSearchParams(location.search).get('state');
 const initS=urlSt&&ABBR.includes(urlSt.toUpperCase())?ABBR.indexOf(urlSt.toUpperCase()):+(localStorage.wacS??4);
 let F,B,G,paths,st={s:initS,mode:localStorage.wacM||'in',dir:localStorage.wacD||'in',grp:localStorage.wacG||'reg',nv:localStorage.wacNV||'map',a:null,b:null};
 function syncUrl(tab){const u=new URL(location.href);if(ABBR[st.s])u.searchParams.set('state',ABBR[st.s]);if(tab!=null)u.hash=TABS[tab]||'';history.replaceState(null,'',u.pathname+u.search+u.hash)}
-const save=()=>{localStorage.wacS=st.s;localStorage.wacM=st.mode;localStorage.wacD=st.dir;localStorage.wacG=st.grp;if(typeof vi!=='undefined'){vi.s=st.s;localStorage.wacVS=st.s}syncUrl();if(window.onStateChange)window.onStateChange(st.s)};
+const save=()=>{localStorage.wacS=st.s;localStorage.wacM=st.mode;localStorage.wacD=st.dir;localStorage.wacG=st.grp;if(typeof vi!=='undefined'){vi.s=st.s;localStorage.wacVS=st.s}if(typeof soFit==='function')soFit();syncUrl();if(window.onStateChange)window.onStateChange(st.s)};
 const tip=$('tip');
 function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=x+'px';tip.style.top=y+'px'}
 const hideTip=()=>tip.style.opacity=0;
@@ -983,14 +985,14 @@ function arrows(id,list,o={}){const svg=d3.select('#'+id),C=usCen(id),px=960/(sv
     L.map(d=>[d,C[d.a][0]*nx+C[d.a][1]*ny]).sort((p,q)=>p[1]-q[1]).forEach(([d],j)=>{const s=(j-(L.length-1)/2)*Math.min(13,56/L.length);off[d.k]=[nx*s,ny*s]})}
   for(const d of A){const[x1,y1]=C[d.a],[ox,oy]=off[d.k]||[0,0],x2=C[d.b][0]+ox,y2=C[d.b][1]+oy,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,mx=(x1+x2)/2-dy*.18,my=(y1+y2)/2+dx*.18,q=Math.hypot(x2-mx,y2-my)||1,tx=(x2-mx)/q,ty=(y2-my)/q,h=o.flat?0:Math.min(9+d.w*1.3,L*.5),hw=h*.52,ex=x2-tx*h,ey=y2-ty*h;
     d.p=`M${x1},${y1}Q${mx},${my} ${ex+tx*h*.2},${ey+ty*h*.2}`;d.h=o.flat?null:`M${x2},${y2}L${ex-ty*hw},${ey+tx*hw}L${ex+ty*hw},${ey-tx*hw}Z`;d.at=s=>[(1-s)**2*x1+2*s*(1-s)*mx+s*s*x2,(1-s)**2*y1+2*s*(1-s)*my+s*s*y2]}
-  const G=g.selectAll('g').data(A.slice().sort((p,q)=>q.w-p.w)).join('g').attr('class','arw').attr('pointer-events',d=>d.tip?'auto':'none');
+  const G=g.selectAll('g').data(A.slice().sort((p,q)=>q.w-p.w)).join('g').attr('class','arw').attr('pointer-events',d=>d.tip?'auto':'none').attr('opacity',o.quiet?0:1);svg.attr('data-quiet',o.quiet?1:null);
   G.append('path').attr('d',d=>d.p).attr('fill','none').attr('stroke','transparent').attr('stroke-width',d=>Math.max(d.w,10*px));
   G.append('path').attr('d',d=>d.p).attr('fill','none').attr('stroke',sf).attr('stroke-width',d=>d.w+3);
   G.append('path').attr('d',d=>d.p).attr('fill','none').attr('stroke',d=>d.col).attr('stroke-width',d=>d.w).attr('stroke-linecap',o.flat?'round':'butt');
   if(!o.flat)G.append('path').attr('d',d=>d.h).attr('fill',d=>d.col).attr('stroke',sf).attr('stroke-width',1).attr('paint-order','stroke');
   G.on('mousemove',(e,d)=>{showTip(e,d.tip);litArrows(id,x=>x.k===d.k)}).on('mouseleave',()=>{hideTip();litArrows(id)});
   const ends=[...new Set(A.flatMap(d=>[d.a,d.b]))];
-  g.append('g').attr('pointer-events','none').selectAll('circle').data([...new Set(A.map(d=>d.a))]).join('circle').attr('cx',i=>C[i][0]).attr('cy',i=>C[i][1]).attr('r',o.num?3.5:2.5).attr('fill',css('--ink'));
+  g.append('g').attr('pointer-events','none').selectAll('circle').data(o.quiet?[]:[...new Set(A.map(d=>d.a))]).join('circle').attr('cx',i=>C[i][0]).attr('cy',i=>C[i][1]).attr('r',o.num?3.5:2.5).attr('fill',css('--ink'));
   if(!o.num)return;
   const away=i=>{let x=0,y=0;for(const d of A){const o=d.a===i?d.b:d.b===i?d.a:null;if(o==null)continue;const u=C[o][0]-C[i][0],v=C[o][1]-C[i][1],n=Math.hypot(u,v)||1;x-=u/n;y-=v/n}const n=Math.hypot(x,y);return n<.2?[0,-1]:[x/n,y/n]};   // a state's label goes on the side its arrows don't
   if(px<2.2)g.append('g').attr('pointer-events','none').selectAll('text').data(ends.map(i=>[i,away(i)])).join('text').attr('x',([i,v])=>C[i][0]+v[0]*9*px).attr('y',([i,v])=>C[i][1]+v[1]*12*px).attr('dy','.35em').attr('text-anchor',([,v])=>v[0]>.35?'start':v[0]<-.35?'end':'middle').attr('font-size',11*px).attr('font-weight',650).attr('fill',css('--ink')).attr('stroke',sf).attr('stroke-width',3).attr('paint-order','stroke').text(([i])=>ABBR[i]);
@@ -1001,7 +1003,7 @@ function arrows(id,list,o={}){const svg=d3.select('#'+id),C=usCen(id),px=960/(sv
   N.append('text').attr('text-anchor','middle').attr('dy','.35em').attr('font-size',10.5*px).attr('font-weight',700).attr('fill',css('--ink')).text(d=>d.k+1);
   $(o.tbl).onmouseover=e=>{const q=e.target.closest('tr[data-k]');litArrows(id,q?d=>d.k===+q.dataset.k:null)};$(o.tbl).onmouseleave=()=>litArrows(id)}
 /* fades every arrow except those that match, and marks their table rows; when none match, all stay as they are */
-function litArrows(id,f){const S=d3.select('#'+id).selectAll('.arw');if(S.empty())return;const on=f&&S.data().some(f);S.attr('opacity',d=>!on||f(d)?1:.12);
+function litArrows(id,f){const S=d3.select('#'+id).selectAll('.arw');if(S.empty())return;const on=f&&S.data().some(f),q=$(id).dataset.quiet;S.attr('opacity',d=>on?(f(d)?1:q?0:.12):q?0:1);
   const tb=ARTBL[id];if(tb){const ks=on?new Set(S.data().filter(f).map(d=>d.k)):new Set();for(const q of $(tb).querySelectorAll('tr[data-k]'))q.style.background=ks.has(+q.dataset.k)?'var(--mid)':''}}
 const ARTBL={osMap:'osTbl',mnMap:'mnTbl'},arN=id=>$(id).clientWidth<450?6:10;
 const arKey=(id,cells)=>{$(id).innerHTML=cells.map(([col,flat,l])=>`<span>${col?`<svg viewBox="0 0 30 12" aria-hidden="true" style="display:inline-block;width:30px;height:12px;vertical-align:-1px;margin-right:6px"><path d="M1,6H${flat?29:20}" stroke="${col}" stroke-width="4"/>${flat?'':`<path d="M18,0L30,6L18,12Z" fill="${col}"/>`}</svg>`:''}${l}</span>`).join('')};
@@ -1009,20 +1011,23 @@ let deMode=localStorage.wacDeM||'one';
 function drawDest(){if(!B||!$('deTbl'))return;for(const b of $('deMode').children)b.setAttribute('aria-pressed',b.dataset.v===deMode);const S=rkStats(rk.y),nm=F.states,me=st.s,y=rk.y;
   const top=i=>{const d=S[i]&&S[i].dest;if(!d)return[];return d3.range(51).filter(j=>d[j]>0).sort((a,b)=>d[b]-d[a]).map(j=>[j,d[j]/S[i].left])};
   if(deMode==='one'){const T=top(me),mx=T.length?T[0][1]:1,col=d3.scaleSequential(d3.interpolateOranges).domain([0,mx]),sh=Object.fromEntries(T);
-    mapSvg('deMap',i=>i===me?css('--s1'):sh[i]?col(sh[i]):css('--grid'),i=>i===me?`<b>${nm[i]}</b><br>${S[i]?fmt(Math.round(S[i].left)):'–'} natives live in other states`:`<b>${nm[i]}</b><br>${sh[i]?p1(sh[i]):'–'} of ${nm[me]}’s natives living elsewhere`,i=>{st.s=i;save();all()});
-    arrows('deMap',T.slice(0,8).map(([j,q])=>[me,j,1.5+18*q,'#d45d00']));
-    $('deRamp').innerHTML=`<span>0%</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(q*mx)).join(',')})"></i><span>${p1(mx)}</span><span class="m">· of ${nm[me]}’s natives living elsewhere</span>`;
+    const K=T.slice(0,8);mapSvg('deMap',i=>i===me?css('--s1'):sh[i]?col(sh[i]):css('--grid'),i=>i===me?`<b>${nm[i]}</b><br>${S[i]?fmt(Math.round(S[i].left)):'–'} natives live in other states`:`<b>${nm[i]}</b><br>${sh[i]?p1(sh[i]):'–'} of ${nm[me]}’s natives living elsewhere`,i=>{st.s=i;save();all()});
+    arrows('deMap',K.map(([j,q])=>[me,j,1.5+18*q,css('--ink'),`<b>${nm[me]} → ${nm[j]}</b><br>${fmt(Math.round(S[me].dest[j]))} people born in ${nm[me]} live in ${nm[j]}: ${p1(q)} of its natives living elsewhere`]));
+    $('deRamp').innerHTML=`<span>0%</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(q*mx)).join(',')})"></i><span>${p1(mx)}</span><span class="m">of ${nm[me]}’s natives living elsewhere. Arrows: the ${K.length} states where the most live; thicker means more.</span>`;
     $('deH').textContent=`Where people born in ${nm[me]} end up`;
     $('deTbl').innerHTML=`<thead><tr><th class="n">#</th><th>Lives in</th><th class="n">People</th><th class="n">Share</th></tr></thead><tbody>${T.slice(0,25).map(([j,q],k)=>`<tr data-s="${j}" style="cursor:pointer"><td class="n">${k+1}</td><td>${nm[j]}</td><td class="n">${fmt(Math.round(S[me].dest[j]))}</td><td class="n">${p1(q)}</td></tr>`).join('')}</tbody>`;
-    $('deSub').textContent=S[me]?`${y}: ${fmt(Math.round(S[me].left))} people born in ${nm[me]} live in another state (${p1(S[me].ls)} of all its natives). The most live in ${T.slice(0,3).map(([j,q])=>`${nm[j]} (${p1(q)})`).join(', ')}; they are spread over about ${S[me].sp.toFixed(1)} states’ worth of destinations.`:''}
+    $('deSub').textContent=S[me]?`${y}: ${fmt(Math.round(S[me].left))} people born in ${nm[me]} live in another state (${p1(S[me].ls)} of all its natives). The most live in ${T.slice(0,3).map(([j,q])=>`${nm[j]} (${p1(q)})`).join(', ')}; the rest are spread across the other states.`:''}
   else{const L=d3.range(51).map(i=>[i,top(i)[0]]).filter(x=>x[1]),RC=Object.fromEntries(Object.keys(REG).map(r=>[r,css(RCOL[r])])),cnt={};L.forEach(([,t])=>cnt[t[0]]=(cnt[t[0]]||0)+1);
-    mapSvg('deMap',i=>cnt[i]?d3.interpolateOranges(.25+.15*Math.min(4,cnt[i])):css('--grid'),i=>{const t=L.find(x=>x[0]===i);return`<b>${nm[i]}</b>${t?`<br>Natives elsewhere live most in ${nm[t[1][0]]} (${p1(t[1][1])})`:''}${cnt[i]?`<br>Top destination for ${cnt[i]} state${cnt[i]>1?'s':''}`:''}`},i=>{st.s=i;save();all()});
-    arrows('deMap',L.map(([i,[j,q]])=>[i,j,1+5*q,i===me?css('--s1'):'#d45d00']));
-    $('deRamp').innerHTML=`<span class="m">Darker: the top destination for more states. Arrow width: the share of the state’s natives living elsewhere who live there.</span>`;
-    $('deH').textContent='Every state’s top destination for its natives';
+    const top3=Object.keys(cnt).map(Number).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3),dc=Object.fromEntries(top3.map((j,k)=>[j,css(['--s2','--s1','--s3'][k])])),to=Object.fromEntries(L.map(([i,t])=>[i,t[0]]));
+    mapSvg('deMap',i=>dc[to[i]]||css('--other'),i=>{const t=L.find(x=>x[0]===i),fr=L.filter(x=>x[1][0]===i).map(x=>nm[x[0]]);return`<b>${nm[i]}</b>${t?`<br>Of its natives who left, the most live in ${nm[t[1][0]]} (${p1(t[1][1])})`:''}${fr.length?`<br>Top destination for people from ${fr.length>6?fr.slice(0,6).join(', ')+` and ${fr.length-6} more`:fr.join(', ')}`:''}`},i=>{st.s=i;save();all()});
+    const C=usCen('deMap'),big=new Set();d3.select('#deMap').selectAll('path.st').each(function(p){const b=this.getBBox();if(Math.min(b.width,b.height)>34)big.add(p.i)});
+    arrows('deMap',L.map(([i,[j,q]])=>[i,j,1.5+5*q,css('--ink')]),{quiet:1});
+    if($('deMap').clientWidth>=450)d3.select('#deMap').append('g').attr('pointer-events','none').selectAll('text').data(L.filter(([i])=>big.has(i)&&C[i])).join('text').attr('x',([i])=>C[i][0]).attr('y',([i])=>C[i][1]).attr('dy','.35em').attr('text-anchor','middle').attr('font-size',15).attr('font-weight',650).attr('fill','#191919').attr('stroke','#fff').attr('stroke-opacity',.75).attr('stroke-width',3).attr('paint-order','stroke').text(([,t])=>'→'+ABBR[t[0]]);
+    $('deRamp').innerHTML=`<span class="legend" style="margin:0">${top3.map(j=>`<span><span class="sw" style="background:${dc[j]}"></span>${nm[j]} (${cnt[j]})</span>`).join('')}<span><span class="sw" style="background:${css('--other')}"></span>Another state</span><span>→TX on a state: of the people born there who left, the most live in Texas. Hover over a state for arrows to and from it.</span></span>`;
+    $('deH').textContent='Where people who leave each state end up';
     const by=d3.rollups(L,v=>v.map(x=>x[0]),x=>x[1][0]).sort((a,b)=>b[1].length-a[1].length);
     $('deTbl').innerHTML=`<thead><tr><th>Born in</th><th>Most live in</th><th class="n">Share</th></tr></thead><tbody>${L.sort((a,b)=>nm[a[0]].localeCompare(nm[b[0]])).map(([i,[j,q]])=>`<tr data-s="${i}" style="cursor:pointer${i===me?';font-weight:700;background:var(--mid)':''}"><td>${nm[i]}</td><td>${nm[j]}</td><td class="n">${p1(q)}</td></tr>`).join('')}</tbody>`;
-    $('deSub').textContent=`${y}: for each state, the state where the most of its natives living elsewhere now live. The most common top destinations: ${by.slice(0,4).map(([j,v])=>`${nm[j]} (${v.length} states)`).join(', ')}.`}
+    $('deSub').textContent=`${y}: of the people born in each state who have left it, where do the most live now? The most common answers: ${by.slice(0,4).map(([j,v])=>`${nm[j]} (${v.length} states)`).join(', ')}.`}
   $('deTbl').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r){st.s=+r.dataset.s;save();all()}}}
 const os={y:localStorage.wacOsY||'5',by:localStorage.wacOsB||'net',me:localStorage.wacOsM==='1'};
 function drawOneSided(){if(!$('osTbl')||!F)return;const yl=F.yl,ys=os.y==='1'?yl.slice(-1):os.y==='5'?yl.slice(-5):yl,n=ys.length,nm=F.states,me=st.s;
@@ -1056,7 +1061,7 @@ function drawMoney(){if(!$('mnTbl'))return;if(!IRP){$('mnSub').textContent='Load
   const duo=(x,y)=>`${x}<br><span style="color:var(--mute);font-weight:400">${y}</span>`;
   $('mnTbl').innerHTML=`<thead><tr><th class="n">#</th><th>From → to</th>${net?'<th class="n">Net gain</th>':''}<th class="n">Income per return</th><th class="n">Tax returns</th></tr></thead><tbody>${T.map((p,k)=>`<tr data-k="${k}"${p.f===me||p.t===me?' style="font-weight:700"':''}><td class="n">${k+1}</td><td>${duo(`${nm[p.f]} → ${nm[p.t]}`,'the other way')}</td>${net?`<td class="n">+${av(p.net)}</td>`:''}<td class="n">${duo(pr(p.pr1),pr(p.pr2))}</td><td class="n">${duo(fmt(Math.round(p.r1/n)),fmt(Math.round(p.r2/n)))}</td></tr>`).join('')||'<tr><td colspan="5">No pairs meet the bar.</td></tr>'}</tbody>`;
   const t=T[0],span=n>1?`${ys[0]} to ${ys[n-1]}`:ys[0];let tin=0,tout=0;for(let o=0;o<51;o++)if(o!==me){tin+=A[o*51+me];tout+=A[me*51+o]}
-  $('mnSub').textContent='When people move, their income moves with them. '+(t?`${span}${n>1?' (a year on average)':''}: ${mn.by==='net'?`the biggest net flow of income is ${nm[t.f]} → ${nm[t.t]}, ${av(t.net)}: ${fmt(Math.round(t.r1/n))} tax returns took ${av(t.a1)} that way and ${fmt(Math.round(t.r2/n))} took ${av(t.a2)} the other way.`:`movers from ${nm[t.f]} to ${nm[t.t]} had ${pr(t.pr1)} of AGI per return, against ${pr(t.pr2)} for those moving the other way.`} `:'')+`${nm[me]}: ${av(tin)} of income moved in from other states and ${av(tout)} moved out${n>1?' a year':''} (net ${tin>=tout?'+':''}${av(tin-tout)}).`}
+  $('mnSub').textContent='When people move, their income moves with them. '+(t?`${span}${n>1?' (a year on average)':''}: ${mn.by==='net'?`the biggest net flow of income is ${nm[t.f]} → ${nm[t.t]}, ${av(t.net)}: ${fmt(Math.round(t.r1/n))} tax returns took ${av(t.a1)} that way and ${fmt(Math.round(t.r2/n))} took ${av(t.a2)} the other way.`:`movers from ${nm[t.f]} to ${nm[t.t]} had ${pr(t.pr1)} of income per tax return, against ${pr(t.pr2)} for those moving the other way.`} `:'')+`${nm[me]}: ${av(tin)} of income moved in from other states and ${av(tout)} moved out${n>1?' a year':''} (net ${tin>=tout?'+':''}${av(tin-tout)}).`}
 const whS={by:localStorage.wacWhB||'grad'};
 function drawWho(){if(!$('whC'))return;if(!MV){$('whSub').textContent='Loading…';return}const i=st.s,nm=F.states[i],S=MV.s[i],W=Math.max(320,$('whC').clientWidth||700),svg=d3.select('#whC');
   const C=[css('--mute'),'#2f6fd0','#d45d00'],K=['All residents','Moved in from another state','Moved out to another state'],secs=[['age','Age',MV.age],['edu','Schooling (25 and older)',MV.edu],['inc','Own income (15 and older)',MV.inc]];
@@ -1206,7 +1211,7 @@ const needH=()=>window.histReady||(window.histReady=Promise.all([J('history.json
   H.proj=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats});const gp=d3.geoPath(H.proj);H.gp=gp;H.smesh=gp(topojson.mesh(t,t.objects.states,(a,b)=>a!==b));
   H.paths=feats.map(f=>({id:f.id,name:f.properties.name,d:gp(f)})).filter(p=>p.d);
   H.sarea={};for(const [f,a] of Object.entries(H.area))H.sarea[f.slice(0,2)]=(H.sarea[f.slice(0,2)]||0)+a;
-  for(const c of H.cities){c.k=ckey(c);if(c.lat!=null)c.xy=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats})([c.lon,c.lat])}
+  for(const c of H.cities){c.k=ckey(c);if(c.lat!=null)c.xy=H.proj([c.lon,c.lat])}
   $('hY').max=H.years.length-1;if(hs.i>=H.years.length)hs.i=H.years.length-1;
   $('hY').oninput=e=>{hs.i=+e.target.value;hSave();stopPlay();updHist()};
   $('hList').onclick=e=>{const x=e.target.closest('button');if(!x)return;hs.list=x.dataset.v;hSave();updHist()};
@@ -1872,6 +1877,8 @@ const sumI=(a,ix)=>ix.reduce((s,i)=>s+(a[i]||0),0);
 const getAreas=m=>XAC[m]?Promise.resolve(XAC[m]):d3.json(`areas/${m}.json?v=6`).then(d=>(XAC[m]=d));
 const metroSt=i=>H.metros[i].c[0].slice(0,2);
 if(!so.lv)so.lv=so.p==='us'?'us':so.p[0]==='m'?'city':'st';
+/* a state or county picked in the Sex, Family and Home tabs never disagrees with the state picked everywhere else */
+function soFit(){const c=so.p[0]==='c'&&so.p[1]===':'?SFIPS.indexOf(so.p.slice(2,4)):so.p.startsWith('s:')?+so.p.slice(2):null;if(c!=null&&c!==st.s){so.p='s:'+st.s;so.a='';so.lv='st';soSave()}}
 
 function loadSoc(){if(SO){if(!$('soNc').options.length)setupSoc();drawSoc();return}$('soSub').textContent='Loading…';
   const go=()=>Promise.all([J('social.json'),J('social_cty.json')]).then(([a,b])=>{SO=a;SOC=b;SOC.ix=Object.fromEntries(b.f.map((f,i)=>[f,i]));setupSoc();drawSoc()})
@@ -1894,6 +1901,7 @@ function setupSoc(){
   if(!fam.includes(so.r))so.r='Christian';$('soR').onchange=e=>{so.r=e.target.value;soSave();drawSoRel()};
   addEventListener('resize',()=>{if(!$('tabSoc').hidden||!$('tabFam').hidden||!$('tabHome').hidden){clearTimeout(window._sr);window._sr=setTimeout(drawSoc,150)}})}
 const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.wacSL=so.lv;localStorage.wacSMem=JSON.stringify(so.mem);localStorage.wacSM=so.m;localStorage.wacSR=so.r};
+soFit();
 
 /* four levels: the U.S.; a state (or one of its counties); a city or town (or a whole metro area); a neighborhood.
    so.p is 'us', 's:<state index>', 'c:<county FIPS>' or 'm:<metro index>'; in a metro, so.a is '' (the whole metro),
@@ -1902,7 +1910,7 @@ const soSave=()=>{localStorage.wacSP=so.p;localStorage.wacSA=so.a;localStorage.w
 const NBC=[[0,'New York'],[1,'Los Angeles'],[2,'Chicago'],[4,'Houston'],[5,'Washington'],[7,'Atlanta'],[8,'Philadelphia'],[9,'Phoenix'],[10,'Boston'],[12,'San Francisco'],
   [13,'Detroit'],[14,'Seattle'],[15,'Minneapolis'],[17,'San Diego'],[18,'Denver'],[21,'Baltimore'],[24,'Austin'],[25,'Portland'],[28,'Pittsburgh']];   // the cities scripts/build_areas.py splits into neighborhoods
 const popA=e=>e&&e[7]?e[7][0]+e[7][1]:0;
-function soGo(lv,p,a=''){so.lv=lv;so.p=p;so.a=a;if(p.startsWith('s:')){st.s=+p.slice(2);localStorage.wacS=st.s;if(typeof vi!=='undefined'){vi.s=st.s;localStorage.wacVS=st.s}syncUrl()}soSave();drawSoc()}
+function soGo(lv,p,a=''){so.lv=lv;so.p=p;so.a=a;const ps=p.startsWith('s:')?+p.slice(2):p.startsWith('c:')?SFIPS.indexOf(p.slice(2,4)):-1;if(ps>=0){st.s=ps;localStorage.wacS=st.s;if(typeof vi!=='undefined'){vi.s=st.s;localStorage.wacVS=st.s}syncUrl()}soSave();drawSoc()}
 function defA(A,q){
   if(q==='?'||q.startsWith('?s:')){const f=q.slice(3),c=[...A.city.map((c,j)=>['c:'+j,c[1][0]+c[1][1],c[2]]),...A.a.map((e,j)=>e[1]===0?['a:'+j,popA(e),e[8]]:null).filter(Boolean)].filter(x=>!f||x[2]===f).sort((x,y)=>y[1]-x[1]);return c.length?c[0][0]:''}
   const city=q.slice(3),n=A.a.map((e,j)=>[e,j]).filter(([e])=>e[1]===1&&(!city||e[2]===city)).sort((x,y)=>popA(y[0])-popA(x[0]));return n.length?'a:'+n[0][1]:''}
@@ -2044,24 +2052,26 @@ function drawPyramid(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,t=S[0]
   svg.append('text').attr('x',mid-lw/2-4).attr('y',Hh-6).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(`Men ${p1(S[0]/t)}`);
   svg.append('text').attr('x',mid+lw/2+4).attr('y',Hh-6).attr('font-size',12.5).attr('fill',css('--ink')).text(`Women ${p1(S[1]/t)}`);
   $('soPyrH').textContent=`Sex and age: ${P.name}`;
-  $('soPyrS').textContent=`Median age ${S[SX.ma]??'–'}${us?'':` (U.S. ${U[SX.ma]})`}; ${Math.round(S[0]/S[1]*100)} men for every 100 women${us?'':` (U.S. ${Math.round(U[0]/U[1]*100)})`}; ${p1(sumI(S,[...[13,14,15,16,17].map(i=>SX.am+i),...[13,14,15,16,17].map(i=>SX.af+i)])/t)} are 65 or older.${us?'':' Black lines: the U.S.'}`}
+  $('soPyrS').textContent=`Median age ${S[SX.ma]??'–'}${us?'':` (U.S. ${U[SX.ma]})`}; ${Math.round(S[0]/S[1]*100)} men for every 100 women${us?'':` (U.S. ${Math.round(U[0]/U[1]*100)})`}; ${p1(sumI(S,[...[13,14,15,16,17].map(i=>SX.am+i),...[13,14,15,16,17].map(i=>SX.af+i)])/t)} are 65 or older.${us?'':' Thin lines: the U.S.'}`}
 
 /* education and income for the place against the U.S., and every county's degrees against its income */
-function bars(id,labels,vals,uvals,fmtV,ulab='U.S.'){const W=Math.max(260,$(id).clientWidth||400),n=labels.length,rh=26,Hh=n*rh+6,lw=Math.min(W*.5,d3.max(labels,l=>l.length)*6.7+12);
-  const mx=d3.max([...vals,...(uvals||[])])*1.08,x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-44]);
+function bars(id,labels,vals,uvals,fmtV,ulab='U.S.'){const W=Math.max(260,$(id).clientWidth||400),n=labels.length,rh=26,Hh=n*rh+6,lw=Math.min(W*.54,d3.max(labels,l=>l.length)*6.7+12);
+  const cmp=uvals&&W>=330,uS=ulab==='U.S.'?'U.S.':'all',mx=d3.max([...vals,...(uvals||[])])*1.08,x=d3.scaleLinear().domain([0,mx]).range([0,W-lw-(cmp?112:44)]);
   const svg=d3.select('#'+id).attr('viewBox',`0 0 ${W} ${Hh}`);svg.selectAll('*').remove();
   labels.forEach((l,i)=>{const y=3+i*rh,g=svg.append('g');
-    g.append('text').attr('x',lw-8).attr('y',y+15).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(l);
+    g.append('text').attr('x',lw-8).attr('y',y+15).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(l).each(function(){let s=l;while(s.length>4&&this.getComputedTextLength()>lw-9){s=s.slice(0,-1).trim();this.textContent=s+'…'}});
     g.append('rect').attr('x',lw).attr('y',y+3).attr('width',x(vals[i])).attr('height',rh-8).attr('fill',css('--s1')).attr('opacity',.85);
     if(uvals)g.append('line').attr('x1',lw+x(uvals[i])).attr('x2',lw+x(uvals[i])).attr('y1',y).attr('y2',y+rh-2).attr('stroke',css('--ink')).attr('stroke-width',1.8);
-    g.append('text').attr('x',lw+Math.max(x(vals[i]),uvals?x(uvals[i]):0)+5).attr('y',y+15).attr('font-size',12).attr('fill',css('--mute')).text(fmtV(vals[i]));
+    barVal(g,lw+Math.max(x(vals[i]),uvals?x(uvals[i]):0)+6,y+15,fmtV(vals[i]),cmp?`${uS} ${fmtV(uvals[i])}`:'');
     g.append('rect').attr('x',0).attr('y',y).attr('width',W).attr('height',rh).attr('fill','transparent').on('mousemove',e=>showTip(e,`<b>${l}</b><br>${p1(vals[i])}${uvals?`<br><span class="m">${ulab}: ${p1(uvals[i])}</span>`:''}`)).on('mouseleave',hideTip)})}
+/* a bar's own figure in bold, then the figure its black line marks */
+function barVal(g,x,y,v,u){const t=g.append('text').attr('x',x).attr('y',y).attr('font-size',12);t.append('tspan').attr('font-weight',650).attr('fill',css('--ink')).text(v);if(u)t.append('tspan').attr('dx',7).attr('fill',css('--mute')).text(u)}
 function drawEduInc(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,us=so.p==='us';
   const ed=S.slice(SX.edu,SX.edu+6),et=d3.sum(ed)||1,ued=U.slice(SX.edu,SX.edu+6),uet=d3.sum(ued);
   const inc=INC_G.map(g=>sumI(S,g.map(i=>SX.inc+i))),it=d3.sum(inc)||1,uinc=INC_G.map(g=>sumI(U,g.map(i=>SX.inc+i))),uit=d3.sum(uinc);
   bars('soEdu',EDU_L,ed.map(v=>v/et),us?null:ued.map(v=>v/uet),d3.format('.0%'));bars('soInc',INC_L,inc.map(v=>v/it),us?null:uinc.map(v=>v/uit),d3.format('.0%'));
   const ba=(ed[4]+ed[5])/et;$('soEIH').textContent=`Education and income: ${P.name}`;
-  $('soEIS').textContent=`${p1(ba)} of adults 25 and older have a bachelor’s degree or more${us?'':` (U.S. ${p1((ued[4]+ued[5])/uet)})`}; median household income ${usd0(S[SX.mi])}${us?'':` (U.S. ${usd0(U[SX.mi])})`}.${us?'':' Black lines: the U.S.'}`;
+  $('soEIS').textContent=`${p1(ba)} of adults 25 and older have a bachelor’s degree or more${us?'':` (U.S. ${p1((ued[4]+ued[5])/uet)})`}; median household income ${usd0(S[SX.mi])}${us?'':` (U.S. ${usd0(U[SX.mi])})`}.${us?'':' Thin lines: the U.S.'}`;
   // scatter: every county
   const W=Math.max(300,$('soSc').clientWidth||800),Hh=340,mg={t:10,r:14,b:38,l:62};
   const D=SOC.f.map((f,i)=>{const s=SOC.s[i],e=s.slice(SX.edu,SX.edu+6),t=d3.sum(e);return t&&s[SX.mi]?{f,x:(e[4]+e[5])/t,y:s[SX.mi],p:s[0]+s[1]}:null}).filter(Boolean);
@@ -2080,7 +2090,7 @@ function drawEduInc(){const P=soPlace(),S=P.S;if(!S)return;const U=SO.us,us=so.p
   svg.append('text').attr('x',W-mg.r).attr('y',Hh-4).attr('text-anchor','end').attr('font-size',12).attr('fill',css('--mute')).text('Adults 25+ with a bachelor’s degree or more →');
   svg.append('text').attr('x',mg.l+4).attr('y',mg.t+12).attr('font-size',12).attr('fill',css('--mute')).text('↑ Median household income');
   const wx=d3.mean(D,d=>d.x),wy=d3.mean(D,d=>Math.log(d.y)),cv=d3.sum(D,d=>(d.x-wx)*(Math.log(d.y)-wy)),rr=cv/Math.sqrt(d3.sum(D,d=>(d.x-wx)**2)*d3.sum(D,d=>(Math.log(d.y)-wy)**2));
-  $('soScN').textContent=`Each circle is a county, sized by its population${hl?`; ${P.name}’s ${sel.size===1?'county is':'counties are'} in orange`:''}. Across counties, the share with a degree and the (log of) median income go together: correlation ${rr.toFixed(2)}. Click a county to make it the place above.`}
+  $('soScN').textContent=`Each circle is a county, sized by its population${hl?`; ${P.name}’s ${sel.size===1?'county is':'counties are'} in orange`:''}. Across counties, the share with a degree and the median income ${rr>.1?'rise together':'hardly go together'} (correlation ${rr.toFixed(2)}, where 0 is no link and 1 a perfect one). Click a county to make it the place above.`}
 
 /* a county map of one measure */
 const SOM={inc:{l:'Median household income',v:s=>s[SX.mi],f:usd0},ba:{l:'Bachelor’s degree or more (25+)',v:s=>{const e=s.slice(SX.edu,SX.edu+6),t=d3.sum(e);return t?(e[4]+e[5])/t:null},f:p1},
@@ -2106,8 +2116,8 @@ function drawSoMap(){if(!SO)return;const M=SOM[so.m];$('soM').value=so.m;
 /* religion: a state map of one group, and the place's whole mix */
 const relVal=(R,k)=>{if(!R)return null;for(const t of R){if(t[0]===k)return t[1];for(const f of t[2])if(f[0]===k)return f[1]}return null};
 function drawSoRel(){if(!SO)return;$('soR').value=so.r;const k=so.r,vals=SFIPS.map(f=>relVal(SO.rel.st[f],k)),ok=vals.filter(v=>v!=null);
-  const hi=Math.max(1,d3.max(ok)),col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);
-  ramp('soRRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',hi+'%');
+  const lo=d3.min(ok),hi=Math.max(lo+1,d3.max(ok)),col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]);
+  ramp('soRRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),lo+'%',hi+'%');
   mapSvg('soRMap',i=>vals[i]==null?css('--mid'):col(vals[i]),i=>`<b>${F.states[i]}</b><br>${k}: ${vals[i]==null?'–':vals[i]+'%'} of adults<br><span class="m">U.S.: ${relVal(SO.rel.us,k)}%</span>`,i=>{st.s=i;save();soGo('st','s:'+i)});
   const P=soPlace(),R=P.R,si=SFIPS.indexOf(P.st);   // outline the place's state, not the People tab's
   d3.selectAll('#soRMap path').classed('sel',p=>p.i===si);d3.select('#soRMap .sel').raise();$('soRH').textContent=`Religion: ${P.name}`;
@@ -2175,10 +2185,10 @@ function drawFaKids(P,T,U,few){const F=famOf(),Uf=FA.us,us=so.p==='us';
   bars('faKid',['Married couple with kids','Single mother','Single father','No children under 18'],kv(F),us?null:kv(Uf),d3.format('.0%'));
   bars('faBirth',B_AGE,T.rates,us?null:U.rates,d3.format('.1%'));
   $('faKH').textContent=`Children: ${P.name}`;
-  $('faKS').textContent=`${pc(T.kids)} of households have someone under 18${us?'':` (U.S. ${pc(U.kids)})`}; ${fmt(T.kidsN)} children in all. `+(few?'Too few births in the sample here for the birth figures.':`About ${f1(T.tfr)} children per woman${us?'':` (U.S. ${f1(U.tfr)})`}; half of new mothers are under ${Math.round(T.mage)}${us?'':` (U.S. ${Math.round(U.mage)})`}, and ${pc(T.unwed)} aren’t married.`)+(us?'':' Black lines: the U.S.')}
+  $('faKS').textContent=`${pc(T.kids)} of households have someone under 18${us?'':` (U.S. ${pc(U.kids)})`}; ${fmt(T.kidsN)} children in all. `+(few?'Too few births in the sample here for the birth figures.':`About ${f1(T.tfr)} children per woman${us?'':` (U.S. ${f1(U.tfr)})`}; half of new mothers are under ${Math.round(T.mage)}${us?'':` (U.S. ${Math.round(U.mage)})`}, and ${pc(T.unwed)} aren’t married.`)+(us?'':' Thin lines: the U.S.')}
 function drawFaSame(P,Fv,T,U){const us=so.p==='us';
-  const v=SFIPS.map(f=>fst(FA.st[f]).ssMar),hi=d3.max(v),col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);
-  ramp('faSRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',p1(hi));
+  const v=SFIPS.map(f=>fst(FA.st[f]).ssMar),lo=d3.min(v),hi=v.slice().sort(d3.descending)[1],col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([lo,hi]).clamp(true);   // D.C. is far above every state: it shares the darkest color with the next one
+  ramp('faSRamp',d3.range(0,1.01,.25).map(t=>col(lo+t*(hi-lo))),p1(lo),p1(hi)+' or more');
   mapSvg('faSMap',i=>col(v[i]),i=>`<b>${F.states[i]}</b><br>Same-sex share of married couples: ${p1(v[i])}<br><span class="m">Click to pick this state</span>`,i=>soGo('st','s:'+i));
   const si=SFIPS.indexOf(P.st);d3.selectAll('#faSMap path').classed('sel',p=>p.i===si);d3.select('#faSMap .sel').raise();
   const cv=f=>[f[17]/(f[16]+f[17]||1),f[19]/(f[18]+f[19]||1)],Uf=FA.us;
@@ -2248,7 +2258,7 @@ function drawHome(){if(!HO||!SO)return;const P=soPlace(),h=homeOf(),T=hst(h),U=h
   // language
   bars('hoLang',LANG_G,sh(h,R(0,13)),cmp&&sh(Uh,R(0,13)),d3.format('.1%'));
   $('hoLH').textContent=`Language spoken at home: ${P.name}`;
-  $('hoLS').textContent=`${pc(T.eng)} speak only English at home${us?'':` (U.S. ${pc(U.eng)})`}; ${pc(T.spa)} speak Spanish; ${pc(T.lim)} speak English less than “very well”${us?'':` (U.S. ${pc(U.lim)})`}.${us?'':' Black lines: the U.S.'}`;
+  $('hoLS').textContent=`${pc(T.eng)} speak only English at home${us?'':` (U.S. ${pc(U.eng)})`}; ${pc(T.spa)} speak Spanish; ${pc(T.lim)} speak English less than “very well”${us?'':` (U.S. ${pc(U.lim)})`}.${us?'':' Thin lines: the U.S.'}`;
   const sf=P.st&&!us?P.st:null,ld=sf?HO.ld.st[sf]:HO.ld.us,lt=d3.sum(ld)||1,top=d3.range(1,ld.length).sort((a,b)=>ld[b]-ld[a]).slice(0,12);
   $('hoLDH').textContent=`The top languages other than English: ${sf?F.states[SFIPS.indexOf(sf)]:'the U.S.'}${sf&&!so.p.startsWith('s:')?' (statewide; not published for smaller places)':''}`;
   bars('hoLD',top.map(i=>LANG_D[i].replace(/ \(.*\)/,'').replace(/, or other .*| or other .*/,' and others')),top.map(i=>ld[i]/lt),null,d3.format('.1%'));
@@ -2256,12 +2266,12 @@ function drawHome(){if(!HO||!SO)return;const P=soPlace(),h=homeOf(),T=hst(h),U=h
   // costs
   bars('hoVal',VAL_L,sh(h,R(18,28)),cmp&&sh(Uh,R(18,28)),d3.format('.0%'));bars('hoRent',RENT_L,sh(h,R(29,37)),cmp&&sh(Uh,R(29,37)),d3.format('.0%'));bars('hoBurd',BURD_L,sh(h,R(38,42)),cmp&&sh(Uh,R(38,42)),d3.format('.0%'));
   $('hoCH').textContent=`Housing costs: ${P.name}`;
-  $('hoCS').textContent=`${pc(T.own)} of homes are lived in by their owners${us?'':` (U.S. ${pc(U.own)})`}. Median home value ${usdK(T.val)}${us?'':` (U.S. ${usdK(U.val)})`}; median rent ${usdR(T.rent)} a month${us?'':` (U.S. ${usdR(U.rent)})`}; ${pc(T.burd)} of renters spend 30% or more of their income on rent, ${pc(T.burd50)} half or more.${us?'':' Black lines: the U.S.'}`;
+  $('hoCS').textContent=`${pc(T.own)} of homes are lived in by their owners${us?'':` (U.S. ${pc(U.own)})`}. Median home value ${usdK(T.val)}${us?'':` (U.S. ${usdK(U.val)})`}; median rent ${usdR(T.rent)} a month${us?'':` (U.S. ${usdR(U.rent)})`}; ${pc(T.burd)} of renters spend 30% or more of their income on rent, ${pc(T.burd50)} half or more.${us?'':' Thin lines: the U.S.'}`;
   // the homes
   bars('hoYr',YR_L,sh(h,R(43,53)),cmp&&sh(Uh,R(43,53)),d3.format('.0%'));bars('hoUnits',UNIT_L,sh(h,R(54,61)),cmp&&sh(Uh,R(54,61)),d3.format('.0%'));
   bars('hoBeds',BED_L,sh(h,R(61,66)),cmp&&sh(Uh,R(61,66)),d3.format('.0%'));bars('hoCars',CAR_L,sh(h,R(66,70)),cmp&&sh(Uh,R(66,70)),d3.format('.0%'));
   $('hoHH').textContent=`The homes: ${P.name}`;
-  $('hoHS').textContent=`${fmt(h[14]+h[15])} homes, ${pc(T.vac)} empty. Half were built before ${T.yr??'–'}${us?'':` (U.S. ${U.yr})`}; ${pc(T.sfd)} are detached single-family houses and ${pc(T.big)} are in buildings of 20 or more units.${us?'':' Black lines: the U.S.'}`;
+  $('hoHS').textContent=`${fmt(h[14]+h[15])} homes, ${pc(T.vac)} empty. Half were built before ${T.yr??'–'}${us?'':` (U.S. ${U.yr})`}; ${pc(T.sfd)} are detached single-family houses and ${pc(T.big)} are in buildings of 20 or more units.${us?'':' Thin lines: the U.S.'}`;
   drawHoMap();if(window.drawCommute)window.drawCommute()}
 function drawHoLMap(){const k=+ho.l||1,name=LANG_D[k];$('hoLSel').value=k;const v=SFIPS.map(f=>{const l=HO.ld.st[f];return l?l[k]/d3.sum(l):null}),hi=d3.max(v)||1e-6;
   const col=d3.scaleSequential(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([0,hi]);ramp('hoLRamp',d3.range(0,1.01,.25).map(t=>col(t*hi)),'0%',p1(hi));
@@ -2563,7 +2573,7 @@ function laMore2(city){const svgC=id=>{const svg=d3.select('#'+id);svg.selectAll
     else $('laPayS').textContent='No metro price level or earnings figure matches this metro area.'}}
 function rhTick(now){if(!rh.play||$('tabRush').hidden){rh.play=false;$('rhPlay').textContent='▶';return}if(rhLast){rh.t=(rh.t+(now-rhLast)*.02*rh.spd)%1440;localStorage.wacRT=Math.round(rh.t)}rhLast=now;rhDraw();requestAnimationFrame(rhTick)}
 </script>
-<script src="extras.js?v=12"></script>
+<script src="extras.js?v=13"></script>
 <script src="peak.js?v=2"></script>
 </body>
 </html>
