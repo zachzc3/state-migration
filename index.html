@@ -408,7 +408,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="xIn" aria-label="Zoom in">+</button><button class="play" id="xOut" aria-label="Zoom out">−</button><button class="play" id="xReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
   <div style="display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="play" id="xView" style="width:auto;padding:0 10px" aria-pressed="false">Count what’s on screen</button><button class="play" id="xAll" style="width:auto;padding:0 10px" hidden>Whole metro area</button><span id="xScope" style="font-size:14px"></span></div>
   <div class="legend" id="xLeg"></div>
-  <div id="xWrap" style="position:relative;border:1px solid var(--grid);border-radius:8px;overflow:hidden"><canvas id="xTiles" style="position:absolute;inset:0;width:100%"></canvas><canvas id="xCan" style="position:absolute;inset:0;width:100%;touch-action:none;cursor:grab"></canvas>
+  <div id="xWrap" style="position:relative;border:1px solid var(--grid);border-radius:8px;overflow:hidden"><canvas id="xTiles" style="position:absolute;inset:0;width:100%"></canvas><canvas id="xCan" style="position:absolute;inset:0;width:100%;touch-action:pan-y;cursor:grab"></canvas>
     <div id="xAttr" style="position:absolute;right:0;bottom:0;font-size:11px;padding:1px 6px;background:var(--surface);opacity:.85;color:var(--mute)">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div></div>
   <div id="xTabW" hidden style="max-height:420px;overflow:auto;margin-top:12px"><table id="xTab"></table></div>
   <p class="note">Click a group in the legend to show only its dots, then click others to compare; “Show all” brings everyone back. Income, schooling, age and owning or renting are American Community Survey 2020–2024 estimates for each block group (households, adults 25 and older, or people), so a small block group’s dots can be well off; race and Hispanic origin are exact 2020 census counts. Each dot stands for people of one group, placed at random inside their census block group (a neighborhood of roughly 600 to 3,000 people), so the dots show where groups live, not individual homes. Hispanic or Latino people can be of any race; the other groups count only people who aren’t Hispanic. Streets show through where nobody lives: water, parks, industry, rail yards, or block groups with few people. 2020 Census redistricting data by block group (the Census Bureau adds a little noise to small-area counts to protect privacy); metro areas are the 2020 definitions, with county lines in gray. Street map: OpenStreetMap’s standard tiles, loaded from openstreetmap.org and shown in gray. <span id="xANote"></span></p>
@@ -722,7 +722,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
     <div style="flex:1;min-width:220px"><label for="rhT">Time of day</label><input type="range" id="rhT" min="0" max="1435" step="5" style="width:100%"></div>
     <div><label>Zoom</label><div style="display:flex;gap:6px"><button class="play" id="rhIn" aria-label="Zoom in">+</button><button class="play" id="rhOut" aria-label="Zoom out">−</button><button class="play" id="rhReset" style="width:auto;padding:0 10px">Reset</button></div></div></div>
   <div id="rhWrap" style="position:relative;border-radius:10px;overflow:hidden;background:#0a0f1a">
-    <canvas id="rhCan" style="display:block;width:100%;height:min(680px,78vh);touch-action:none;cursor:grab"></canvas>
+    <canvas id="rhCan" style="display:block;width:100%;height:min(680px,78vh);touch-action:pan-y;cursor:grab"></canvas>
     <div id="rhHud" style="position:absolute;left:0;right:0;top:0;padding:14px 18px 0;color:#fff;pointer-events:none;font-variant-numeric:tabular-nums"></div>
     <div style="position:absolute;right:0;bottom:0;font-size:11px;padding:1px 6px;background:rgba(10,15,26,.8);color:#9fb0c8">© <a style="color:#c9d3e3" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
     <div id="rhBus" style="position:absolute;right:14px;bottom:26px;width:min(230px,42%);color:#fff;pointer-events:none;font-variant-numeric:tabular-nums"></div>
@@ -1738,7 +1738,8 @@ function setupDots(){if($('xM').options.length)return;
   $('xView').onclick=()=>{if(!XD)return;XD.scope=XD.scope.t==='view'?{t:'metro'}:{t:'view'};xShow();drawDots()};
   $('xAll').onclick=()=>{if(!XD)return;XD.scope={t:'metro'};xShow();drawDots()};
   const can=d3.select('#xCan');
-  xZoom=d3.zoom().scaleExtent([1,200]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:!e.button).on('zoom',e=>{xT=e.transform;hideTip();if(!xRAF)xRAF=requestAnimationFrame(()=>{xRAF=0;drawDots()})});
+  // One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+  xZoom=d3.zoom().scaleExtent([1,200]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:e.touches?e.touches.length>1||xT.k>1.01:!e.button).on('zoom',e=>{xT=e.transform;can.style('touch-action',xT.k>1.01?'none':'pan-y');hideTip();if(!xRAF)xRAF=requestAnimationFrame(()=>{xRAF=0;drawDots()})});
   can.call(xZoom).on('dblclick.zoom',null);
   can.on('click.sel',e=>{if(!XD||!xs.ar||!XA)return;const [px,py]=d3.pointer(e),i=xArea(...xMerc(px,py));
     XD.scope=i<0||(XD.scope.t==='area'&&XD.scope.i===i)?{t:'metro'}:{t:'area',i};xShow();drawDots()});
@@ -2371,7 +2372,8 @@ function rhSetup(){$('rhM').innerHTML=[...RHM].sort((a,b)=>a[1].localeCompare(b[
   $('rhPlay').onclick=()=>{rh.play=!rh.play;$('rhPlay').textContent=rh.play?'❚❚':'▶';$('rhPlay').setAttribute('aria-label',rh.play?'Pause':'Play');rhLast=0;if(rh.play)requestAnimationFrame(rhTick)};
   for(const b of $('rhSpd').children){b.setAttribute('aria-pressed',+b.dataset.v===rh.spd);b.onclick=()=>{rh.spd=+b.dataset.v;localStorage.wacRS=rh.spd;for(const x of $('rhSpd').children)x.setAttribute('aria-pressed',x===b)}}
   if(rhZ)return;const can=d3.select('#rhCan');
-  rhZ=d3.zoom().scaleExtent([.6,60]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:!e.button).on('zoom',e=>{rhT=e.transform;hideTip();if(!rhRAF)rhRAF=requestAnimationFrame(()=>{rhRAF=0;rhDraw()})});
+  // One finger scrolls the page; this map starts zoomed in, so it always takes two fingers.
+  rhZ=d3.zoom().scaleExtent([.6,60]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:e.touches?e.touches.length>1:!e.button).on('zoom',e=>{rhT=e.transform;hideTip();if(!rhRAF)rhRAF=requestAnimationFrame(()=>{rhRAF=0;rhDraw()})});
   can.call(rhZ).on('dblclick.zoom',null);$('rhIn').onclick=()=>can.transition().duration(250).call(rhZ.scaleBy,1.6);$('rhOut').onclick=()=>can.transition().duration(250).call(rhZ.scaleBy,1/1.6);
   $('rhReset').onclick=()=>can.transition().duration(300).call(rhZ.transform,rhHome());
   $('rhMode').value=rh.mode;$('rhMode').onchange=e=>{rh.mode=e.target.value;rhDraw()};
