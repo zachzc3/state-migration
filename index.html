@@ -32,7 +32,7 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--axi
 .sochain{display:grid;grid-template-columns:auto auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 16px;align-items:baseline}
 @media (max-width:560px){.sochain{grid-template-columns:auto 1fr}.sochain>:nth-child(3n){grid-column:1/-1;margin:-2px 0 6px}}
 .two{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:start}
-@media(max-width:820px){.two{grid-template-columns:1fr}}@media(min-width:821px){.two.wide{grid-template-columns:5fr 2fr}}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}@media(min-width:821px){.two.wide{grid-template-columns:5fr 2fr}}
 svg{display:block;width:100%;height:auto}
 .st{stroke:var(--surface);stroke-width:.8}
 .st.sel{stroke:var(--ink);stroke-width:2}
@@ -97,6 +97,8 @@ input[type=range]{accent-color:var(--ink)}
 a{color:var(--s1)}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:13px}
 [style*="max-height"] thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 <meta name="description" content="An atlas of the states: where residents were born since 1850, how people and income move, and how states, counties and metros compare on cost, health, housing and more.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232340c4'/><text x='16' y='22.5' font-family='Arial,sans-serif' font-size='18' font-weight='800' text-anchor='middle' fill='%23fff'>Sm</text></svg>">
@@ -120,7 +122,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <p>Interactive maps and charts of the United States: where each state’s residents were born since 1850, how people and income move between states, where Americans have lived since 1790, and how states, counties, metros and neighborhoods compare on economy, cost of living, demographics, family, housing, commuting, health and safety.</p>
 </header>
 <div class="qbar">
-  <div class="qsearch"><span class="qic" aria-hidden="true">⌕</span><input type="search" id="qSearch" placeholder="Jump to any state, county, metro, city, or neighborhood…" autocomplete="off" aria-label="Search states, counties, metros, cities, or neighborhoods"><div class="qdrop" id="qDrop" hidden></div></div>
+  <div class="qsearch"><span class="qic" aria-hidden="true">⌕</span><input type="search" id="qSearch" placeholder="Find any place in the U.S." autocomplete="off" aria-label="Search states, counties, metros, cities, or neighborhoods"><div class="qdrop" id="qDrop" hidden></div></div>
   <button class="qshare" id="qShare" title="Copy a link to this exact tab and state">Copy shareable link</button>
 </div>
 <nav class="tabs" id="tabs" role="tablist"><button data-t="people" role="tab">Where people come from</button><button data-t="moves" role="tab">Moves</button><button data-t="hist" role="tab">Population history</button><button data-t="econ" role="tab">Economy</button><button data-t="demo" role="tab">Demographics</button><button data-t="soc" role="tab">Sex, education &amp; income</button><button data-t="fam" role="tab">Family</button><button data-t="home" role="tab">Home &amp; commute</button><button data-t="vice" role="tab">Vices &amp; safety</button><button data-t="health" role="tab">Health</button><button data-t="pol" role="tab">Politics</button><button data-t="cmp" role="tab">Compare &amp; find</button><button data-t="rush" role="tab">Labor</button></nav>
