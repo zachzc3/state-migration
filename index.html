@@ -250,6 +250,23 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <div class="ctl" style="margin-top:20px"><div><label for="hC">Chart a city or metro area</label><select id="hC"></select></div></div>
   <h3 style="font-size:15px;margin:4px 0 0" id="hCH"></h3><div class="legend" id="hLeg"></div><svg id="hLine"></svg><p class="note" id="hLNote"></p></div>
 </section>
+<section class="card" data-l="concentration">
+  <h2>Where two-thirds of the population lives</h2>
+  <p class="sub" id="concSummary">Loading…</p>
+  <div class="ctl">
+    <div><label for="concState">State</label><select id="concState"></select></div>
+    <div><label for="concYear">Year</label><div style="display:flex;align-items:center;gap:10px">
+      <button class="play" id="concPlay" aria-label="Play">▶</button>
+      <input type="range" id="concYear" min="0" style="width:min(440px,46vw)">
+      <b id="concDate" style="font-size:22px"></b>
+    </div></div>
+  </div>
+  <svg id="concMap" style="max-height:490px" role="img"></svg>
+  <div class="legend"><span><b style="color:#dda625">■</b> About ⅔ of residents</span><span><b style="color:#128163">●</b> Block group, sized by population</span>
+    <span><b style="color:var(--red)">●</b> Estimated population center and past path</span></div>
+  <p class="note" id="concDetail" aria-live="polite"></p>
+  <p class="note">Each green dot marks a Census block group’s population-weighted center. Gold outlines follow smoothed density across county lines. We rank centers by local density until they represent two-thirds of residents. The shapes are estimates, especially in rural areas. The red dot averages the centers by population. Source: U.S. Census Bureau, <a href="https://www2.census.gov/geo/docs/reference/cenpop2000/blkgrp/">2000</a>, <a href="https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/">2010</a> and <a href="https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/">2020</a>.</p>
+</section>
 <section class="card" data-l="peak" id="pkCard">
   <h2>When did your county peak?</h2>
   <p class="sub" id="pkSub">Loading…</p>
@@ -819,7 +836,7 @@ J('states.json').then(g=>{
   addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(all,150)});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 });
-function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);const v=RDY.has(curTab)?curTab:'';if(v==='people'){drawBirth();drawRank();drawTwins()}if(v==='moves'&&F.yl){drawOneSided();drawMoney();drawWho();drawCounty();drawMoves();drawNation()}if(v==='hist'&&window.drawPeak)drawPeak();if(window.drawGlance)drawGlance();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
+function all(){$('bSt').value=st.s;$('mSt').value=st.s;$('mA').value=st.a;$('mB').value=st.b;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x.dataset.v===st.mode);for(const x of $('bDir').children)x.setAttribute('aria-pressed',x.dataset.v===st.dir);for(const x of $('bGrp').children)x.setAttribute('aria-pressed',x.dataset.v===st.grp);const v=RDY.has(curTab)?curTab:'';if(v==='people'){drawBirth();drawRank();drawTwins()}if(v==='moves'&&F.yl){drawOneSided();drawMoney();drawWho();drawCounty();drawMoves();drawNation()}if(v==='hist')drawConcentration();if(v==='hist'&&window.drawPeak)drawPeak();if(window.drawGlance)drawGlance();if(E&&!$('tabEcon').hidden)drawEcon();if(DG&&!$('tabDemo').hidden)drawDemo();if(VI&&!$('tabVice').hidden){vi.s=st.s;drawVice()}if(window.onAllDraw)window.onAllDraw()}
 const yrs=()=>F.yl.filter(y=>y>=st.a&&y<=st.b);
 const span=()=>st.a===st.b?st.a:`${st.a}–${st.b}`;
 function popAvg(i,ys){const v=ys.map(y=>F.years[y].pop[i]).filter(Boolean);if(!v.length){const all=F.yl.map(y=>F.years[y].pop[i]).filter(Boolean);return d3.mean(all)}return d3.mean(v)}
@@ -1209,7 +1226,7 @@ const ckey=c=>c.n+'|'+c.st, sAb=f=>ABBR[SFIPS.indexOf(f.slice(0,2))];
 const metroOf=c=>H.metros.find(m=>{const [pl,sts]=m.n.split(', ');return pl.split(/[-–]/).includes(c.n)&&sts.split('-').includes(c.st)});
 const cityOf=m=>{const [pl,sts]=m.n.split(', ');return H.cities.find(c=>c.n===pl.split(/[-–]/)[0]&&sts.split('-').includes(c.st))};
 const needH=()=>window.histReady||(window.histReady=Promise.all([J('history.json?v=2'),J('https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json')]).then(([h,t])=>{
-  H=h;const feats=topojson.feature(t,t.objects.counties).features.filter(f=>SFIPS.includes(f.id.slice(0,2)));
+  H=h;H.concStates=Object.fromEntries(topojson.feature(t,t.objects.states).features.map(f=>[f.id,f]));const feats=topojson.feature(t,t.objects.counties).features.filter(f=>SFIPS.includes(f.id.slice(0,2)));
   H.proj=d3.geoAlbersUsa().fitSize([960,580],{type:'FeatureCollection',features:feats});const gp=d3.geoPath(H.proj);H.gp=gp;H.smesh=gp(topojson.mesh(t,t.objects.states,(a,b)=>a!==b));
   H.paths=feats.map(f=>({id:f.id,name:f.properties.name,d:gp(f)})).filter(p=>p.d);
   H.sarea={};for(const [f,a] of Object.entries(H.area))H.sarea[f.slice(0,2)]=(H.sarea[f.slice(0,2)]||0)+a;
@@ -1228,6 +1245,97 @@ const needH=()=>window.histReady||(window.histReady=Promise.all([J('history.json
 function stopPlay(){clearInterval(hTimer);hTimer=null;$('hPlay').textContent='▶';$('hPlay').setAttribute('aria-label','Play')}
 const dens=(f,y)=>{const k=H.cy.indexOf(y);if(k>=0){const v=(H.c[f]||[])[k];return v==null||!H.area[f]?null:v/H.area[f]}const v=H.sp[f.slice(0,2)][H.years.indexOf(y)];return v==null?null:v/H.sarea[f.slice(0,2)]};
 const hEst=(f,y)=>(H.e[f]||0)>>H.cy.indexOf(y)&1;
+const drawConcentration=(()=>{
+  const slider=$('concYear'),play=$('concPlay'),select=$('concState'),svg=d3.select('#concMap');
+  let timer,state,frames,layer,unit;
+  function stop(){
+    clearInterval(timer);timer=null;
+    play.textContent='▶';play.setAttribute('aria-label','Play');
+  }
+  function frame(year,rows,x,y){
+    // Equal-area projection, padded so smoothing extends past the state edge.
+    const size=480,values=new Float64Array(size*size);
+    let omitted=0;
+    const points=rows.map(([lon,lat,n])=>{
+      const xy=H.proj([lon/1e5,lat/1e5]);
+      if(!xy){omitted+=n;return null}
+      const [a,b]=xy;
+      const cell=Math.round((b-y)/unit)*size+Math.round((a-x)/unit);
+      values[cell]+=n;
+      return {a,b,n,cell};
+    }).filter(Boolean);
+    d3.blur2({data:values,width:size,height:size},8);
+    points.sort((p,q)=>values[q.cell]-values[p.cell]);
+    const total=d3.sum(points,p=>p.n);
+    let included=0,threshold;
+    for(const p of points){
+      if(included*3>=total*2&&values[p.cell]<threshold)break;
+      included+=p.n;threshold=values[p.cell];
+    }
+    const shape=d3.contours().size([size,size]).contour(values,threshold);
+    const path=d3.geoPath(d3.geoIdentity().scale(unit).translate([x-unit/2,y-unit/2]))(shape);
+    const center=['a','b'].map(k=>d3.sum(points,p=>p[k]*p.n)/total);
+    return {year,points,path,total,included,center,omitted};
+  }
+  function render(){
+    const i=+slider.value,f=frames[i];
+    $('concDate').textContent=f.year;
+    slider.setAttribute('aria-valuetext',f.year);
+    $('concSummary').textContent=F.states[state]+' · '+fmt(f.included)+' of '+fmt(f.total)+' residents ('+d3.format('.1%')(f.included/f.total)+') in the highlighted areas';
+    layer.selectAll('*').remove();
+    layer.append('path').attr('d',f.path).attr('fill','#f4d884').attr('stroke','#493e22').attr('stroke-width',unit);
+    layer.selectAll('circle').data(f.points).join('circle')
+      .attr('cx',p=>p.a).attr('cy',p=>p.b).attr('r',p=>unit*Math.sqrt(p.n/3400))
+      .attr('fill','#00583e').attr("opacity",.48);
+    layer.append('path').attr('d',d3.line()(frames.slice(0,i+1).map(d=>d.center)))
+      .attr('fill','none').attr('stroke','#bc3045').attr('stroke-width',unit*1.6);
+    layer.append('circle').attr('cx',f.center[0]).attr('cy',f.center[1]).attr('r',4*unit)
+      .attr('stroke','white').attr('stroke-width',unit).attr('fill','#bc3045');
+    $('concDetail').textContent=fmt(f.points.length)+' populated block groups · '+f.year+' Census'+(f.omitted?' · Excludes '+fmt(f.omitted)+' residents outside the map projection.':'');
+  }
+  slider.oninput=()=>{stop();render()};
+  select.onchange=()=>{st.s=+select.value;save();all()};
+  play.onclick=()=>{
+    if(timer)return stop();
+    if(+slider.value===frames.length-1)slider.value=0;
+    render();play.textContent='❚❚';play.setAttribute('aria-label','Pause');
+    timer=setInterval(()=>{
+      if($('tabHist').hidden)return stop();
+      slider.stepUp();render();
+      if(+slider.value===frames.length-1)stop();
+    },1600);
+  };
+  return async ()=>{
+    if(!H?.paths||!F||state===st.s)return;
+    stop();state=st.s;
+    if(!select.options.length)F.states.forEach((name,i)=>select.add(new Option(name,i)));
+    select.value=state;
+    const id=SFIPS[state];
+    svg.selectAll('*').remove();
+    slider.disabled=play.disabled=true;
+    $('concSummary').textContent='Loading '+F.states[state]+'…';
+    $('concDetail').textContent=$('concDate').textContent='';
+    try{
+      const data=await J('concentration/'+id+'.json');
+      if(id!==SFIPS[state])return;
+      const outline=H.concStates[id];
+      const [[x,y],[right,bottom]]=H.gp.bounds(outline),w=right-x,h=bottom-y;
+      unit=Math.max(w,h)/400;
+      svg.attr('viewBox',[x-6*unit,y-6*unit,w+12*unit,h+12*unit].join(' '))
+        .attr('aria-label',F.states[state]+' population density');
+      const d=H.gp(outline);
+      svg.append('clipPath').attr('id','concClip').append('path').attr('d',d);
+      svg.append('path').attr('d',d).attr('fill','#f6f7f4').attr('stroke','var(--ink)').attr('stroke-width',2*unit);
+      layer=svg.append('g').attr('clip-path','url(#concClip)');
+      frames=Object.entries(data).map(([year,rows])=>frame(year,rows,x-40*unit,y-40*unit));
+      slider.max=frames.length-1;slider.value=slider.max;
+      render();slider.disabled=play.disabled=false;
+    }catch(e){
+      if(id!==SFIPS[state])return;
+      console.error(e);state=null;$('concSummary').textContent='Population locations could not be loaded.';
+    }
+  };
+})();
 function drawHist(){if(!H)return;
   const svg=d3.select('#hMap').attr('viewBox','0 0 960 580');svg.selectAll('*').remove();
   H.col=d3.scaleSequentialLog(d3.interpolateRgb(css('--seq0'),css('--seq1'))).domain([1,3000]).clamp(true);

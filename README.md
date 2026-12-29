@@ -263,3 +263,19 @@ load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
 
 Estimates come from a sample and carry margins of error (shown on hover). Inspired by the New York Times' 2014
 "Where We Came From" charts; the data processing and design here are original.
+
+### Population concentration and metro projections
+
+Open `?state=AZ#history/concentration`. Rebuild the state files with
+`python scripts/build_concentration.py /tmp/centers`. Each triple stores longitude and latitude in
+hundred-thousandths of a degree and population. Source: Census Bureau block-group mean centers,
+2000, 2010 and 2020. The state width or height (whichever is larger) spans 400 grid steps.
+D3 blur radius 8 smooths the weighted centers. The contour threshold includes at least two-thirds
+of mapped residents, with ties. The fraction counts centers, not individual addresses. Map scale
+affects smoothing, so these outlines are unsuitable for comparing precise land fractions.
+
+`metro_growth_2025_2050.csv` transcribes the 50 rounded growth percentages in
+[Dion Thompson-Davoli’s graphic](https://x.com/2024dion/status/2137273654287520032).
+The graphic credits Census Vintage 2025 county estimates and regional MPO forecasts.
+The percentages have not been independently verified against the individual plans.
+No absolute 2050 totals were inferred from the circles. These projections are separate from census observations.
