@@ -271,7 +271,7 @@ Open `?state=AZ#history/concentration`. Rebuild the state files with
 hundred-thousandths of a degree and population. Source: Census Bureau block-group mean centers,
 2000, 2010 and 2020. The state width or height (whichever is larger) spans 400 grid steps.
 D3 blur radius 8 smooths the weighted centers. The contour threshold includes at least two-thirds
-of mapped residents, with ties. The fraction counts centers, not individual addresses. Map scale
+of mapped residents by default, with ties. The slider supports 1% to 100%. The fraction counts centers, not individual addresses. Map scale
 affects smoothing, so these outlines are unsuitable for comparing precise land fractions.
 
 `metro_growth_2025_2050.csv` transcribes the 50 rounded growth percentages in

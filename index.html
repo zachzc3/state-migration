@@ -251,7 +251,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h3 style="font-size:15px;margin:4px 0 0" id="hCH"></h3><div class="legend" id="hLeg"></div><svg id="hLine"></svg><p class="note" id="hLNote"></p></div>
 </section>
 <section class="card" data-l="concentration">
-  <h2>Where two-thirds of the population lives</h2>
+  <h2>Where <span id="concTarget">two-thirds</span> of the population lives</h2>
   <p class="sub" id="concSummary">Loading…</p>
   <div class="ctl">
     <div><label for="concState">State</label><select id="concState"></select></div>
@@ -261,11 +261,20 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
       <b id="concDate" style="font-size:22px"></b>
     </div></div>
   </div>
+  <div class="ctl">
+    <div><label for="concShare">Population share</label>
+      <input type="range" id="concShare" min="1" max="100" value="67" style="width:min(320px,68vw)">
+    </div>
+    <div class="seg" id="concPresets" role="group" aria-label="Population share presets">
+      <button value="10">10%</button><button value="25">25%</button><button value="50">50%</button>
+      <button value="thirds" aria-label="Two-thirds">⅔</button><button value="90">90%</button>
+    </div>
+  </div>
   <svg id="concMap" style="max-height:490px" role="img"></svg>
-  <div class="legend"><span><b style="color:#dda625">■</b> About ⅔ of residents</span><span><b style="color:#128163">●</b> Block group, sized by population</span>
+  <div class="legend"><span><b style="color:#dda625">■</b> Highest-density areas</span><span><b style="color:#128163">●</b> Block group, sized by population</span>
     <span><b style="color:var(--red)">●</b> Estimated population center and past path</span></div>
   <p class="note" id="concDetail" aria-live="polite"></p>
-  <p class="note">Each green dot marks a Census block group’s population-weighted center. Gold outlines follow smoothed density across county lines. We rank centers by local density until they represent two-thirds of residents. The shapes are estimates, especially in rural areas. The red dot averages the centers by population. Source: U.S. Census Bureau, <a href="https://www2.census.gov/geo/docs/reference/cenpop2000/blkgrp/">2000</a>, <a href="https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/">2010</a> and <a href="https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/">2020</a>.</p>
+  <p class="note">Each green dot marks a Census block group’s population-weighted center. Gold outlines follow smoothed density across county lines. We rank centers by local density until they reach the selected share. Whole block groups and density ties can push the result slightly higher. The shapes are estimates, especially in rural areas. The red dot averages the centers by population. Source: U.S. Census Bureau, <a href="https://www2.census.gov/geo/docs/reference/cenpop2000/blkgrp/">2000</a>, <a href="https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/">2010</a> and <a href="https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/">2020</a>.</p>
 </section>
 <section class="card" data-l="peak" id="pkCard">
   <h2>When did your county peak?</h2>
@@ -1247,7 +1256,21 @@ const dens=(f,y)=>{const k=H.cy.indexOf(y);if(k>=0){const v=(H.c[f]||[])[k];retu
 const hEst=(f,y)=>(H.e[f]||0)>>H.cy.indexOf(y)&1;
 const drawConcentration=(()=>{
   const slider=$('concYear'),play=$('concPlay'),select=$('concState'),svg=d3.select('#concMap');
-  let timer,state,frames,layer,unit;
+  let timer,state,frames,layer,unit,target;
+  const share=$('concShare'),presets=$('concPresets');
+  function setTarget(value){
+    const thirds=value==='thirds';
+    target=thirds?2/3:Number(value)/100;
+    share.value=Math.round(target*100);
+    const label=thirds?'two-thirds':value+'%';
+    $('concTarget').textContent=label;
+    share.setAttribute('aria-valuetext',label);
+    for(const button of presets.children)button.setAttribute('aria-pressed',button.value===value);
+    if(frames)highlight();
+  }
+  share.oninput=()=>setTarget(share.value);
+  presets.onclick=e=>{if(e.target.matches('button'))setTarget(e.target.value)};
+  setTarget('thirds');
   function stop(){
     clearInterval(timer);timer=null;
     play.textContent='▶';play.setAttribute('aria-label','Play');
@@ -1267,23 +1290,28 @@ const drawConcentration=(()=>{
     d3.blur2({data:values,width:size,height:size},8);
     points.sort((p,q)=>values[q.cell]-values[p.cell]);
     const total=d3.sum(points,p=>p.n);
+    const center=['a','b'].map(k=>d3.sum(points,p=>p[k]*p.n)/total);
+    return {year,points,total,center,omitted,values,x,y,size};
+  }
+  function highlight(){
+    const {points,total,values,x,y,size}=frames[+slider.value];
     let included=0,threshold;
     for(const p of points){
-      if(included*3>=total*2&&values[p.cell]<threshold)break;
+      if(included>=total*target&&values[p.cell]<threshold)break;
       included+=p.n;threshold=values[p.cell];
     }
     const shape=d3.contours().size([size,size]).contour(values,threshold);
     const path=d3.geoPath(d3.geoIdentity().scale(unit).translate([x-unit/2,y-unit/2]))(shape);
-    const center=['a','b'].map(k=>d3.sum(points,p=>p[k]*p.n)/total);
-    return {year,points,path,total,included,center,omitted};
+    layer.select('.density').attr('d',path);
+    $('concSummary').textContent=F.states[state]+' · '+fmt(included)+' of '+fmt(total)+' residents ('+d3.format('.1%')(included/total)+') in the highlighted areas';
   }
   function render(){
     const i=+slider.value,f=frames[i];
     $('concDate').textContent=f.year;
     slider.setAttribute('aria-valuetext',f.year);
-    $('concSummary').textContent=F.states[state]+' · '+fmt(f.included)+' of '+fmt(f.total)+' residents ('+d3.format('.1%')(f.included/f.total)+') in the highlighted areas';
     layer.selectAll('*').remove();
-    layer.append('path').attr('d',f.path).attr('fill','#f4d884').attr('stroke','#493e22').attr('stroke-width',unit);
+    layer.append('path').attr('class','density').attr('fill','#f4d884').attr('stroke','#493e22').attr('stroke-width',unit);
+    highlight();
     layer.selectAll('circle').data(f.points).join('circle')
       .attr('cx',p=>p.a).attr('cy',p=>p.b).attr('r',p=>unit*Math.sqrt(p.n/3400))
       .attr('fill','#00583e').attr("opacity",.48);
@@ -1307,7 +1335,7 @@ const drawConcentration=(()=>{
   };
   return async ()=>{
     if(!H?.paths||!F||state===st.s)return;
-    stop();state=st.s;
+    stop();state=st.s;frames=null;
     if(!select.options.length)F.states.forEach((name,i)=>select.add(new Option(name,i)));
     select.value=state;
     const id=SFIPS[state];
