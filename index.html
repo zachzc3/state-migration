@@ -12,9 +12,9 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{max-width:1100px;margin:0 auto;padding:36px 20px 8px}
-h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
-header p{color:var(--mute);max-width:760px;margin:0}
+header{max-width:1100px;margin:0 auto;padding:18px 20px 6px}
+h1{font-size:30px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}
+header p{color:var(--mute);max-width:820px;margin:0;font-size:14px;line-height:1.4}
 main{max-width:1100px;margin:0 auto;padding:12px 20px 60px;display:grid;gap:20px}
 .card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:20px 22px}
 h2{font-size:21px;margin:0 0 4px}
@@ -25,6 +25,9 @@ select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--axi
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;border:0;background:none;color:var(--ink);padding:6px 12px;min-height:36px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.seg[style*="flex-wrap"]{gap:5px;border:0;border-radius:0;overflow:visible}
+.seg[style*="flex-wrap"] button{border:1px solid var(--axis);border-radius:8px;padding:5px 10px;font-size:13.5px;min-height:34px}
+.seg[style*="flex-wrap"] button[aria-pressed=true]{border-color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .tile{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .tile b{font-size:24px;font-variant-numeric:tabular-nums}.tile span{font-size:13px;color:var(--ink)}.tile .m{color:var(--mute);font-size:12px}
@@ -41,6 +44,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th{font-size:12.5px;color:var(--mute);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--axis)}
 td{padding:4px 6px;border-bottom:1px solid var(--grid)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}th,td{padding:4px 5px}header{padding:12px 16px 6px}h1{font-size:26px}.card{padding:16px 14px}}
 tr[data-s]{cursor:pointer}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:7px 10px;border-radius:8px;font-size:13px;line-height:1.35;max-width:280px;opacity:0;transition:opacity .1s;z-index:9}
@@ -58,8 +62,9 @@ tr[data-s]{cursor:pointer}
 .play{font:inherit;font-size:14px;width:38px;height:36px;border-radius:8px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer}
 input[type=range]{accent-color:var(--ink)}
 .pane{display:grid;gap:20px}.pane>*{min-width:0}.ctl>div{min-width:0;max-width:100%}select{max-width:100%}
-.tabs{max-width:1100px;margin:6px auto 0;padding:0 20px;display:flex;flex-wrap:wrap;gap:0 1px;border-bottom:1px solid var(--axis)}
-.tabs button{font:inherit;font-size:13.5px;border:0;background:none;color:var(--mute);padding:9px 8px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs{max-width:1100px;margin:6px auto 0;padding:0 20px;display:flex;flex-wrap:nowrap;gap:0 2px;border-bottom:1px solid var(--axis);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{font:inherit;font-size:13px;border:0;background:none;color:var(--mute);padding:8px 8px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;flex:0 0 auto}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--ink);font-weight:650;border-bottom-color:var(--ink)}
 .tabs button:focus:not(:focus-visible),.seg button:focus:not(:focus-visible),.play:focus:not(:focus-visible),.xg:focus:not(:focus-visible){outline:none}
@@ -145,6 +150,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
   <h3 style="font-size:15px;margin:18px 0 6px" id="agH">Transplants by age</h3>
   <p class="sub" id="agS" style="margin:0 0 6px"></p>
   <svg id="agC" style="width:100%"></svg>
+  <div class="legend" id="agLeg"></div>
   <p class="note">American Community Survey 2024 1-year, table B06001 (place of birth by age). U.S. citizens born outside the U.S. (in Puerto Rico, the territories or abroad to American parents) are counted with those born abroad here.</p>
 </section>
 
@@ -826,6 +832,8 @@ const needF=()=>J('flows.json').then(f=>{if(F.yl)return;Object.assign(F,f);F.yl=
   st.a=localStorage.wacA&&F.yl.includes(localStorage.wacA)?localStorage.wacA:F.yl[F.yl.length-5];st.b=localStorage.wacB&&F.yl.includes(localStorage.wacB)?localStorage.wacB:F.yl[F.yl.length-1];
   for(const s of ['mA','mB'])$(s).innerHTML=F.yl.map(y=>`<option>${y}</option>`).join('')});
 const STATES=["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+for(const s of ['bSt','mSt']){$(s).innerHTML=STATES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$(s).value=initS}
+if($('bH'))$('bH').textContent=st.dir==='in'?`Where people living in ${STATES[initS]} were born`:`Where people born in ${STATES[initS]} live now`;
 J('states.json').then(g=>{
   F={states:STATES};G=g;
   const feats=topojson.feature(g,g.objects.states).features.filter(x=>F.states.includes(x.properties.name));
@@ -987,7 +995,7 @@ function drawRank(){if(!B||!$('rkTbl'))return;const yl=Object.keys(B.years).sort
   mapSvg('rkMap',i=>v(i)!=null?cf(v(i)):css('--grid'),i=>`<b>${nm[i]}</b> · #${rank[i]} of ${ord.length}<br>${lab}: ${f(v(i))}${C?`<br><span class="m">${rk.c}: ${f(cv(i))} (${dfm(v(i),cv(i))})</span>`:''}`,i=>{st.s=i;save();all()});
   $('rkRamp').innerHTML=k==='nd'?`<span>${ext[0].toFixed(2)}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(Math.log(ext[0])*(1-q)+Math.log(ext[1])*q)).join(',')})"></i><span>${ext[1].toFixed(2)}</span><span class="m">· below 1: more natives left than newcomers came</span>`
     :k==='sp'?`<span>${ext[0].toFixed(1)}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(ext[0]+(ext[1]-ext[0])*q)).join(',')})"></i><span>${ext[1].toFixed(1)} states</span>`:`<span>${p1(ext[0])}</span><i style="background:linear-gradient(90deg,${d3.range(0,1.01,.25).map(q=>col(ext[0]+(ext[1]-ext[0])*q)).join(',')})"></i><span>${p1(ext[1])}</span>`;
-  $('rkTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">${lab}</th>${C?`<th class="n">${rk.c}</th><th class="n">Change</th>`:''}</tr></thead><tbody>${ord.map((i,j)=>`<tr data-s="${i}" style="cursor:pointer${i===me?';font-weight:700;background:var(--mid)':''}"><td class="n">${j+1}</td><td>${nm[i]}</td><td class="n">${f(v(i))}</td>${C?`<td class="n">${f(cv(i))}</td><td class="n" style="color:var(--mute)">${dfm(v(i),cv(i))}</td>`:''}</tr>`).join('')}</tbody>`;
+  $('rkTbl').innerHTML=`<thead><tr><th class="n">#</th><th>State</th><th class="n">${lab}</th>${C?`<th class="n">${rk.c}</th><th class="n" style="white-space:nowrap">Change</th>`:''}</tr></thead><tbody>${ord.map((i,j)=>`<tr data-s="${i}" style="cursor:pointer${i===me?';font-weight:700;background:var(--mid)':''}"><td class="n">${j+1}</td><td>${nm[i]}</td><td class="n">${f(v(i))}</td>${C?`<td class="n">${f(cv(i))}</td><td class="n" style="color:var(--mute);white-space:nowrap">${dfm(v(i),cv(i))}</td>`:''}</tr>`).join('')}</tbody>`;
   $('rkTbl').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r){st.s=+r.dataset.s;save();all()}};
   const row=$('rkTbl').querySelector(`tr[data-s="${me}"]`),W=$('rkTblW');if(row&&W)W.scrollTop=row.offsetTop-W.clientHeight/2;
   const top=ord.slice(0,3).map(i=>`${nm[i]} (${f(v(i))})`).join(', '),bot=ord.slice(-3).reverse().map(i=>`${nm[i]} (${f(v(i))})`).join(', ');
@@ -995,14 +1003,14 @@ function drawRank(){if(!B||!$('rkTbl'))return;const yl=Object.keys(B.years).sort
   $('rkSub').textContent=`${lab}, ${rk.y}: the ${desc}. Highest: ${top}. Lowest: ${bot}. ${nm[me]} ranks #${rank[me]} of ${ord.length}${v(me)!=null?` (${f(v(me))})`:''}.`}
 function rkPlay(){const b=$('rkPlay');if(rkT){clearInterval(rkT);rkT=null;b.textContent='▶';return}const yl=Object.keys(B.years).sort();if(rk.by==='y'||rk.by==='o'){rk.by='tp'}
   let i=yl.indexOf(rk.y);if(i<0||i>=yl.length-1)i=-1;b.textContent='❚❚';rkT=setInterval(()=>{i++;if(i>=yl.length){clearInterval(rkT);rkT=null;b.textContent='▶';return}rk.y=yl[i];drawRank()},900)}
-function drawAge(){if(!$('agC'))return;if(!BA){$('agS').textContent='Loading…';return}const i=st.s,nm=F.states[i],r=BA.s[i],W=Math.max(320,$('agC').clientWidth||700),rh=30,lw=110,svg=d3.select('#agC');
-  const C=[css('--grid'),'#2f6fd0','#d6478f'],K=['Born in the state','Born in another state','Born outside the U.S.'];svg.attr('viewBox',`0 0 ${W} ${BA.ages.length*rh+30}`).selectAll('*').remove();
+function drawAge(){if(!$('agC'))return;if(!BA){$('agS').textContent='Loading…';return}const i=st.s,nm=F.states[i],r=BA.s[i],W=Math.max(280,$('agC').clientWidth||700),rh=30,lw=W<420?86:110,svg=d3.select('#agC');
+  const C=[css('--grid'),'#2f6fd0','#d6478f'],K=['Born in the state','Born in another state','Born outside the U.S.'];svg.attr('viewBox',`0 0 ${W} ${BA.ages.length*rh+4}`).selectAll('*').remove();
   const sh=r.map(a=>{const t=d3.sum(a)||1;return[a[0]/t,a[1]/t,(a[2]+a[3])/t]}),US=BA.ages.map((_,j)=>{const t=d3.sum(BA.s,s=>d3.sum(s[j]));return d3.sum(BA.s,s=>s[j][1])/t});
-  sh.forEach((v,j)=>{let x=lw;svg.append('text').attr('x',lw-8).attr('y',j*rh+19).attr('text-anchor','end').attr('font-size',12.5).attr('fill',css('--ink')).text(BA.ages[j]);
+  sh.forEach((v,j)=>{let x=lw;svg.append('text').attr('x',lw-8).attr('y',j*rh+19).attr('text-anchor','end').attr('font-size',W<420?11.5:12.5).attr('fill',css('--ink')).text(BA.ages[j]);
     v.forEach((q,c)=>{const w=(W-lw-4)*q;svg.append('rect').attr('x',x).attr('y',j*rh+4).attr('width',w).attr('height',rh-8).attr('fill',C[c]).on('mousemove',e=>showTip(e,`<b>${nm}, ${BA.ages[j]}</b><br>${K[c]}: ${p1(q)}${c===1?`<br><span class="m">All states: ${p1(US[j])}</span>`:''}`)).on('mouseleave',hideTip);
-      if(w>40)svg.append('text').attr('x',x+w/2).attr('y',j*rh+19).attr('text-anchor','middle').attr('font-size',11.5).attr('font-weight',600).attr('fill',c?'#fff':'#14213d').attr('pointer-events','none').text(Math.round(q*100)+'%');x+=w});
+      if(w>36)svg.append('text').attr('x',x+w/2).attr('y',j*rh+19).attr('text-anchor','middle').attr('font-size',11.5).attr('font-weight',600).attr('fill',c?'#fff':'#14213d').attr('pointer-events','none').text(Math.round(q*100)+'%');x+=w});
     const ux=lw+(W-lw-4)*(v[0]+US[j]);});
-  let lx=lw;K.forEach((k,c)=>{svg.append('rect').attr('x',lx).attr('y',BA.ages.length*rh+12).attr('width',10).attr('height',10).attr('fill',C[c]);svg.append('text').attr('x',lx+14).attr('y',BA.ages.length*rh+21).attr('font-size',11.5).attr('fill',css('--mute')).text(k);lx+=k.length*6.4+34});
+  if($('agLeg'))$('agLeg').innerHTML=K.map((k,c)=>`<span><span class="sw" style="background:${C[c]};${c===0?'outline:1px solid var(--axis)':''}"></span>${k}</span>`).join('');
   const yo=sh[2][1],ol=sh[5][1];$('agH').textContent=`Transplants by age: ${nm}, ${BA.year}`;
   $('agS').textContent=`${p1(yo)} of ${nm}’s residents aged 25–34 were born in another state (all states: ${p1(US[2])}), against ${p1(ol)} of those 65 and older (all states: ${p1(US[5])}). ${ol>yo+.05?`${nm} draws its newcomers more from retirees than from young adults.`:yo>ol+.05?`${nm} draws its newcomers more from young adults than from retirees.`:'Young adults and retirees are about as likely to be newcomers.'}`}
 const usCen=id=>{const c={};d3.select('#'+id).selectAll('path').each(function(p){if(p&&p.i!=null&&c[p.i]==null){const b=this.getBBox();c[p.i]=[b.x+b.width/2,b.y+b.height/2]}});
@@ -1182,7 +1190,7 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
   $('bSub').textContent=(dir==='in'?`In ${L.y}, ${pct(L.home)} of ${name}’s residents were born there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}; ${pct(L.ab)} were born abroad or in a U.S. territory.`
     :`In ${L.y}, ${pct(L.home)} of people born in ${name} still lived there${D.length>1?`, against ${pct(F0.home)} in ${F0.y}`:''}.`)
     +(byS?` Each band is one of the ${TS.length} states ${dir==='in'?`that have supplied the largest share of ${name}’s residents`:`where the largest share of people born in ${name} have lived`}, averaged over every year shown; the rest are “Other states.”`:'');
-  $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg><p class="note" id="bGap"></p></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">${byS?'States with their own band, in its color. Tap any state, or a band, to switch to it.':'Regions as the Census Bureau draws them. Tap any state.'}</p></div></div><div class="legend" id="bLeg"></div><div style="overflow:auto"><table id="bTbl"></table></div>`;
+  $('bBody').innerHTML=`<div class="bwrap"><div><svg id="bArea"></svg><p class="note" id="bGap"></p></div><div><svg id="bMap"></svg><p class="note" style="margin-top:4px;text-align:center">${byS?'States with their own band, in its color. Tap any state, or a band, to switch to it.':'Regions as the Census Bureau draws them. Tap any state.'}</p></div></div><div class="legend" id="bLeg"></div><div style="max-height:420px;overflow:auto"><table id="bTbl"></table></div>`;
   $('bGap').textContent=[D.some(d=>d.y<1870)?'1850 and 1860 count free people only: enslaved people were listed separately, without birthplaces.':'',D.some(d=>d.y===1880)&&D.some(d=>d.y===1900)?'No 1890: almost all of that census was lost in a 1921 fire.':'',D.some(d=>d.y===2019)&&D.some(d=>d.y===2021)?'No 2020: the pandemic year’s survey wasn’t released.':'',skipped.length?`Omitted years where ${name} wasn’t enumerated in the U.S. census sample (${skipped.join(', ')}).`:'',dir==='out'?'People living abroad aren’t counted.':''].filter(Boolean).join(' ');
   $('bLeg').innerHTML=order.map(k=>`<span><span class="sw" style="background:${col(k)};${k==='home'?'outline:1px solid var(--axis)':''}"></span>${lab(k)}</span>`).join('');
   const W=Math.max(320,$('bArea').clientWidth||700),H=420,m={l:8,r:44,t:8,b:26},gap=2;
@@ -1198,13 +1206,19 @@ function drawBirth(){const s=st.s,name=F.states[s],dir=st.dir,byS=st.grp==='st';
     for(const nm of [lab(k),...shorts(k)]){let ok=false;
       for(const c of cand){const t=svg.append('text').attr('class','band-l'+(big?' big':'')).attr('x',x(c.d.data.y)).attr('y',(y(c.d[0])+y(c.d[1]))/2+(big?7:4.5)).attr('text-anchor','middle').text(nm);
         const bb=t.node().getBBox(),box={x:bb.x-2,y:bb.y-1,w:bb.width+4,h:bb.height+2};
-        if(c.h>=bb.height+2&&bb.x>=x(D[0].y)+8&&bb.x+bb.width<=x(L.y)-8&&!hit(box)){boxes.push(box);ok=true;break}t.remove()}
+        if(c.h>=bb.height+(big?2:6)&&bb.x>=x(D[0].y)+8&&bb.x+bb.width<=x(L.y)-8&&!hit(box)){boxes.push(box);ok=true;break}t.remove()}
       if(ok)break}}
-  // values at both ends, kept apart
-  for(const [idx,anchor,dx] of [[0,'end',-6],[D.length-1,'start',6]]){let last=-1e9;
-    for(const sr of stack){const d0=sr[idx],h=y(d0[0])-y(d0[1]),yy=(y(d0[0])+y(d0[1]))/2+4;if(h<6||Math.abs(yy-last)<13)continue;last=yy;
-      svg.append('text').attr('class','band-v').attr('x',x(d0.data.y)+dx).attr('y',yy).attr('text-anchor',anchor).text(Math.round((d0[1]-d0[0])*100)+'%')}}
-  svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickValues(D.length>12?D.filter(d=>d.y%10===0||d.y===L.y).map(d=>d.y):D.map(d=>d.y)).tickFormat(d3.format('d'))).call(g=>g.select('path').remove());
+  // values at both ends, nudged apart vertically so thin bands keep their labels
+  for(const [idx,anchor,dx] of [[0,'end',-6],[D.length-1,'start',6]]){const pts=[];
+    for(const sr of stack){const d0=sr[idx],h=y(d0[0])-y(d0[1]);if(h<4)continue;pts.push({d0,yy:(y(d0[0])+y(d0[1]))/2+4})}
+    for(let i=1;i<pts.length;i++)if(pts[i-1].yy-pts[i].yy<12)pts[i].yy=pts[i-1].yy-12;
+    if(pts.length&&pts[pts.length-1].yy<m.t+9){const sh=m.t+9-pts[pts.length-1].yy;for(const q of pts)q.yy+=sh}
+    for(const {d0,yy} of pts)svg.append('text').attr('class','band-v').attr('x',x(d0.data.y)+dx).attr('y',yy).attr('text-anchor',anchor).text(Math.round((d0[1]-d0[0])*100)+'%')}
+  const spanW=x(L.y)-x(D[0].y),maxT=Math.max(3,Math.floor(spanW/46));
+  const baseTicks=D.length>12?D.filter(d=>d.y%10===0||d.y===L.y).map(d=>d.y):D.map(d=>d.y);
+  let ticks=baseTicks;
+  if(ticks.length>maxT){const step=Math.ceil(ticks.length/maxT);ticks=baseTicks.filter((yv,idx)=>idx===0||idx===baseTicks.length-1||idx%step===0);if(ticks.length>1&&x(ticks[ticks.length-1])-x(ticks[ticks.length-2])<34)ticks.splice(ticks.length-2,1)}
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat(d3.format('d'))).call(g=>g.select('path').remove());
   const cross=svg.append('line').attr('y1',m.t).attr('y2',H-m.b).attr('stroke',css('--ink')).attr('opacity',0);
   // which band is under the pointer (linear between survey years) and the nearest year
   const at=e=>{const [px,py]=d3.pointer(e),yv=x.invert(px),d=D.reduce((a,b)=>Math.abs(b.y-yv)<Math.abs(a.y-yv)?b:a);
