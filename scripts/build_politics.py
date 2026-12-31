@@ -1,13 +1,15 @@
 """Compute Cook-style Partisan Voting Index (PVI, 75% 2024 + 25% 2020 relative two-party share),
 2020 & 2024 presidential margins, and Huntington-Hill 2030 Electoral College reapportionment projection.
-Usage: python -I build_politics.py <folder of county_2020.csv & county_2024.csv> econ.json politics.json
+Usage: python -I build_politics.py <folder of county_2020.csv & county_2024.csv> econ.json politics.json <politics repo>/data/results.json
 Data: 2020 and 2024 county-level presidential election results (tonmcg/US_County_Level_Election_Results_08-24)
+      2024 statewide totals from the politics site (https://github.com/zachzc3/politics), which has the certified counts;
+      the county file was compiled before every state had finished counting. Counties still use the county file.
       and BEA/Census state populations from econ.json (2020 and 2025).
 """
 import csv, json, math, os, sys
 from collections import defaultdict
 
-SRC, ECON, OUT = sys.argv[1:4]
+SRC, ECON, OUT, CERT = sys.argv[1:5]
 ST = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'District of Columbia',
       'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine',
       'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada',
@@ -55,6 +57,10 @@ def read_year(fn):
 
 st20, c20, nat20_r, nat20_m = read_year('county_2020.csv')
 st24, c24, nat24_r, nat24_m = read_year('county_2024.csv')
+cert = {v['n']: v for v in json.load(open(CERT, encoding='utf8'))['states'].values()}
+st24 = [[float(cert[n]['R']), float(cert[n]['D']), float(cert[n]['T'])] for n in ST]
+_r, _d = sum(x[0] for x in st24), sum(x[1] for x in st24)
+nat24_r, nat24_m = _r / (_r + _d) * 100.0, (_r - _d) / (_r + _d) * 100.0
 
 def calc_stats(v20, v24):
     r20, d20, t20 = v20
@@ -68,7 +74,8 @@ def calc_stats(v20, v24):
     pvi = 0.75 * (sh24 - nat24_r) + 0.25 * (sh20 - nat20_r)
     m24 = (r24 - d24) / (t24 or (r24 + d24)) * 100.0
     m20 = (r20 - d20) / (t20 or (r20 + d20)) * 100.0
-    return [round(pvi, 1), round(m24, 1), round(m20, 1), int(round(t24))]
+    return [round(pvi, 1), round(m24, 3), round(m20, 3),   # three decimals, so the 2020-24 shift is not a difference of rounded numbers
+            int(round(t24))]
 
 # Huntington-Hill 2030 Electoral College projection using 2020->2025 state population trend projected to 2030
 E = json.load(open(ECON, encoding='utf8'))
