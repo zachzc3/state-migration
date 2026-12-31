@@ -35,6 +35,8 @@ load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
 - **Where Americans lived, census by census:** a map from 1790 to 2020, plus the 2024 estimates, with a play button. It shades every county by
   people per square mile, with the 100 largest cities at each census as circles.
   A list shows the biggest cities or metro areas that year, and a chart follows any city against its metro area.
+- **Where two-thirds of the population lives:** for any state, the densest areas holding any chosen share of its people, and its population
+  center's path, at every census from the state's first (as early as 1790) to 2020, with a play button. 1790–1980 are modelled estimates.
 - **When did your county peak?** every county colored by the census year (1790–2020, plus 2025 estimates) when it held its
   largest share of the U.S. population. Click years in the legend to show
   only those counties, zoom in, or click a county to chart its share of the country since 1790.
@@ -267,9 +269,16 @@ Estimates come from a sample and carry margins of error (shown on hover). Inspir
 ### Population concentration and metro projections
 
 Open `?state=AZ#history/concentration`. Rebuild the state files with
-`python scripts/build_concentration.py /tmp/centers`. Each triple stores longitude and latitude in
-hundred-thousandths of a degree and population. Source: Census Bureau block-group mean centers,
-2000, 2010 and 2020. The state width or height (whichever is larger) spans 400 grid steps.
+`python -I scripts/build_concentration.py /tmp/centers` (1990–2020), then
+`python -I scripts/build_concentration_early.py <grids> /tmp/centers` (1790–1980; its docstring lists the inputs).
+`concentration/<fips>.json`: each triple stores longitude and latitude in hundred-thousandths of a degree and population, from
+Census Bureau block-group mean centers (2000, 2010, 2020) and 1990 Summary Tape File 1A block groups at their internal points.
+`concentration/early/<fips>.json`: one fixed set of points per state and a population list per census, from the 1 km grids of
+[Fang & Jawitz (2018)](https://doi.org/10.6084/m9.figshare.5803110) (CC BY 4.0, model M5), rescaled to the county counts in
+`history.json` and the state's census total. No 1960 grid exists, so that year averages the 1950 and 1970 patterns. Alaska and Hawaii
+spread county counts over 1990 block groups; D.C. starts in 1990. These years are modelled: some of the change from 1980 to 1990 is the change of
+method (the two-thirds area grows by about half in California, but by under 10% either way in Illinois, New York and Colorado).
+The state width or height (whichever is larger) spans 400 grid steps.
 D3 blur radius 8 smooths the weighted centers. The contour threshold includes at least two-thirds
 of mapped residents by default, with ties. The slider supports 1% to 100%. The fraction counts centers, not individual addresses. Map scale
 affects smoothing, so these outlines are unsuitable for comparing precise land fractions.

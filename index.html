@@ -271,10 +271,11 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font
     </div>
   </div>
   <svg id="concMap" style="max-height:490px" role="img"></svg>
-  <div class="legend"><span><b style="color:#dda625">■</b> Highest-density areas</span><span><b style="color:#128163">●</b> Block group, sized by population</span>
+  <div class="legend"><span><b style="color:#dda625">■</b> Highest-density areas</span><span><b style="color:#128163">●</b> People living there, sized by population</span>
     <span><b style="color:var(--red)">●</b> Estimated population center and past path</span></div>
   <p class="note" id="concDetail" aria-live="polite"></p>
-  <p class="note">Each green dot marks a Census block group’s population-weighted center. Gold outlines follow smoothed density across county lines. We rank centers by local density until they reach the selected share. Whole block groups and density ties can push the result slightly higher. The shapes are estimates, especially in rural areas. The red dot averages the centers by population. Source: U.S. Census Bureau, <a href="https://www2.census.gov/geo/docs/reference/cenpop2000/blkgrp/">2000</a>, <a href="https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/">2010</a> and <a href="https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/">2020</a>.</p>
+  <p class="note">Gold outlines follow smoothed density across county lines. We rank places by local density until they reach the selected share; whole dots and density ties can push the result slightly higher. The shapes are estimates, especially in rural areas. The red dot averages all the dots by population.</p>
+  <p class="note"><b>1990 on:</b> each green dot is a Census block group (its population-weighted center; in 1990, its internal point). <b>1790–1980:</b> no block groups cover whole states, so each dot is a patch of a 1 km population model, adjusted to every county’s census count (1960 blends the 1950 and 1970 patterns). Alaska and Hawaii aren’t in the model: their county counts are spread the way people lived in 1990, so their early maps are much rougher. D.C. is too small for it and starts in 1990. Dots are drawn larger when a state had fewer people, so compare sizes within a year, not between years. Part of any jump from 1980 to 1990 is the change of method. Each state starts at its first census with at least 1,000 people, on today’s borders; early censuses left out most American Indians. Sources: Census Bureau block groups, <a href="https://www2.census.gov/census_1990/">1990</a>, <a href="https://www2.census.gov/geo/docs/reference/cenpop2000/blkgrp/">2000</a>, <a href="https://www2.census.gov/geo/docs/reference/cenpop2010/blkgrp/">2010</a> and <a href="https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/">2020</a>; <a href="https://doi.org/10.6084/m9.figshare.5803110">Fang &amp; Jawitz (2018)</a>, 1 km grids, CC BY 4.0, rescaled; county counts as in the map above.</p>
 </section>
 <section class="card" data-l="peak" id="pkCard">
   <h2>When did your county peak?</h2>
@@ -1275,6 +1276,8 @@ const drawConcentration=(()=>{
     clearInterval(timer);timer=null;
     play.textContent='▶';play.setAttribute('aria-label','Play');
   }
+  // 1790-1980 are modelled on a 1 km grid; later years are the census's own block groups
+  const early=year=>year<1990,nogrid=()=>['02','15'].includes(SFIPS[state]);
   function frame(year,rows,x,y){
     // Equal-area projection, padded so smoothing extends past the state edge.
     const size=480,values=new Float64Array(size*size);
@@ -1294,7 +1297,7 @@ const drawConcentration=(()=>{
     return {year,points,total,center,omitted,values,x,y,size};
   }
   function highlight(){
-    const {points,total,values,x,y,size}=frames[+slider.value];
+    const {points,total,values,x,y,size}=frames[+slider.value]();
     let included=0,threshold;
     for(const p of points){
       if(included>=total*target&&values[p.cell]<threshold)break;
@@ -1306,20 +1309,21 @@ const drawConcentration=(()=>{
     $('concSummary').textContent=F.states[state]+' · '+fmt(included)+' of '+fmt(total)+' residents ('+d3.format('.1%')(included/total)+') in the highlighted areas';
   }
   function render(){
-    const i=+slider.value,f=frames[i];
+    const i=+slider.value,f=frames[i]();
     $('concDate').textContent=f.year;
     slider.setAttribute('aria-valuetext',f.year);
     layer.selectAll('*').remove();
     layer.append('path').attr('class','density').attr('fill','#f4d884').attr('stroke','#493e22').attr('stroke-width',unit);
     highlight();
+    const grow=(frames.at(-1)().total/f.total)**.3;   // so the few people of early years still show
     layer.selectAll('circle').data(f.points).join('circle')
-      .attr('cx',p=>p.a).attr('cy',p=>p.b).attr('r',p=>unit*Math.sqrt(p.n/3400))
+      .attr('cx',p=>p.a).attr('cy',p=>p.b).attr('r',p=>unit*grow*Math.sqrt(p.n/3400))
       .attr('fill','#00583e').attr("opacity",.48);
-    layer.append('path').attr('d',d3.line()(frames.slice(0,i+1).map(d=>d.center)))
+    layer.append('path').attr('d',d3.line()(frames.slice(0,i+1).map(d=>d().center)))
       .attr('fill','none').attr('stroke','#bc3045').attr('stroke-width',unit*1.6);
     layer.append('circle').attr('cx',f.center[0]).attr('cy',f.center[1]).attr('r',4*unit)
       .attr('stroke','white').attr('stroke-width',unit).attr('fill','#bc3045');
-    $('concDetail').textContent=fmt(f.points.length)+' populated block groups · '+f.year+' Census'+(f.omitted?' · Excludes '+fmt(f.omitted)+' residents outside the map projection.':'');
+    $('concDetail').textContent=(early(f.year)?'Estimated from '+f.year+' census county counts'+(nogrid()?', spread like the 1990 population':' and a 1 km population model')+(f.year===1960&&!nogrid()?' (average of the 1950 and 1970 patterns)':''):fmt(f.points.length)+' populated block groups · '+f.year+' Census')+(f.omitted?' · Excludes '+fmt(f.omitted)+' residents outside the map projection.':'');
   }
   slider.oninput=()=>{stop();render()};
   select.onchange=()=>{st.s=+select.value;save();all()};
@@ -1331,7 +1335,7 @@ const drawConcentration=(()=>{
       if($('tabHist').hidden)return stop();
       slider.stepUp();render();
       if(+slider.value===frames.length-1)stop();
-    },1600);
+    },1000);
   };
   return async ()=>{
     if(!H?.paths||!F||state===st.s)return;
@@ -1344,7 +1348,7 @@ const drawConcentration=(()=>{
     $('concSummary').textContent='Loading '+F.states[state]+'…';
     $('concDetail').textContent=$('concDate').textContent='';
     try{
-      const data=await J('concentration/'+id+'.json');
+      const [late,old]=await Promise.all([J('concentration/'+id+'.json'),J('concentration/early/'+id+'.json')]);
       if(id!==SFIPS[state])return;
       const outline=H.concStates[id];
       const [[x,y],[right,bottom]]=H.gp.bounds(outline),w=right-x,h=bottom-y;
@@ -1355,7 +1359,9 @@ const drawConcentration=(()=>{
       svg.append('clipPath').attr('id','concClip').append('path').attr('d',d);
       svg.append('path').attr('d',d).attr('fill','#f6f7f4').attr('stroke','var(--ink)').attr('stroke-width',2*unit);
       layer=svg.append('g').attr('clip-path','url(#concClip)');
-      frames=Object.entries(data).map(([year,rows])=>frame(year,rows,x-40*unit,y-40*unit));
+      const past=n=>n.flatMap((n,i)=>n?[[old.xy[2*i],old.xy[2*i+1],n]]:[]);
+      frames=[...Object.entries(old.y).map(([year,n])=>[+year,()=>past(n)]),...Object.entries(late).map(([year,rows])=>[+year,()=>rows])]
+        .map(([year,rows])=>{let f;return ()=>f||(f=frame(year,rows(),x-40*unit,y-40*unit))});
       slider.max=frames.length-1;slider.value=slider.max;
       render();slider.disabled=play.disabled=false;
     }catch(e){
