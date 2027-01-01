@@ -3,7 +3,12 @@
 An updated take on "where people in each state were born", plus every state-to-state move the Census Bureau has
 tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
 
-The first three tabs are **Where people come from** (birthplaces, rankings, natives, migration twins), **Moves** (`#moves`: flows
+The **front page** has the headline figures, a map, a place search with the chosen state's figures, what stands out, and links to
+every page. Its numbers come from `front.json`; run `python -I scripts/build_front.py . front.json` after changing the data files it
+reads. The menu groups the pages: People, Moving, Money and home, Health and politics, and Compare & find. To add a page, add it to
+the menu and the front page's list in `index.html`, and to `TABS`, `PANES` and `PAGES`.
+
+The pages on moving are **Where people come from** (`#people`: birthplaces, rankings, natives, migration twins), **Moves** (`#moves`: flows
 between states and counties, who moves, income) and **Population history** (`#history`: the census map and county peaks). Every
 chart has a link button; its address is `#tab/chart` (such as `?state=PA#history/peak`), from the card's `data-l`. Data files
 load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
@@ -46,11 +51,11 @@ load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
   or year by year (2005–2024), one row per state. A play button steps through the years in either view: the map
   keeps one color scale for every year, and the rows re-sort.
 - **Follow the money (IRS income migration):** state-to-state Adjusted Gross Income (AGI) migration from IRS Statistics of Income (SOI) files, tax years 2011–12 through 2023–24: net AGI gained or lost by state, average AGI per tax return for newcomers, leavers and stayers, pairwise state income corridors (2019–2024), and each state's 13-year annual net AGI bar chart.
-- **Economy** (fourth tab, `#economy`): a map and ranked table of every state or **Census region** (with the **United States** pinned at the top) by income per person (as dollars,
+- **Economy** (`#economy`): a map and ranked table of every state or **Census region** (with the **United States** pinned at the top) by income per person (as dollars,
   compared with the U.S., or **adjusted for cost of living** using BEA Regional Price Parities 2008–2024), the cost of living index (RPP) itself with a 2024 breakdown across goods, housing, utilities and services, GDP, GDP per person, real growth or share of U.S. GDP, with a play button through the years
   (income 1929–2025, GDP 1997–2025, RPP 2008–2024); the U.S., any Census region, or any state's income per person against all others since 1929; an **animated industry bubble chart (1997–2025)** showing all 14 industries growing and shrinking by GDP share or dollar GDP (plus a bar chart vs. the U.S.); the 100 largest metro areas by GDP, income per person and five-year real growth,
   each chartable against its state since 1969; **What things cost** (FRED/BLS everyday goods, inflation calculator 1947–2026, work-time required at average wages, and The Economist global Big Mac Index); and **American wealth & taxes** (Federal Reserve Distributional Financial Accounts 1989–2026:Q2 by wealth class, generation and income bracket in both share-of-the-pie and inflation-adjusted growing-pie views, asset composition, 1913–2026 top marginal tax rate, and federal tax bracket estimator).
-- **Demographics** (fifth tab, `#demographics`): race for the U.S. or any state at every census since its first
+- **Demographics** (`#demographics`): race for the U.S. or any state at every census since its first
   (1790–2020, plus 2024), with the Hispanic share since 1980, or race and Hispanic origin together for 2000–2024 (states
   and the 100 metro areas); a county map of each group's share, or of each county's largest group, in 2000, 2010,
   2020 and 2024, with a play button and a pie chart of any county's mix; a county map of any of about 400 groups
@@ -63,7 +68,7 @@ load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
   optional layer of cities, towns and neighborhoods (click one, or a row of its table, for its numbers); and,
   for the U.S., any state or metro, where its immigrants were born, its most common ancestries and its Hispanic origin
   groups, each mappable by state.
-- **Sex, education & income** (sixth tab, `#social`): the typical person, picked with four buttons: Average American,
+- **Sex, education & income** (`#social`): the typical person, picked with four buttons: Average American,
   State (or one of its counties), City (any city or town of 10,000+, or a whole metro area) and Neighborhood (in the 19
   cities split into neighborhoods). Switching levels stays in the same part of the country, and a level-by-level list
   compares the typical person in the neighborhood, its city, its state and the U.S. That's the more common sex, the median
@@ -72,33 +77,33 @@ load the first time a tab needs them (`NEED` and `WARM` in `index.html`).
   schooling and household income against the U.S., every county's degrees plotted against its income, a county map of
   eight measures (click a county to pick it), and a state map of any religious group alongside the place's whole
   religious mix.
-- **Family** (seventh tab, `#family`), using the same place picker: married, never married and divorced adults,
+- **Family** (`#family`), using the same place picker: married, never married and divorced adults,
   households with children and single parents, children per woman and the typical age of a new mother (from births in
   the past year), births to unmarried mothers, and same-sex married and cohabiting couples. Each comes with the U.S.
   for comparison and a level-by-level table (neighborhood, city, state, U.S.), plus marriage by sex, births by
   mother's age, a state map of same-sex couples, a county map of nine measures, and national survey figures on
   last names at marriage.
-- **Home & commute** (eighth tab, `#home`), same place picker:
+- **Housing & commute** (`#home`), same place picker:
   - **Language:** language spoken at home (12 groups) and how well people speak English, the top single languages
     for the state, and a state map of any of 41 languages.
   - **Housing costs:** owning vs. renting, home values, rents, and rent as a share of income.
   - **The homes:** year built, type of building, bedrooms and cars.
   - **Remote work and commuting:** work-from-home, driving alone, carpooling, public transit, walking/biking, one-way commute length, 60+ minute super-commuters, annual post-pandemic remote work trend (2021–2024), and a county-by-county commuting map.
   - Each comes with the U.S. for comparison, a level-by-level table and county maps.
-- **Vices & safety** (ninth tab, `#vices`), state by state: pick a state for 20 balanced tiles with its figure, rank and the U.S.
+- **Vices & safety** (`#vices`), state by state: pick a state for 20 balanced tiles with its figure, rank and the U.S.
   figure on crime, homelessness, overdose deaths, obesity, drinking, alcohol sold, smoking, vaping, fast-food places,
   bars, gambling jobs, DUI/drug/prostitution arrests, life expectancy, and marijuana/sports-betting legality; click a tile, or pick any of 41 measures or the two law maps, for a state map (grey where there is no figure)
   and ranked table. Arrest rates are flagged as reflecting enforcement as much as behavior.
-- **Health** (tenth tab, `#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a **1900–2024** U.S. historical life expectancy chart highlighting both the 1918 flu and 2020–21 COVID-19 pandemics with toggles for **by sex**, **by race (1900–2024)**, and **all race & Hispanic origin groups (2019–2024)**, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
-- **Politics** (eleventh tab, `#politics`): Cook-style Partisan Voting Index (PVI, 75% 2024 + 25% 2020 relative two-party presidential share) for all 51 jurisdictions and 3,104 counties, 2024 margin and 2020 → 2024 shift maps, Red vs. Blue domestic migration (`2005–2024`) and IRS AGI flows (`2011–2024`), Huntington–Hill 2030 Electoral College reapportionment projections, and a 3,104-county scatter explorer correlating PVI/shift with 12 demographic, economic, housing, and commuting traits.
-- **Compare & find** (twelfth tab, `#compare`):
+- **Health** (`#health`), state by state: CDC NCHS state life expectancy at birth by sex (2018–2021, highlighting the 2019–2021 pandemic shift), a **1900–2024** U.S. historical life expectancy chart highlighting both the 1918 flu and 2020–21 COVID-19 pandemics with toggles for **by sex**, **by race (1900–2024)**, and **all race & Hispanic origin groups (2019–2024)**, and age-adjusted death rates across the 10 leading causes of death by state vs. the U.S.
+- **Politics** (`#politics`): Cook-style Partisan Voting Index (PVI, 75% 2024 + 25% 2020 relative two-party presidential share) for all 51 jurisdictions and 3,104 counties, 2024 margin and 2020 → 2024 shift maps, Red vs. Blue domestic migration (`2005–2024`) and IRS AGI flows (`2011–2024`), Huntington–Hill 2030 Electoral College reapportionment projections, and a 3,104-county scatter explorer correlating PVI/shift with 12 demographic, economic, housing, and commuting traits.
+- **Compare & find** (`#compare`):
   - **State at a glance:** one state's headline figures from every tab, each with its rank among the 50 states and D.C.;
     click a tile to open that topic, or copy a link (`?state=CO#compare`).
   - **Head-to-head comparison:** compare any two **states**, **metro areas (100)**, **cities/towns (2,840)**, or **neighborhoods (2,044 across 19 major cities)** side by side (with tailored rivalry presets and deep links into the Typical Person view).
   - **Find your state, county, city, or neighborhood:** interactive range sliders across key traits that highlight matching states (51), counties (3,140), cities (2,840 on the U.S. map), or neighborhoods (2,044 across 19 cities, with a per-city Rent vs. Income scatter plot) in real time.
 - **Universal quick search & shareable URLs:** jump directly to any state, county, metro area, city, or neighborhood from the top bar, with synced state selection across tabs and shareable `?state=XX#tab` links.
 
-- **Labor** (thirteenth tab, `#labor`; old `#rush` links still work), all 100 metro areas: one modelled weekday of each
+- **Labor** (`#labor`; old `#rush` links still work), all 100 metro areas: one modelled weekday of each
   metro's commuters on a dark OpenStreetMap street map. Blue terraces show commuters at home and gold at work; a bus in the corner
   fills with everyone on the way, up to the day's busiest moment (gold heading to work, blue heading home); a clock, a play button and a time slider run
   the day, and tiles give the morning and evening peaks, when work overtakes home, and the busiest spot. Below the map,

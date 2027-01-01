@@ -1241,7 +1241,7 @@
       syncUrl(curTab);
       const url=location.href;
       if(navigator.clipboard&&navigator.clipboard.writeText){
-        navigator.clipboard.writeText(url).then(()=>{$('qShare').textContent='Link copied ✓';setTimeout(()=>{$('qShare').textContent='Copy shareable link'},1800)}).catch(()=>prompt('Shareable link:',url));
+        navigator.clipboard.writeText(url).then(()=>{$('qShare').textContent='Link copied ✓';setTimeout(()=>{$('qShare').textContent='Copy link'},1800)}).catch(()=>prompt('Shareable link:',url));
       } else prompt('Shareable link:',url);
     };
   }
