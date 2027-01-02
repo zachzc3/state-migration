@@ -1,7 +1,7 @@
 # U.S. State Atlas
 
 An updated take on "where people in each state were born", plus every state-to-state move the Census Bureau has
-tabulated since 2005. Live page: https://zachzc3.github.io/state-migration/
+tabulated since 2005. Live page: https://zachzc3.github.io/state-atlas/
 
 The **front page** has the headline figures, a map, a place search with the chosen state's figures, what stands out, and links to
 every page. Its numbers come from `front.json`; run `python -I scripts/build_front.py . front.json` after changing the data files it
